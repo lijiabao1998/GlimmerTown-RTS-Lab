@@ -34,8 +34,7 @@ import { MAP_LARGE } from './sim/largeMap.ts';
 import { MAP_TOWN } from './sim/expandedMap.ts';
 import { initMapPick, initTownPick, type MapPick } from './ui/mapPick.ts';
 import { startZombies } from './sim/zombies.ts'; import { startLanding } from './sim/landing1015.ts';   // R1015 海岸防守
-import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts';
-import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts';   // R1018 戰役
+import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts'; import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts';   // R1018 戰役
 import { BuildPlanner, BUILD_TIP, type PlanCmd } from './ui/buildPlanner.ts';
 import { setDamageDetails, setBuildingDetails, setFacades, setMaterials, setWireDetail, setWalls, setHouseArt, setMoreArt, setWearArt } from './render/buildings.ts';
 import { setVegetation } from './render/vegetation.ts';
