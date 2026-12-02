@@ -1,12 +1,14 @@
 // R010 戰報：從世界與模擬事件算出一局的戰果。純函式、不碰 DOM、不改世界（Node 守衛直接測）。
-import { INTERNATIONAL_KINDS, INTERNATIONAL_GUNS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, STAGE_ROOFLESS, stageOf, UK_AA, UK_ENGINEER, UK_FLAME, type World, type SimEvent } from '../sim/world.ts';
+import { UK_BARGE, INTERNATIONAL_KINDS, INTERNATIONAL_GUNS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, STAGE_ROOFLESS, stageOf, UK_AA, UK_ENGINEER, UK_FLAME, type World, type SimEvent } from '../sim/world.ts';
 import { span15 } from '../sim/landing1015.ts';   // R1015；R1018 戰役的那一段（只 import 這一句：*-ui-classification 的突變照字串換這一行的路徑）
 import { SIDE_PLAYER, SIDE_ENEMY } from '../side.ts';   // R085「我方」可以換（連線對戰）
+import type { EvacReport19 } from './evac1019.ts';   // R1019 撤退（只用型別：執行期不多 import，*-ui-classification 的突變照樣跑）
 
 const KINDS = [UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY];   // R021 加步兵
 export interface BattleStats { start: number[][]; fires: number[]; lastKill: { x: number; z: number; tick: number } | null; endTick: number; bounces?: number[]; dead?: number[] }   // bounces（R051）：雙方各有幾發穿甲彈被彈開；有發生才有這一欄。dead（R081）：雙方各陣亡幾個（數 kill 事件；有補給的新局才有）
 export interface Report {
   zombies?: { wave: number; killed: number; lost: number };
+  evac?: EvacReport19;   // R1019 撤退：撤出幾個、沉了幾艘、跟著沉的、留在岸上的（車、砲、沒上船的兵）、擊倒、我方損失
   landing?: { wave: number; waves: number; sunk: number; landed: number; killed: number; lost: number; downed?: number; dropped?: number; stage?: number };   // R1018 戰役：stage＝第幾段（wave、waves 是這一段的）   // R1015 海岸防守；R1016 有空降才有 downed（擊落）、dropped（空降落地）
   winner: number; endTick: number; seconds: number;   // winner（R085）：照「我方」——0＝我方贏、1＝敵方贏、2＝同歸於盡、−1＝還沒分出來
   start: number[][]; left: number[][];          // [我方、敵方][坦克、榴彈砲、觀測員]（R085：照「我方」排，連線對戰的加入的人是第 1 方）
@@ -50,6 +52,7 @@ export function makeReport(w: World, st: BattleStats): Report {
   const endTick = st.endTick >= 0 ? st.endTick : w.tick;
   return {
     ...(w.zombies ? { zombies: { wave: w.zombies.wave, killed: w.zombies.killed, lost: w.zombies.lost } } : {}),
+    ...(w.landing?.evac ? { evac: { saved: w.landing.evac.saved, sunk: w.landing.evac.sunk, drowned: w.landing.evac.drowned, ashore: w.units.filter(u => u.alive && u.side === SIDE_PLAYER && u.kind !== UK_BARGE).length, killed: w.landing.killed, lost: w.landing.lost } } : {}),   // R1019
     ...(w.landing ? { landing: { wave: w.landing.wave - span15(w.landing)[0], waves: span15(w.landing)[1] - span15(w.landing)[0], ...(w.landing.stage ? { stage: w.landing.stage } : {}), sunk: w.landing.sunk, landed: w.landing.landed, killed: w.landing.killed, lost: w.landing.lost, ...(w.landing.air ? { downed: w.landing.air.downed, dropped: w.landing.air.dropped } : {}) } } : {}),   // R1015；R1016
     winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, endTick, seconds: Math.floor(endTick / 20),
     start: st.start.map(a => a.slice()), left,

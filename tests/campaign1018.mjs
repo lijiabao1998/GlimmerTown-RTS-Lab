@@ -266,8 +266,8 @@ group('wiring', () => {
   assert(main.includes('stage: w.landing?.stage }'), 'wiring: the campaign key knows the stage');
   assert(src('src/valves.ts').includes("get r1018() { return on('1018'); }"), 'wiring: ?noR1018=1 turns it off');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1018 = /(^|&)noR1018=/.test(full1017) ? full1017 : `${full1017 ? full1017 + '&' : ''}noR1018=1`;") && /url87 = [^\n]*full1018/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1018=1 unless a guard says otherwise');
-  assert(src('src/sim/step.ts').includes('startLanding(w, c.drop, c.hd, c.stage, c.carry);'), 'wiring: step passes the stage and the carry on');
+  assert(cdp.includes("const full1018 = /(^|&)noR1018=/.test(full1017) ? full1017 : `${full1017 ? full1017 + '&' : ''}noR1018=1`;") && /const full1019 = [^\n]*full1018/.test(cdp) && /url87 = [^\n]*full1019/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1018=1 unless a guard says otherwise');
+  assert(src('src/sim/step.ts').includes('startLanding(w, c.drop, c.hd, c.stage, c.carry, c.evac);'), 'wiring: step passes the stage and the carry on');
   assert(src('src/ui/startMenu.ts').includes("...(el('campaign-pick') && sk?.hythe && s.map === 'rye' ? ['campaign' as const] : [])") && src('src/ui/startMenu.ts').includes('body.r069 #campaign-pick { display: none; }'), 'wiring: the menu lists 戰役 on Hythe and hides the old key');
   const view = src('src/ui/reportView.ts');
   assert(view.includes('<button id="rp-next">下一段：${STAGE_NAMES18[st]}</button><button id="rp-again">重打這一段</button>') && view.includes('<button id="rp-first">從第 1 段再打</button>') && view.includes("${st > 1 ? '<button id=\"rp-first\">從第 1 段重來</button>' : ''}"), 'wiring: the report offers 下一段, 重打這一段 and 從第 1 段');

@@ -2,6 +2,7 @@
 import type { Report } from './report.ts';
 import { zombiesBest } from './zombiesMode.ts';
 import { STAGE_NAMES18 } from './campaign1018.ts';   // R1018 戰役
+import { evacTitle19, evacSummary19 } from './evac1019.ts';   // R1019 撤退
 
 export interface ReportView { show: (r: Report) => void; hide: () => void; visible: () => boolean }
 
@@ -17,8 +18,8 @@ export function initReportView(actions: { again: () => void; stage?: (n: number)
   function show(r: Report) {
     last = r;
     const st = actions.stage && r.landing?.stage ? r.landing.stage : 0, name = STAGE_NAMES18[st - 1];   // R1018：戰役（閥關著時讀回來的戰役照海岸防守）
-    const title = st ? (r.winner === 0 ? (st < 3 ? `守住${name}` : '戰役完成') : `${name}失守`) : r.zombies ? '防線失守' : r.landing ? (r.winner === 0 ? '守住海岸' : '海岸失守') : r.winner === 0 ? '勝利' : r.winner === 1 ? '戰敗' : '同歸於盡';
-    const survival = r.zombies ? `<p class="survival">撐到第 ${r.zombies.wave} 波 · 擊倒 ${r.zombies.killed} 隻 · 我方損失 ${r.zombies.lost}<br>最佳：第 ${zombiesBest(r.zombies.wave, document.getElementById('replay-bar')?.hidden !== false)} 波</p>` : r.landing ? `<p class="survival">撐到第 ${r.landing.wave}／${r.landing.waves} 波 · 擊沉 ${r.landing.sunk} 艘（連人）${r.landing.downed === undefined ? '' : `· 擊落 ${r.landing.downed} 架 · 空降 ${r.landing.dropped} `}· 上岸 ${r.landing.landed} · 擊倒 ${r.landing.killed} · 我方損失 ${r.landing.lost}</p>` : '';   // R1015
+    const title = r.evac ? evacTitle19(r.winner === 0) : st ? (r.winner === 0 ? (st < 3 ? `守住${name}` : '戰役完成') : `${name}失守`) : r.zombies ? '防線失守' : r.landing ? (r.winner === 0 ? '守住海岸' : '海岸失守') : r.winner === 0 ? '勝利' : r.winner === 1 ? '戰敗' : '同歸於盡';
+    const survival = r.evac ? `<p class="survival">${evacSummary19(r.evac)}</p>` : r.zombies ? `<p class="survival">撐到第 ${r.zombies.wave} 波 · 擊倒 ${r.zombies.killed} 隻 · 我方損失 ${r.zombies.lost}<br>最佳：第 ${zombiesBest(r.zombies.wave, document.getElementById('replay-bar')?.hidden !== false)} 波</p>` : r.landing ? `<p class="survival">撐到第 ${r.landing.wave}／${r.landing.waves} 波 · 擊沉 ${r.landing.sunk} 艘（連人）${r.landing.downed === undefined ? '' : `· 擊落 ${r.landing.downed} 架 · 空降 ${r.landing.dropped} `}· 上岸 ${r.landing.landed} · 擊倒 ${r.landing.killed} · 我方損失 ${r.landing.lost}</p>` : '';   // R1015
     root.className = r.winner === 0 ? 'win' : r.winner === 1 ? 'lose' : 'draw';
     root.innerHTML = `
       <div class="panel">
