@@ -145,7 +145,7 @@ export function landingStep(w: World, sees: (side: number, x: number, z: number)
     let best: Unit | null = null, bd = k.sight + 1;
     for (const t of foes) { if (shielded17(w, u, t)) continue; const d = dist(u.x, u.z, t.x, t.z); if (d < bd && sees(SIDE_ENEMY, t.x, t.z)) { best = t; bd = d; } }
     if (best) { if (u.order !== ORD_ATTACK || u.target !== best.id) out.push({ t: 'attack', side: SIDE_ENEMY, ids: [u.id], target: best.id }); continue; }
-    if (hold || !hq || (u.order === ORD_FIRE_AT && u.tx === hq.x && u.tz === hq.z)) continue;
+    if (hold || !hq || (u.order === ORD_FIRE_AT && u.tx === hq.x && u.tz === hq.z)) { if (hold && u.order === ORD_ATTACK && w.units[u.target - 1] && shielded17(w, u, w.units[u.target - 1])) out.push({ t: 'stop', side: SIDE_ENEMY, ids: [u.id] }); continue; }   // R1017 審查：守著的時候也放掉打不動的碉堡（不然一整波上岸之前一直耗著）
     out.push({ t: 'fireAt', side: SIDE_ENEMY, ids: [u.id], x: hq.x, z: hq.z });   // 打指揮部：走到打得到的地方、打到變瓦礫（同玩家點房子射擊）
   }
   return out;

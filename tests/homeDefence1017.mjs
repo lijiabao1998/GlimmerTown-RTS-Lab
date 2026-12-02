@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   createWorld, hashWorld, center, cellOf, bldAt, onFoot, SUB, UNIT_KINDS, ORD_IDLE, ORD_ATTACK, BK_PILLBOX, SIDE_PLAYER as ME, SIDE_ENEMY as FOE,
-  UK_HG, UK_CARRIER, UK_INFANTRY, UK_TANK, UK_LIGHT, UK_MG, UK_ARMORED_CAR,
+  UK_HG, UK_CARRIER, UK_INFANTRY, UK_TANK, UK_LIGHT, UK_MG, UK_ARMORED_CAR, UK_HOWITZER, SHELL_SMALL, blocks,
 } from '../src/sim/world.ts';
 import { step } from '../src/sim/step.ts';
 import { hqAlive } from '../src/sim/eco.ts';
@@ -16,6 +16,7 @@ import { encodeWorld, decodeWorld } from '../src/sim/worldCodec.ts';
 import { isCommand } from '../src/sim/commandCheck.ts';
 import { WAVES15, THINK15, startLanding } from '../src/sim/landing1015.ts';
 import { productionBlockReason } from '../src/ui/productionBlockReason.ts';
+import { shielded17 } from '../src/sim/homeDefence1017.ts';
 import { home17Items } from '../src/ui/homeDefence1017.ts';
 import { startOrderText } from '../src/ui/startOrder.ts';
 import { ECO1014 } from '../tools/r1014-duel.mjs';
@@ -92,6 +93,7 @@ group('table', () => {
   assert.equal(UNIT_KINDS[UK_HG].openTop, undefined, 'table: the Home Guard is not a vehicle');
   assert(onFoot(UK_HG) && !onFoot(UK_CARRIER), 'table: the Home Guard is stopped by wire like a section; the carrier drives over it');
   assert(rides92(UK_HG) && !rides92(UK_CARRIER), 'table: the Home Guard rides a truck; the carrier does not');
+  assert(UNIT_KINDS[UK_CARRIER].mgun === true && UNIT_KINDS[UK_HG].mgun === undefined, 'table: the carrier has a machine gun (fires bullets)');
 });
 
 // 驗收 4：開局四座碉堡各一班本土防衛隊、站在碉堡那一格；不帶 hd 沒有
@@ -138,9 +140,10 @@ group('fight', () => {
   for (const k of [UK_TANK, UK_LIGHT]) { const [, v] = duel(UK_CARRIER, k, 5); assert.equal(v.hp, UNIT_KINDS[k].hp, `fight: the carrier's gun does nothing to a ${UNIT_KINDS[k].name}`); }
   { const [c] = duel(UK_CARRIER, UK_INFANTRY, 4, true), [a] = duel(UK_ARMORED_CAR, UK_INFANTRY, 4, true);
     assert(UNIT_KINDS[UK_CARRIER].hp - c.hp > UNIT_KINDS[UK_ARMORED_CAR].hp - a.hp, `fight: a section hurts the open-topped carrier more than an armoured car (${c.hp} / ${a.hp})`); }
-  const pill = (hd, kind) => {
+  const pill = (hd, kind, edit = () => {}) => {
     const w = calm(open(1944, hd)), [px, pz] = HYTHE_PILLBOXES[2];
     const me = hd ? hgs(w).find(u => cellOf(u.x) === px && cellOf(u.z) === pz) : add(w, ME, UK_HG, px, pz), foe = add(w, FOE, kind, px - 4, pz - 4);
+    edit(w, px, pz);
     let aimed = false;
     for (let i = 0; i < 400; i++) { step(w, []); aimed ||= foe.alive && foe.order === ORD_ATTACK && foe.target === me.id; }
     return { me, foe, aimed };
@@ -151,6 +154,11 @@ group('fight', () => {
   { const { aimed } = pill(1, UK_TANK); assert(aimed, 'fight: a tank (it can hurt a pillbox) still goes for them'); }
   { const { aimed } = pill(1, UK_MG); assert(!aimed, 'fight: neither does a machine-gun team'); }
   { const { aimed } = pill(0, UK_INFANTRY); assert(aimed, 'fight: without hd nothing changes (a section goes for anyone in a pillbox, R1015)'); }
+  { // 審查：打成瓦礫的碉堡不是掩護（照 damageUnit：要還立著）；站在碉堡那一格的砲也不算（不能進駐）
+    const { aimed } = pill(1, UK_INFANTRY, (w, px, pz) => { bldAt(w, px, pz).hp = 0; assert(!blocks(w, px, pz), 'fight: fixture — the pillbox is rubble'); });
+    assert(aimed, 'fight: a section goes for the Home Guard on a knocked-down pillbox (no cover there)');
+    const w = calm(open()), [px, pz] = HYTHE_PILLBOXES[2], foe = add(w, FOE, UK_INFANTRY, px - 4, pz - 4), gun = add(w, ME, UK_HOWITZER, px, pz), hg = hgs(w).find(u => cellOf(u.x) === px && cellOf(u.z) === pz);
+    assert(shielded17(w, foe, hg) && !shielded17(w, foe, gun), 'fight: only a unit that can garrison is covered by the pillbox (a gun on that cell is not)'); }
   { // 在碉堡外被盯上的本土防衛隊躲進碉堡：盯著它的步兵班下一次想的時候（20 步一次）就放手、繞過去，經過時被打死
     const w = calm(open()), [px, pz] = HYTHE_PILLBOXES[2], me = hgs(w).find(u => cellOf(u.x) === px && cellOf(u.z) === pz);
     me.x = center(px - 1); me.z = center(pz - 1);
@@ -163,6 +171,33 @@ group('fight', () => {
     assert(!(foe.alive && foe.order === ORD_ATTACK && foe.target === me.id), 'fight: once they are inside, a section already attacking them gives it up at its next think');
     while (w.tick < t0 + 400) step(w, []);
     assert(!foe.alive && me.hp === hp, `fight: and is killed walking past (${foe.hp}, ${me.hp}/${hp})`);
+  }
+  { // 審查：一整波還沒落地（守著）的時候也一樣放手（夾具：一頂很久才落地的傘）
+    const w = calm(open()), [px, pz] = HYTHE_PILLBOXES[2], me = hgs(w).find(u => cellOf(u.x) === px && cellOf(u.z) === pz);
+    me.x = center(px - 1); me.z = center(pz - 1);
+    const foe = add(w, FOE, UK_INFANTRY, px - 6, pz - 6);
+    while (w.tick < 1000 && !(foe.order === ORD_ATTACK && foe.target === me.id)) step(w, []);
+    w.landing.air.chutes.push({ x: center(100), z: center(20), t: 5000, kind: UK_INFANTRY });   // 從這一步起守著
+    step(w, []);
+    assert(foe.order === ORD_ATTACK && foe.target === me.id && me.hp > 0 && w.landing.air.chutes.length === 1, 'fight: fixture — the section goes for the Home Guard outside, then a chute is still coming down (holding)');
+    me.x = center(px); me.z = center(pz); me.order = ORD_IDLE; me.path = [];
+    const t0 = w.tick;
+    let held = 0;
+    while (w.tick < t0 + 200) { step(w, []); if (w.tick >= t0 + 2 * THINK15 && foe.alive && foe.order === ORD_ATTACK && foe.target === me.id) held++; }
+    assert.equal(held, 0, 'fight: while a wave is still coming down, a section attacking them also lets go at its next think');
+  }
+  { // 審查：布倫機槍車打的是子彈：擬真（ap）規則下也打不動裝甲車的側面
+    for (const [kind, ap] of [[UK_CARRIER, 1], [UK_CARRIER, 0]]) {
+      const w = createWorld(1944); step(w, [MAP, ...(ap ? [{ t: 'rules', ap: 1 }] : []), { t: 'landing', drop: 1, hd: 1 }, ECO1014]); calm(w);
+      for (const u of w.units) if (u.alive && u.side === ME) { u.alive = false; u.hp = 0; }
+      const me = add(w, ME, kind, 60, 100), car = add(w, FOE, UK_ARMORED_CAR, 63, 100);
+      me.hullX = -SUB; me.hullZ = 0; car.hullX = 0; car.hullZ = SUB; car.holdFire = 1;
+      const kinds = new Set();
+      let fired = 0;
+      for (let i = 0; i < 200; i++) { step(w, []); for (const e of w.events) { if (e.e === 'fire' && e.unit === me.id) fired++; if (e.e === 'impact') kinds.add(e.kind); } }   // 場上只有它開火（子彈同一步就落地，不看 w.shells）
+      assert(fired > 5 && kinds.size === 1 && kinds.has(SHELL_SMALL), `fight: the carrier fires bullets, not shells (ap ${ap}: ${fired} shots, ${[...kinds]})`);
+      assert(car.alive && car.hp >= UNIT_KINDS[UK_ARMORED_CAR].hp - 7, `fight: and does next to nothing to an armoured car's side (ap ${ap}: ${car.hp})`);
+    }
   }
 });
 
@@ -232,6 +267,9 @@ group('wiring', () => {
   const t = (hd) => startOrderText(MAP_HYTHE, true, undefined, 'drop', hd).goal;
   assert(t(true).includes('本土防衛隊') && t(true).includes('本土防衛') && !t(false).includes('本土防衛'), 'wiring: the start text mentions the Home Guard only with hd');
   assert(isCommand({ t: 'landing' }) && !isCommand({ t: 'landing', hd: 'yes' }), 'wiring: the net accepts landing with an integer hd only');
+  const battle = src('src/render/battle.ts');
+  assert(battle.includes('if (!this.sec89.has(u.kind) && u.kind === UK_HG) nm = this.squad21('), 'wiring: with R089 off the Home Guard is still drawn as men');
+  assert(battle.includes('u.kind === UK_FLAME || u.kind === UK_HG || u.kind === UK_CARRIER) {'), 'wiring: the Home Guard and the carrier get the small-arms muzzle flash');
 });
 
 assert(groups > 0, `no group named ${only}`);

@@ -101,6 +101,7 @@ export interface UnitKind {
   openTop?: boolean;    // R044 開頂車廂（驅逐戰車）：步兵打它照「打非裝甲目標」算（只加不改：既有兵種沒有這一欄）
   team91?: number;      // R091 1＝狙擊手、2＝反戰車小組：待命時怎麼挑目標、一發打掉多少（support91.ts）
   hollow?: boolean;     // R091 空心裝藥：雖然有人數，打的是穿甲彈；打開頂車照打車算
+  mgun?: boolean;       // R1017 審查：車上的是機槍（布倫機槍車）：沒有人數也打子彈（SHELL_SMALL），不是穿甲彈
   hold?: boolean;       // R091 有人數也收停火紀律（R143）
   carry?: boolean;      // R092 運輸車：能載一個徒步單位，或拖一門砲（transport92.ts）
   aa?: number;          // R093 對空射程（位置單位，只算水平距離；air93.ts）；既有兵種都沒有這一欄
@@ -191,7 +192,7 @@ UNIT_KINDS.push({ name: '登陸駁船', hp: 120, speed: 8, range: 0, minRange: 0
 //   本土防衛隊：四個人、舊步槍（打得慢、射程短、沒有反戰車槍）、便宜、造得快、熟地形（看得比步兵班遠一格）；能進房子
 //   布倫機槍車（履帶小車）：薄鐵板、開頂、快；一挺輕機槍打得快、每發輕
 UNIT_KINDS.push({ name: '本土防衛隊', hp: 40, speed: 11, range: 5 * SUB, minRange: 0, reload: 30, indirect: false, dmgUnit: 9, dmgBld: 2, splash: 0, sight: 8 * SUB, armor: 100, radius: 0, cost: 12, buildTicks: 90, garrison: true, armored: false, pierce: 10, men: 4, soft: 100, setup: false },
-  { name: '布倫機槍車', hp: 45, speed: 30, range: 7 * SUB, minRange: 0, reload: 14, indirect: false, dmgUnit: 7, dmgBld: 1, splash: 0, sight: 11 * SUB, armor: 100, radius: 60, cost: 18, buildTicks: 130, garrison: false, armored: true, pierce: 10, men: 0, soft: 100, setup: false, openTop: true });
+  { name: '布倫機槍車', hp: 45, speed: 30, range: 7 * SUB, minRange: 0, reload: 14, indirect: false, dmgUnit: 7, dmgBld: 1, splash: 0, sight: 11 * SUB, armor: 100, radius: 60, cost: 18, buildTicks: 130, garrison: false, armored: true, pierce: 10, men: 0, soft: 100, setup: false, openTop: true, mgun: true });
 
 export const ORD_IDLE = 0;
 export const ORD_MOVE = 1;

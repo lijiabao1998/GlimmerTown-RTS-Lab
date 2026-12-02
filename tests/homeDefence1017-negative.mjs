@@ -22,7 +22,7 @@ const cases = [
   ['hg_sight', W, [['sight: 8 * SUB, armor: 100, radius: 0, cost: 12,', 'sight: 7 * SUB, armor: 100, radius: 0, cost: 12,']], 'table', /^table: 本土防衛隊 is the card's row/],
   ['carrier_speed', W, [["{ name: '布倫機槍車', hp: 45, speed: 30,", "{ name: '布倫機槍車', hp: 45, speed: 32,"]], 'table', /^table: 布倫機槍車 is the card's row/],
   ['carrier_cost', W, [['cost: 18, buildTicks: 130,', 'cost: 17, buildTicks: 130,']], 'table', /^table: 布倫機槍車 is the card's row/],
-  ['carrier_closed', W, [['setup: false, openTop: true });', 'setup: false });']], 'table', /^table: 布倫機槍車 is the card's row/],
+  ['carrier_closed', W, [['setup: false, openTop: true, mgun: true });', 'setup: false, mgun: true });']], 'table', /^table: 布倫機槍車 is the card's row/],
   ['carrier_armour', 'src/sim/ballistics.ts', [['51: [10, 7, 7]', '51: [10, 8, 7]']], 'table', /^table: the carrier has 10\/7\/7 mm/],
   ['not_on_foot', W, [['|| kind === UK_ZOMBIE || kind === UK_HG;', '|| kind === UK_ZOMBIE;']], 'table', /^table: the Home Guard is stopped by wire like a section/],
   // 開局的四班
@@ -37,6 +37,14 @@ const cases = [
   ['shield_all', H, [['UNIT_KINDS[u.kind].dmgBld >> 2 === 0 && ', '']], 'fight', /^fight: a tank \(it can hurt a pillbox\) still goes for them/],
   ['shield_without_hd', H, [['=> w.landing?.hd === 1 && UNIT_KINDS', '=> !!w.landing && UNIT_KINDS']], 'same', /^same: without hd a landed section still goes for a section in a pillbox/],
   ['shield_keep_attack', L, [['&& !shielded17(w, u, t)) continue; }', ') continue; }']], 'fight', /^fight: once they are inside, a section already attacking them gives it up/],
+  // 審查（獨立審查找到的四項）
+  ['shield_rubble', H, [['&& blocks(w, cellOf(t.x), cellOf(t.z)) &&', '&&']], 'fight', /^fight: a section goes for the Home Guard on a knocked-down pillbox/],
+  ['shield_any_kind', H, [['UNIT_KINDS[t.kind].garrison && blocks(', 'blocks(']], 'fight', /^fight: only a unit that can garrison is covered/],
+  ['shield_hold_keeps', L, [["{ if (hold && u.order === ORD_ATTACK && w.units[u.target - 1] && shielded17(w, u, w.units[u.target - 1])) out.push({ t: 'stop', side: SIDE_ENEMY, ids: [u.id] }); continue; }", 'continue;']], 'fight', /^fight: while a wave is still coming down, a section attacking them also lets go/],
+  ['carrier_shells', S, [['k.mgun ? SHELL_SMALL : SHELL_AP', 'SHELL_AP']], 'fight', /^fight: the carrier fires bullets, not shells \(ap 1/],
+  ['carrier_no_mgun', W, [['openTop: true, mgun: true });', 'openTop: true });']], 'table', /^table: the carrier has a machine gun/],
+  ['hg_invisible', 'src/render/battle.ts', [[' if (!this.sec89.has(u.kind) && u.kind === UK_HG) nm = this.squad21(u, x, z, simT, col, nm);', '']], 'wiring', /^wiring: with R089 off the Home Guard is still drawn as men/],
+  ['hg_cannon_flash', 'src/render/battle.ts', [[' || u.kind === UK_HG || u.kind === UK_CARRIER) {', ') {']], 'wiring', /^wiring: the Home Guard and the carrier get the small-arms muzzle flash/],
   ['shield_pick', L, [['if (shielded17(w, u, t)) continue; ', '']], 'fight', /^fight: with hd a landed section does not stop to fight/],
   // 存檔與雜湊
   ['save_unchecked', L, [['if (!home17Ok(r)) return false;', '']], 'save', /^save: refused — /],
