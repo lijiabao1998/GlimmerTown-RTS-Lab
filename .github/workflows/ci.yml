@@ -44,7 +44,7 @@ jobs:
   unit:
     name: unit (${{ matrix.shard }}/5)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30   # R1021：慢的機器上第五片跑到 20 分鐘被取消過（同一份另一次 15 分半）；卡越出越多，留餘裕
     strategy:
       fail-fast: false
       matrix:
