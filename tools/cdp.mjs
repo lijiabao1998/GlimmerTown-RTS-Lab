@@ -162,7 +162,8 @@ export async function withBrowser(opt, fn) {
       const full1020 = /(^|&)noR1020=/.test(full1019) ? full1019 : `${full1019 ? full1019 + '&' : ''}noR1020=1`;   // R1020：之前的守衛照舊看「擬真」不帶 parts 的局（沒有部位損傷）；要測 R1020 的守衛寫 noR1020=0
       const full1021 = /(^|&)noR1021=/.test(full1020) ? full1020 : `${full1020 ? full1020 + '&' : ''}noR1021=1`;   // R1021：之前的守衛照舊看「擬真」不帶 he 的局（戰車照舊對什麼都打穿甲彈）；要測 R1021 的守衛寫 noR1021=0
       const full1022 = /(^|&)noR1022=/.test(full1021) ? full1021 : `${full1021 ? full1021 + '&' : ''}noR1022=1`;   // R1022：之前的守衛照舊看沒有「奪點」鍵的開始選單；要測 R1022 的守衛寫 noR1022=0
-      const url87 = /(^|&)noR087=/.test(full92) ? full1022 : `${full1022 ? full1022 + '&' : ''}noR087=1`;   // R093：照舊看 full92（transport92 的守衛錨著）；full93、full1002 從 full92 接出來，noR087 在不在一樣
+      const full1023 = /(^|&)noR1023=/.test(full1022) ? full1022 : `${full1022 ? full1022 + '&' : ''}noR1023=1`;   // R1023：之前的守衛照舊看戰報與說明底下露出三顆鍵的版面；要測 R1023 的守衛寫 noR1023=0
+      const url87 = /(^|&)noR087=/.test(full92) ? full1023 : `${full1023 ? full1023 + '&' : ''}noR087=1`;   // R093：照舊看 full92（transport92 的守衛錨著）；full93、full1002 從 full92 接出來，noR087 在不在一樣
       // R095：預設在網址加 noR095=1，既有守衛照舊測沒有步兵排的局（人口上限、生產列、隊形寫的時候就是這樣）；要測 R095 的守衛寫 noR095=0。
       const url = /(^|&)noR095=/.test(url87) ? url87 : `${url87}&noR095=1`;
       // R089：預設在網址加 noR089=1，既有守衛照舊測一班 6 個人的畫面（readable-browser 照 UNIT_KINDS.men 數趴下的人、smoke 的預算寫的時候就是這樣）；
