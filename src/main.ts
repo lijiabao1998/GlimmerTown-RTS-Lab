@@ -35,6 +35,7 @@ import { MAP_TOWN } from './sim/expandedMap.ts';
 import { initMapPick, initTownPick, type MapPick } from './ui/mapPick.ts';
 import { startZombies } from './sim/zombies.ts'; import { startLanding } from './sim/landing1015.ts';   // R1015 海岸防守
 import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts';
+import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts';   // R1018 戰役
 import { BuildPlanner, BUILD_TIP, type PlanCmd } from './ui/buildPlanner.ts';
 import { setDamageDetails, setBuildingDetails, setFacades, setMaterials, setWireDetail, setWalls, setHouseArt, setMoreArt, setWearArt } from './render/buildings.ts';
 import { setVegetation } from './render/vegetation.ts';
@@ -85,7 +86,7 @@ setFacades(V.r028);
 setStreets(V.r027);
 function startOrder() {
   // 開戰這一刻 eco／ai 指令還在佇列裡沒套用：看同一組開關（V.r019 指揮部、V.r018 電腦），不看世界
-  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.air ? 'drop' : 'landing') : false), w.landing?.hd === 1));   // R085 審查：對戰的局沒有電腦
+  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.air ? 'drop' : 'landing') : false), w.landing?.hd === 1, w.landing?.stage ?? 0));   // R085 審查：對戰的局沒有電腦；R1018 戰役的第幾段
 }
 function startBanner() {
   const el = document.createElement('div');
@@ -144,7 +145,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (map || vegetation) applyMap(w, mapId, vegetation ? 1 : undefined);
   const rules = !sandbox && (map || vegetation) ? skirmish?.start(w) : undefined;   // R046：一般開局才套（布陣時就看得到）；腳本、重播、沙盒不套
   const zombies = !sandbox && (map || vegetation) && V.r045 && q.get('mode') === 'zombies';
-  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0);   // R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著、有空中支援（R093）才帶空降
+  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ...landingArgs18(q, V.r1018));   // R1018 網址的 stage、本機進度裡帶的兵；R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著、有空中支援（R093）才帶空降
   makeView();
   if (w.n > 32) view.target.set(w.n - 9, 0, w.n - 9);   // R043／R130／R090：大地圖開局鏡頭對準我方裝甲連（右下角落；64→55、96→87、128→119，跟 replay.ts 一樣 n−9）
   log = []; pending = []; acc = 0; selected.clear(); fireMode = false; ammo = 'he';
@@ -154,7 +155,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (sandbox) paused = true;
   if (map || vegetation) issue({ t: 'map', id: mapId, ...(vegetation ? { vegetation: 1 } : {}), ...(V.r084 ? { sym: 1 } : {}) });   // R084 左右對稱：新開的局
   if (rules) issue(rules);
-  if (zombies) issue({ t: 'zombies' }); else if (w.landing) issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}), ...(w.landing.hd ? { hd: 1 } : {}) });   // R1015；R1016 空降
+  if (zombies) issue({ t: 'zombies' }); else if (w.landing) issue({ t: 'landing', ...landCmd18(w), ...(w.landing.air ? { drop: 1 } : {}), ...(w.landing.hd ? { hd: 1 } : {}) });   // R1015；R1016 空降
   if (build) { paused = true; planner.refreshPreview(); }
   else {   // 沒有布陣：開頁就開打，第 0 步放指揮部、電腦接手
     if (eco) issue(V.r050 && V.r1002 ? { ...ecoCmd(), tech: 1 } as Command : ecoCmd());   // R050
@@ -449,7 +450,7 @@ hud = initHud({
   restart: () => w.sandbox ? sandboxAction({ t: 'sandboxReset' }) : reset(),
   help: () => help.open(),
 });
-reportView = initReportView({ again: () => reset() });
+reportView = initReportView({ again: () => reset(), ...(V.r1018 ? { stage: (n: number) => { goStage18(q, n, n > 1 ? survivors18(w) : undefined); reset(); } } : {}) });   // R1018 戰役：下一段、從第 1 段
 const platoon95 = initPlatoon95(() => ({ world: w, selected, active: phase === 'battle' && w.winner < 0 }), ids => { selected.clear(); for (const id of ids) selected.add(id); hud?.update(); }, { show: !(V.r070 && isDesktopPointer()) }); const fireDisciplineFrame = V.r143 ? initFireDiscipline(() => ({ world: w, selected, pending, active: phase === 'battle' && w.winner < 0 }), issue, { show: !(V.r070 && isDesktopPointer()) }) : undefined; const transport92 = initTransport92(() => ({ world: w, selected, active: phase === 'battle' && w.winner < 0 }), ids => { for (const id of ids) selected.add(id); hud?.update(); }, () => hud?.update(), { show: V.r092 && !(V.r070 && isDesktopPointer()) }); initAir93(() => ({ world: w, active: phase === 'battle' && w.winner < 0 }), { show: V.r093 });   // R093 空中鍵；R092 搭車鍵、車上的人不能選
 if (V.r901) initMobileChrome(canvas);
 prodBar = initProduction([{ kind: UK_TANK, label: '坦克', cost: UNIT_KINDS[UK_TANK].cost }, { kind: UK_HOWITZER, label: '榴彈砲', cost: UNIT_KINDS[UK_HOWITZER].cost }, { kind: UK_OBSERVER, label: '觀測員', cost: UNIT_KINDS[UK_OBSERVER].cost }, ...(V.r021 ? [{ kind: UK_INFANTRY, label: '步兵', cost: UNIT_KINDS[UK_INFANTRY].cost }, ...(V.r095 ? [PLATOON_UI_ITEM] : [])] : []), ...(V.r080 ? [{ kind: UK_MG, label: '機槍組', cost: UNIT_KINDS[UK_MG].cost }] : []),
@@ -504,8 +505,8 @@ if (V.r130) townPick = initTownPick({
   toggle: () => { expanded = !expanded; large = false; reset(); },
 });
 if (V.r045) zombiesPick = initZombiesPick({
-  state: () => ({ show: phase === 'build' && !w.sandbox && w.map !== MAP_HYTHE, active: !!w.zombies, ...(V.r1015 ? { coast: phase === 'build' && !w.sandbox && w.map === MAP_HYTHE, landing: !!w.landing } : {}) }),   // R1015：海斯多一顆「海岸」（海岸防守）   // R090：海斯沒有喪屍模式
-  toggle: () => { if (w.zombies) q.delete('mode'); else q.set('mode', 'zombies'); reset(); }, ...(V.r1015 ? { landing: () => { if (w.landing) q.delete('mode'); else q.set('mode', 'landing'); reset(); } } : {}),   // R1015：閥關著就沒有海岸鍵（開始選單也就不列海岸防守）
+  state: () => ({ show: phase === 'build' && !w.sandbox && w.map !== MAP_HYTHE, active: !!w.zombies, ...(V.r1015 ? { coast: phase === 'build' && !w.sandbox && w.map === MAP_HYTHE, landing: !!w.landing, stage: w.landing?.stage } : {}) }),   // R1015：海斯多一顆「海岸」（海岸防守）   // R090：海斯沒有喪屍模式
+  toggle: () => { if (w.zombies) q.delete('mode'); else q.set('mode', 'zombies'); reset(); }, ...(V.r1015 ? { landing: () => { if (w.landing) q.delete('mode'); else q.set('mode', 'landing'); q.delete('stage'); reset(); } } : {}), ...(V.r1015 && V.r1018 ? { campaign: () => { toggleStage18(q); reset(); } } : {}),   // R1018：海岸鍵連戰役一起關   // R1015：閥關著就沒有海岸鍵（開始選單也就不列海岸防守）
 });
 
 const tutorial = initTutorial(document.getElementById('hud') ?? document.body, V.r902);
@@ -514,7 +515,7 @@ const replay = V.r047 ? initReplay({ world: () => w, log: () => log, hash: () =>
 if (V.r083) initNet({ world: () => w, log: () => log, hash: () => hashWorld(w), phase: () => phase, begin: s => { reset(s, false, false, false, false, false); paused = false; }, tick: () => tick(), remake: () => { view.dispose(); view = view.recreate(w); stats = newStats(w, V.r081); ui(); }, focus: () => { if (w.n > 32) view.target.set(w.n - 9, 0, w.n - 9); if (SIDE_PLAYER) view.target.set(w.n - view.target.x, 0, w.n - view.target.z); }, versus: V.r085 });   // R083：加入的人照重播那一條路建世界
 const saves = V.r074 && V.r069 ? initSaves({ world: () => w, log: () => log, battle: () => phase === 'battle', replaying: () => !!replay?.playing() || netVersus(), cam: () => ({ x: view.target.x, z: view.target.z, zoom: view.zoom }), stats: () => stats, adopt: (world, lg, cam, st) => { reset(world.seed, false, false, false, false, false); w = world; log = lg; pending = lg.filter(c => c.tick === w.tick).map(c => c.cmd); seed = world.seed; aiLevel = world.ai?.find(a => a.side === SIDE_ENEMY)?.level ?? aiLevel; large = V.r043 && world.map === MAP_LARGE; expanded = V.r130 && world.map === MAP_TOWN; if (world.zombies) q.set('mode', 'zombies'); else if (world.landing) q.set('mode', 'landing'); else q.delete('mode'); skirmish?.adopt(world); view.dispose(); view = view.recreate(w); if (cam) { view.target.set(cam.x, 0, cam.z); view.zoom = cam.zoom; } stats = st ?? newStats(w); paused = true; ui(); syncBattleAudio(); } }) : undefined;   // R074 繼續上一局（src/ui/saveGame.ts）：adopt＝把遊戲換成存檔裡的那一局，停在暫停（紀錄裡步數等於現在這一步的指令還沒進世界，重新排進去）。沒有開始選單（noR069）就沒有地方按「繼續上一局」，所以也不存
 if (V.r069) initStartMenu({ battle: () => phase === 'battle', aiOn: V.r018, ai: n => (aiLevel = n ?? aiLevel), paused: v => { if (v !== undefined) { paused = v; syncBattleAudio(); hud?.update(); } return paused; },
-  state: () => ({ map: expanded ? 'town' : large ? 'large' : 'rye', mode: w.sandbox ? 'sandbox' : w.zombies ? 'zombies' : w.landing ? 'landing' : 'battle', rye: V.r026 }),
+  state: () => ({ map: expanded ? 'town' : large ? 'large' : 'rye', mode: w.sandbox ? 'sandbox' : w.zombies ? 'zombies' : w.landing ? (w.landing.stage ? 'campaign' : 'landing') : 'battle', rye: V.r026 }),
   audio: battleAudio ? () => { syncBattleAudio(); battleAudio?.toggleFromGesture(); hud?.update(); } : undefined, skirmish, seed: n => (seed = n ?? seed), reset: () => reset(), replays: replay?.open, saved: saves?.offer, resume: saves?.resume, saveNow: saves?.saveNow });   // 跟音效鍵同一動作；寫成 ?. 是因為 R117 守衛要求原句在 main.ts 只出現一次
 
 if (V.r070 && isDesktopPointer()) initDesktopControls({ world: () => w, selected, view: () => view, fling, glide, hud: () => hud, blocked: () => help.visible() || !!reportView?.visible(), toggleFireMode: () => { fireMode = !fireMode; }, selectAll: () => { selected.clear(); for (const u of w.units) if (u.side === SIDE_PLAYER && u.alive) selected.add(u.id); }, selectPlatoon: () => { platoon95.selectPlatoon(); }, toggleHoldFire: () => { if (toggleFireDiscipline(() => ({ world: w, selected, pending, active: phase === 'battle' && w.winner < 0 }), issue)) fireDisciplineFrame?.(); }, help: () => help.open() });

@@ -13,7 +13,7 @@ const cases = [
   // 開關：只收 hd＝1、連線只收整數、step 有傳下去
   ['hd_ignored', L, [['if (hd === 1) startHome17(w);', '']], 'flag', /^flag: hd 1 is stored/],
   ['hd_any', L, [['if (hd === 1) startHome17(w);', 'if (hd) startHome17(w);']], 'flag', /^flag: hd 0, hd 2 or no hd store nothing/],
-  ['hd_dropped', S, [['startLanding(w, c.drop, c.hd);', 'startLanding(w, c.drop);']], 'flag', /^flag: hd 1 is stored/],
+  ['hd_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry);', 'startLanding(w, c.drop, undefined, c.stage, c.carry);']], 'flag', /^flag: hd 1 is stored/],
   ['net_open', 'src/sim/commandCheck.ts', [["case 'landing': return optInt(c.drop) && optInt(c.hd);", "case 'landing': return optInt(c.drop);"]], 'flag', /^flag: the net refuses a hd that is not an integer/],
   ['produce_open', E, [['if ((kind === UK_HG || kind === UK_CARRIER) && w.landing?.hd !== 1) return;', '']], 'flag', /^flag: coastal defence without hd cannot produce/],
   ['reason_open', 'src/ui/productionBlockReason.ts', [["if ((kind === UK_HG || kind === UK_CARRIER) && w.landing?.hd !== 1) return '只在海岸防守';", '']], 'flag', /^flag: coastal defence without hd greys them out/],
@@ -53,7 +53,7 @@ const cases = [
   ['save_queue', H, [['return !(Array.isArray(q) && q.some(', 'return true || !(Array.isArray(q) && q.some(']], 'save', /^save: refused — a Home Guard queued without hd/],
   ['hash_hd', W, [['if (l.hd) f.int(0x4844).int(l.hd);', '']], 'hash', /^hash: hd is folded into the hash/],
   // 頁面的接線
-  ['valve_ignored', M, [['startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0);', 'startLanding(w, V.r1016 && V.r093 ? 1 : 0, 1);']], 'wiring', /^wiring: the page sends hd only when the R1017 valve is on/],
+  ['valve_ignored', M, [['startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ', 'startLanding(w, V.r1016 && V.r093 ? 1 : 0, 1, ']], 'wiring', /^wiring: the page sends hd only when the R1017 valve is on/],
   ['record_drops_hd', M, [[', ...(w.landing.hd ? { hd: 1 } : {}) });', ' });']], 'wiring', /^wiring: the record says hd/],
   ['items_always', M, [['...(V.r1017 ? home17Items() : [])', '...home17Items()']], 'wiring', /^wiring: the 本土防衛 group follows the valve/],
   ['valve_stuck', 'src/valves.ts', [["get r1017() { return on('1017'); }", 'get r1017() { return true; }']], 'wiring', /^wiring: \?noR1017=1 turns it off/],

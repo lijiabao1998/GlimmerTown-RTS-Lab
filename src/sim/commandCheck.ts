@@ -2,6 +2,7 @@
 // step() 假設指令的形狀是對的（例如 move 一定有 ids 陣列）；形狀不對的東西在這裡擋掉，不讓它走到 step()。
 // 只檢查形狀與範圍，不檢查「這一步下這個指令有沒有用」：那是 step() 自己的事（沒用的指令本來就會被略過）。
 import type { Command, LoggedCommand } from './step.ts';
+import { stageCmdOk18 } from './campaign1018.ts';   // R1018 戰役
 
 export const MAX_IDS = 256;           // 一條指令最多點幾個單位（每方人口上限 40、沙盒 32；留很大的餘裕）
 export const MAX_LOG = 200000;        // 一份紀錄最多幾筆
@@ -16,6 +17,7 @@ const ids = (v: unknown): boolean => Array.isArray(v) && v.length <= MAX_IDS && 
 export function isCommand(x: unknown): x is Command {
   if (typeof x !== 'object' || x === null || Array.isArray(x)) return false;
   const c = x as Record<string, unknown>;
+  if (c.t === 'landing' && !stageCmdOk18(c)) return false;   // R1018：stage 只收 1–3、carry 只收第 2、3 段的真兵種（下面那一句 R1016、R1017 的守衛錨著）
   switch (c.t) {
     case 'move': return side(c.side) && ids(c.ids) && int(c.x) && int(c.z);
     case 'attack': return side(c.side) && ids(c.ids) && int(c.target);

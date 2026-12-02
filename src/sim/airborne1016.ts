@@ -82,7 +82,7 @@ export function drop16(w: World, p: Plane93): void {
 }
 
 // 傘落地：那一格擋著就挪到旁邊八格第一個空的（固定順序）；都擋著就沒了
-const AROUND16: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+export const AROUND16: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
 function touchdown(w: World, a: Air16, c: Chute16): void {
   const x0 = cellOf(c.x), z0 = cellOf(c.z);
   for (const [dx, dz] of AROUND16) {

@@ -3,6 +3,7 @@
 // 什麼時候存：開戰之後每 5 秒看一次（世界有往前走才存）、分頁被切到背景、頁面要離開、從暫停選單回主選單。
 // 不存：布陣階段、沙盒、正在看的重播。分出勝負、再走一步（那一局已經進 R047 的重播）之後把存檔清掉——只清這一頁自己存的那一份。
 import { hashWorld, type World } from '../sim/world.ts';
+import { stageTitle18 } from '../sim/campaign1018.ts';   // R1018 戰役
 import { step, type LoggedCommand } from '../sim/step.ts';
 import { checkLog, MAX_TICK } from '../sim/commandCheck.ts';
 import { encodeWorld, decodeWorld } from '../sim/worldCodec.ts';
@@ -102,7 +103,7 @@ const MAP_NAME: Record<number, string> = { 0: '村莊', 1: '萊伊', 2: '鄉間'
 // 「繼續上一局」那顆鍵下面的小字：哪張圖、打到幾分幾秒、種子
 export function saveTitle(save: SaveGame): string {
   const w = save.world, s = Math.floor(w.tick / 20);
-  return `${w.zombies ? '喪屍防守 · ' : w.landing ? '海岸防守 · ' : ''}${MAP_NAME[w.map ?? 0] ?? '地圖'} ${w.n}×${w.n} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · 種子 ${w.seed}`;
+  return `${w.zombies ? '喪屍防守 · ' : w.landing ? (w.landing.stage ? `${stageTitle18(w.landing.stage)} · ` : '海岸防守 · ') : ''}${MAP_NAME[w.map ?? 0] ?? '地圖'} ${w.n}×${w.n} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · 種子 ${w.seed}`;
 }
 
 export interface SaveHost {

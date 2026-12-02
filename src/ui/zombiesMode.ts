@@ -1,8 +1,9 @@
 // R045：選模式只重開布陣；最佳紀錄是容錯的本機顯示資料，不進模擬。
 // R1015：同一個模組再管海斯的「海岸」鍵（海岸防守）：給了 landing 才建這一顆；coast＝現在該不該出現（布陣中的海斯）
-import { WAVES15, type Landing15 } from '../sim/landing1015.ts';
+import { span15, type Landing15 } from '../sim/landing1015.ts';
+import { stageTitle18 } from './campaign1018.ts';   // R1018 戰役
 export interface ZombiesPick { update: () => void }
-export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean }; toggle: () => void; landing?: () => void }): ZombiesPick {
+export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number }; toggle: () => void; landing?: () => void; campaign?: () => void }): ZombiesPick {   // R1018 campaign：海岸鍵旁的「戰役」鍵
   const btn = document.createElement('button'); btn.id = 'zombies-pick';
   btn.title = '切換喪屍防守／一般對戰；回到布陣第 0 步';
   btn.addEventListener('click', e => { e.stopPropagation(); a.toggle(); update(); });
@@ -15,15 +16,24 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
     coast.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
     document.body.appendChild(coast);
   }
+  let camp: HTMLButtonElement | undefined;
+  if (a.campaign) {   // R1018：開始選單（R069）按這一顆進出戰役；選單關著（?noR069=1）時在海岸鍵旁邊
+    const go = a.campaign;
+    camp = document.createElement('button'); camp.id = 'campaign-pick';
+    camp.title = '海岸防守分三段打（灘頭、運河橋、停止線），守住一段帶著活下來的兵接下一段；再按一下回到一般的海岸防守。回到布陣第 0 步';
+    camp.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
+    document.body.appendChild(camp);
+  }
   function update() {
     const s = a.state(); btn.hidden = !s.show; btn.textContent = s.active ? '喪屍：開' : '喪屍'; btn.setAttribute('aria-pressed', String(s.active));
     if (coast) { coast.hidden = !s.coast; coast.textContent = s.landing ? '海岸：開' : '海岸'; coast.setAttribute('aria-pressed', String(!!s.landing)); }
+    if (camp) { camp.hidden = !s.coast; camp.textContent = s.stage ? `戰役：第 ${s.stage} 段` : '戰役'; camp.setAttribute('aria-pressed', String(!!s.stage)); }   // R1018
   }
   update(); return { update };
 }
 
 // R1015 狀態列：第幾波（共幾波）、擊沉幾艘
-export const landingLine = (l: Landing15): string => `海岸防守 · 第 ${l.wave}／${WAVES15.length} 波 · 擊沉 ${l.sunk}${l.air ? ` · 擊落 ${l.air.downed}` : ''}`;   // R1016 有空降才有「擊落」
+export const landingLine = (l: Landing15): string => `${l.stage ? stageTitle18(l.stage) : '海岸防守'} · 第 ${l.wave - span15(l)[0]}／${span15(l)[1] - span15(l)[0]} 波 · 擊沉 ${l.sunk}${l.air ? ` · 擊落 ${l.air.downed}` : ''}`;   // R1018 戰役：這一段的第幾波   // R1016 有空降才有「擊落」
 
 // save＝false（R047 看重播時）：只讀本機的最佳紀錄，不拿這一局去比、也不寫回去——看別人的重播不能改到自己的紀錄
 export function zombiesBest(wave: number, save = true): number {

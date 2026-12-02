@@ -256,13 +256,13 @@ group('hash', () => {
 // 驗收 8 的接線（頁面的守衛在 homeDefence1017-browser）：閥、開局指令、紀錄、生產列、開局說明、cdp 的預設
 group('wiring', () => {
   const main = src('src/main.ts');
-  assert(main.includes('startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0);'), 'wiring: the page sends hd only when the R1017 valve is on');
+  assert(main.includes('startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ...landingArgs18(q, V.r1018));'), 'wiring: the page sends hd only when the R1017 valve is on');
   assert(main.includes("...(w.landing.hd ? { hd: 1 } : {}) });"), 'wiring: the record says hd when the game has it');
   assert(main.includes('...(V.r1017 ? home17Items() : [])'), 'wiring: the 本土防衛 group follows the valve');
-  assert(main.includes('w.landing?.hd === 1)'), 'wiring: the start text knows about hd');
+  assert(main.includes('w.landing?.hd === 1, '), 'wiring: the start text knows about hd');
   assert(src('src/valves.ts').includes("get r1017() { return on('1017'); }"), 'wiring: ?noR1017=1 turns it off');
   const cdp = src('tools/cdp.mjs');
-  assert(/const full1017 = \/\(\^\|&\)noR1017=\/\.test\(full1016\) \? full1016 : `\$\{full1016 \? full1016 \+ '&' : ''\}noR1017=1`;/.test(cdp) && /url87 = [^\n]*full1017/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1017=1 unless a guard says otherwise');
+  assert(/const full1017 = \/\(\^\|&\)noR1017=\/\.test\(full1016\) \? full1016 : `\$\{full1016 \? full1016 \+ '&' : ''\}noR1017=1`;/.test(cdp) && /const full1018 = [^\n]*full1017/.test(cdp) && /url87 = [^\n]*full1018/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1017=1 unless a guard says otherwise');
   assert.deepEqual(home17Items().map(i => [i.kind, i.label, i.cost, i.group]), [[UK_HG, '本土防衛隊', 12, '本土防衛'], [UK_CARRIER, '布倫機槍車', 18, '本土防衛']], 'wiring: the 本土防衛 group lists the two, with the card\'s prices');
   const t = (hd) => startOrderText(MAP_HYTHE, true, undefined, 'drop', hd).goal;
   assert(t(true).includes('本土防衛隊') && t(true).includes('本土防衛') && !t(false).includes('本土防衛'), 'wiring: the start text mentions the Home Guard only with hd');

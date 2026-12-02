@@ -9,6 +9,7 @@ import { VEG_NONE } from './vegetation.ts';
 import type { AiCmd } from './ai.ts';
 import { startAir16, launch16, air16Step, carrying16, air16Ok, type Air16 } from './airborne1016.ts';   // R1016 空降
 import { startHome17, home17Ok, shielded17 } from './homeDefence1017.ts';   // R1017 本土防衛的兵器
+import { carry18, start18, hold18, first18, last18, land18Ok, carryOk18 } from './campaign1018.ts';   // R1018 戰役
 import {
   SUB, TICK_HZ, SIDE_PLAYER, SIDE_ENEMY, UNIT_KINDS, UK_BARGE, UK_INFANTRY, UK_MG, UK_LIGHT, UK_TANK, UK_HEAVY, UK_MORTAR, UK_ASSAULT, UK_ARMORED_CAR,
   ORD_IDLE, ORD_MOVE, ORD_ATTACK, ORD_FIRE_AT, SEA15, center, cellIdx, inGrid, type World, type Unit,
@@ -37,9 +38,9 @@ export const WAVES15: readonly (readonly number[])[] = [
 
 // 一艘駁船：id＝單位編號；cargo＝載的單位種類（−1＝已經放下）；(sx, sz) 出現的格、(lx, lz) 靠岸的格；t：0 開往岸邊、1–RAMP15 放跳板、−1 放完退回外緣
 export interface Boat15 { id: number; cargo: number; sx: number; sz: number; lx: number; lz: number; t: number }
-export interface Landing15 { version: 1; from: number; cut: number; wave: number; next: number; boats: Boat15[]; sunk: number; landed: number; killed: number; lost: number; air?: Air16; hd?: 1 }   // R1016 air：landing 指令帶 drop＝1 才有（airborne1016.ts）。from＝開局時有幾個單位（編號大於它的敵方才是上岸的）；cut＝開局拿掉的玩家單位（不算損失）
+export interface Landing15 { version: 1; from: number; cut: number; wave: number; next: number; boats: Boat15[]; sunk: number; landed: number; killed: number; lost: number; air?: Air16; hd?: 1; stage?: 1 | 2 | 3; carried?: number }   // R1018 stage：戰役的第幾段、carried：開局帶了上一段的幾個兵（campaign1018.ts）。R1016 air：landing 指令帶 drop＝1 才有（airborne1016.ts）。from＝開局時有幾個單位（編號大於它的敵方才是上岸的）；cut＝開局拿掉的玩家單位（不算損失）
 
-export function startLanding(w: World, drop?: number, hd?: number): void {
+export function startLanding(w: World, drop?: number, hd?: number, stage?: number, carry?: readonly number[]): void {
   if (w.tick !== 0 || w.landing || w.zombies || w.sandbox || w.eco || w.map !== MAP_HYTHE) return;
   // 敵方起手從對局拿掉（同喪屍：id 是 units[id-1] 的位址，留下不畫、不當目標的空槽）；電腦也拿掉
   for (const u of w.units) if (u.side === SIDE_ENEMY) { u.alive = false; u.hp = 0; u.path = []; u.pathIdx = 0; u.order = ORD_IDLE; }
@@ -47,11 +48,18 @@ export function startLanding(w: World, drop?: number, hd?: number): void {
   // 玩家是本土防衛：1940 年 9 月英國本土缺坦克（敦克爾克之後），開局只留兩輛中坦克、兩輛輕坦克、砲與觀測員；其餘的車拿掉（同上，留空槽）
   let medium = 0, cut = 0;
   for (const u of w.units) if (u.alive && u.side === SIDE_PLAYER && (u.kind === UK_HEAVY || (u.kind === UK_TANK && ++medium > KEEP_MEDIUM15))) { u.alive = false; u.hp = 0; u.path = []; u.pathIdx = 0; u.order = ORD_IDLE; cut++; }
+  const st = stage === 1 || stage === 2 || stage === 3 ? stage : 0, take = st >= 2 && carry && carryOk18(st, carry, hd) ? carry : undefined;   // R1018 戰役
+  let carried: number | undefined;
+  if (take) { const [c, n] = carry18(w, take); cut += c; carried = n; }   // R1018：開局的裝甲連換成上一段活下來的兵
   w.landing = { version: 1, from: w.units.length, cut, wave: 0, next: FIRST15, boats: [], sunk: 0, landed: 0, killed: 0, lost: 0 };
   if (drop === 1) w.landing.air = startAir16();   // R1016 空降
   if (hd === 1) startHome17(w);   // R1017：運河的四座碉堡各一班本土防衛隊；生產多兩種兵（eco.ts）
+  if (st) start18(w, st, carried);   // R1018：從這一段的第一波開始、開局就在岸上的敵人
   if (w.vegetation) for (let z = 0; z < SEA15; z++) for (let x = 0; x + z < SEA15; x++) if (inGrid(w, x, z)) w.vegetation.cells[cellIdx(w, x, z)] = VEG_NONE;   // 海上不長樹籬
 }
+
+// 這一局打第幾波到第幾波（不含）：沒有 stage＝整場 8 波；R1018 戰役＝那一段（戰報、狀態列用）
+export const span15 = (s: { stage?: number }): [number, number] => [first18(s), last18(s, WAVES15.length)];
 
 // 畫面用（不改世界）：開局拿掉的單位（敵方起手全部；玩家的重坦克、第 KEEP_MEDIUM15 輛之後的中坦克）、退回外緣離開地圖的駁船——這些都不畫成殘骸
 export function gone15(w: World, u: Unit): boolean {
@@ -59,6 +67,7 @@ export function gone15(w: World, u: Unit): boolean {
   if (!s || u.alive) return false;
   if (u.kind === UK_BARGE) return u.hp > 0;
   if (u.id > s.from) return false;
+  if (s.carried !== undefined) return u.side === SIDE_ENEMY || u.id <= s.from - s.carried;   // R1018：開局的裝甲連整個換成帶來的兵（帶來的倒了照樣畫殘骸）
   if (u.side === SIDE_ENEMY || u.kind === UK_HEAVY) return true;
   if (u.side !== SIDE_PLAYER || u.kind !== UK_TANK) return false;
   let rank = 0;
@@ -114,7 +123,7 @@ const ashore = (u: Unit): boolean => u.alive && u.side === SIDE_ENEMY && u.kind 
 export function landingStep(w: World, sees: (side: number, x: number, z: number) => boolean): AiCmd[] {
   const s = w.landing;
   if (!s || w.winner >= 0) return [];
-  if (s.wave < WAVES15.length && w.tick >= s.next) {
+  if (s.wave < last18(s, WAVES15.length) && w.tick >= s.next) {   // R1018：戰役只打這一段的幾波
     const cargo = WAVES15[s.wave], at = lanes15(w, cargo.length);
     s.wave++; s.next = w.tick + PERIOD15;
     const from = starts15(at);
@@ -134,7 +143,7 @@ export function landingStep(w: World, sees: (side: number, x: number, z: number)
   if (s.air) air16Step(w);   // R1016：開局的防空砲、被打下來的貨、傘落地
   // 一整波上岸之前先守著灘頭（打看得到的、不往內陸走）；這一波的船都放完人（或被打沉）才一起往指揮部推。
   // 每個人每 THINK15 步想一次，照編號錯開步數：一整波同一步開始找路（128 格的圖上一條路要幾毫秒）會卡住那一步
-  const hold = s.boats.some(b => b.t >= 0) || (!!s.air && carrying16(s.air));   // R1016：天上還載著人、還有傘在落也算
+  const hold = hold18(s) || s.boats.some(b => b.t >= 0) || (!!s.air && carrying16(s.air));   // R1018：戰役這一段的第一波出發之前，開局就在岸上的也守著   // R1016：天上還載著人、還有傘在落也算
   const hq = hqAlive(w, SIDE_PLAYER), out: AiCmd[] = [];
   let foes: Unit[] | null = null;
   for (const u of w.units) {
@@ -169,6 +178,7 @@ export function landOk(r: Record<string, unknown>): boolean {
   if (typeof l !== 'object' || l === null || Array.isArray(l) || r.map !== MAP_HYTHE || r.zombies !== undefined || l.version !== 1) return false;
   if (!int(l.from, 0, units.length) || !int(l.wave, 0, WAVES15.length) || !['cut', 'next', 'sunk', 'landed', 'killed', 'lost'].every(k => int(l[k], 0, 0x7fffffff)) || !Array.isArray(l.boats)) return false;
   if (l.air !== undefined && !air16Ok(l.air, r)) return false;   // R1016
+  if (!land18Ok(l)) return false;   // R1018
   const kinds = new Set(WAVES15.flat()), ids = new Set<number>();
   return (l.boats as unknown[]).every(x => {
     const b = x as Record<string, unknown>;
@@ -182,6 +192,6 @@ export function landOk(r: Record<string, unknown>): boolean {
 export function landingWinner(w: World): number {
   const s = w.landing!, id = w.eco?.hq[SIDE_PLAYER] ?? 0;
   if (id ? !hqAlive(w, SIDE_PLAYER) : !w.units.some(u => u.alive && u.side === SIDE_PLAYER)) return SIDE_ENEMY;
-  if (s.wave >= WAVES15.length && !s.boats.some(b => b.t >= 0) && !w.units.some(ashore) && !(s.air && carrying16(s.air))) return SIDE_PLAYER;
+  if (s.wave >= last18(s, WAVES15.length) && !s.boats.some(b => b.t >= 0) && !w.units.some(ashore) && !(s.air && carrying16(s.air))) return SIDE_PLAYER;
   return -1;
 }
