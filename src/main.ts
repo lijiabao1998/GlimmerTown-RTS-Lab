@@ -116,7 +116,7 @@ function syncBattleAudio() {
 }
 let large = V.r043 && q.get('map') === '64';
 let expanded = V.r130 && q.get('map') === '96';
-document.body.classList.toggle('r130', V.r130);
+document.body.classList.toggle('r130', V.r130); document.body.classList.toggle('r1023', V.r1023);   // R1023：戰報、說明開著時藏起左邊三顆鍵（index.html 的 body.r1023）
 document.body.classList.toggle('r043', V.r043);   // 說明面板的大地圖那一句只在開著時出現（index.html 的 body.r043）
 let mapPick: MapPick | undefined;
 let townPick: MapPick | undefined;
