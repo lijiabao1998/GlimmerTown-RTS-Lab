@@ -4,6 +4,7 @@ import { queueUnits } from './platoon.ts';
 import { dist } from './math.ts';
 import { hqAlive } from './eco.ts';
 import { armorPct, ARMOR_FRONT } from './armor.ts';
+import { away1014 } from './ai1014.ts';   // R1014 第五版
 import {
   SUB, center, cellOf, inGrid, cellIdx, blocks, bldAt, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY,
   UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, ORD_IDLE, ORD_ATTACK, SIDE_PLAYER, type World, type Unit, type AiState,
@@ -30,7 +31,7 @@ export function setAi(w: World, side: number, level: number, v?: number): void {
   const corner = side === SIDE_PLAYER ? 5 : w.n - 6;     // 對方的出生角落（開局就知道的地圖情報；32×32 是 26）
   const old = w.ai.find(a => a.side === side);
   if (old) { old.level = level; return; }
-  w.ai.push({ side, level, next: w.tick, ox: center(corner), oz: center(corner), seen: 0, wp: 0, ...(v === 2 || v === 3 ? { v } : {}), ...(v === 4 ? { v: 3, four: 1 } : {}) });   // R1005 v＝4：存成第三版加 four（第三版的判斷都寫成 st.v === 3，一行都不用改）   // R057 v＝2、R078 v＝3；其他值＝第一版
+  w.ai.push({ side, level, next: w.tick, ox: center(corner), oz: center(corner), seen: 0, wp: 0, ...(v === 2 || v === 3 ? { v } : {}), ...(v === 4 ? { v: 3, four: 1 } : {}), ...(v === 5 ? { v: 3, four: 1, five: 1 } : {}) });   // R1005 v＝4：存成第三版加 four（第三版的判斷都寫成 st.v === 3，一行都不用改）   // R057 v＝2、R078 v＝3；其他值＝第一版
   w.ai.sort((a, b) => a.side - b.side);
 }
 
@@ -68,8 +69,9 @@ function turnStep(w: World, u: Unit, t: Unit): [number, number] | null {
 // 想一次：回傳這一次要下的指令（step 會照一般指令套用）
 export function aiThink(w: World, st: AiState, spotted: Spotted): AiCmd[] {
   const out: AiCmd[] = [], side = st.side, lv = st.level;
-  const mine = w.units.filter(u => u.alive && u.side === side);
   const seen = w.units.filter(u => u.alive && !u.ride && u.side !== side && spotted(w, side, u.x, u.z));
+  const away = st.five ? away1014(w, st, seen) : null;   // R1014 第五版：守橋的小隊第一版看不到（不然它常被當成坦克組帶頭的那台，整組被拉向橋邊）
+  const mine = w.units.filter(u => u.alive && u.side === side && !away?.has(u.id));
   if (seen.length) {   // 記住最後看到敵人的地方（重心），之後朝那裡推進
     let sx = 0, sz = 0;
     for (const u of seen) { sx += u.x; sz += u.z; }

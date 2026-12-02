@@ -158,7 +158,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (build) { paused = true; planner.refreshPreview(); }
   else {   // 沒有布陣：開頁就開打，第 0 步放指揮部、電腦接手
     if (eco) issue(V.r050 && V.r1002 ? { ...ecoCmd(), tech: 1 } as Command : ecoCmd());   // R050
-    if (ai && !w.zombies) issue({ t: 'ai', side: SIDE_ENEMY, level: aiLevel, ...(V.r057 ? { v: V.r078 ? 3 : 2 } : {}), ...(V.r1005 && V.r057 && V.r078 ? { v: 4 } : {}) });
+    if (ai && !w.zombies) issue({ t: 'ai', side: SIDE_ENEMY, level: aiLevel, ...(V.r057 ? { v: V.r078 ? 3 : 2 } : {}), ...(V.r1005 && V.r057 && V.r078 ? { v: 4 } : {}), ...(V.r1014 && V.r1005 && V.r057 && V.r078 ? { v: 5 } : {}) });
   }
   ui();
   syncBattleAudio();
@@ -207,8 +207,8 @@ function startBattle() {
   for (const c of planner.plan) issue(c);
   for (const c of w.zombies ? [] : enemyPlan(planner.previewWorld(), BUILD_KINDS_NOW)) issue(c);
   if (V.r019) issue(V.r050 && V.r1002 ? { ...ecoCmd(), tech: 1 } as Command : ecoCmd());   // R050：建造與科技（要有工兵）
-  if (V.r149 && V.r019 && w.map === MAP_HYTHE && netVersusNext()) issue({ t: 'bridgehead' });
-  if (V.r018 && !w.zombies) issue({ t: 'ai', side: SIDE_ENEMY, level: aiLevel, ...(V.r057 ? { v: V.r078 ? 3 : 2 } : {}), ...(V.r1005 && V.r057 && V.r078 ? { v: 4 } : {}) });
+  if (V.r149 && V.r019 && w.map === MAP_HYTHE && (netVersusNext() || (V.r1014 && V.r1005 && V.r057 && V.r078 && V.r018))) issue({ t: 'bridgehead' });   // R1014：電腦會搶橋（送 v＝5 的條件）之後，單人與合作也開
+  if (V.r018 && !w.zombies) issue({ t: 'ai', side: SIDE_ENEMY, level: aiLevel, ...(V.r057 ? { v: V.r078 ? 3 : 2 } : {}), ...(V.r1005 && V.r057 && V.r078 ? { v: 4 } : {}), ...(V.r1014 && V.r1005 && V.r057 && V.r078 ? { v: 5 } : {}) });
   phase = 'battle'; planner.clear();
   if (V.r016) { if (V.r041) startOrder(); else startBanner(); }
   view.setWorld(w, -1);
