@@ -1,6 +1,7 @@
 // 世界狀態：純資料，只用整數。模擬不 import three、不碰 DOM、不用現實時間（AGENTS.md 規則 2、3）。
 import { Fnv, nextU32, randInt, type RngState } from './rng.ts';
 import type { Bridgehead } from './bridgehead.ts';
+import type { Points22 } from './points1022.ts';   // R1022 奪點戰
 import type { Landing15 } from './landing1015.ts';   // R1015：只用型別（landing1015.ts 從這裡拿常數，執行期不互相引用）
 
 export const N = 32;            // 舊的固定地圖邊長（格）；R042 起 src/ 只看 w.n，N／idx／inMap 只留給 32×32 的舊守衛
@@ -275,6 +276,7 @@ export interface Shell {
 export type SimEvent =
   | { e: 'fire'; unit: number; x: number; z: number }
   | { e: 'impact'; kind: number; x: number; z: number; bld: number; r?: number; bounce?: 1; side?: number }   // R022 r：爆炸半徑（只有迫擊砲這種小號的才帶；畫面用）
+  | { e: 'point'; i: number; side: number }   // R1022 奪點戰：第 i 個據點被 side 佔下
   | { e: 'kill'; unit: number }
   | { e: 'stage'; bld: number; stage: number }
   | { e: 'build'; bld: number }
@@ -307,6 +309,7 @@ export interface Span1010 { cells: number[]; state: number; hp: number; left: nu
 
 export interface World extends RngState {
   bridgehead?: Bridgehead;
+  points?: Points22;   // R1022 奪點戰（points 指令才有）
   seed: number;
   tick: number;
   n: number;
@@ -552,6 +555,11 @@ export function hashWorld(w: World): string {
   if (w.bridgehead) {
     const p = w.bridgehead;
     f.int(0x42313439).int(p.owner).int(p.claimant).int(p.progress).int(p.supplyTicks);
+  }
+  if (w.points) {   // R1022 只在有時折
+    const s = w.points;
+    f.int(0x50543232).int(s.score[0]).int(s.score[1]).int(s.clock).int(s.caps[0]).int(s.caps[1]);
+    for (const p of s.pts) f.int(p.x).int(p.z).int(p.owner).int(p.claimant).int(p.progress).int(p.supplyTicks);
   }
   if (w.map) f.int(0x4d50).int(w.map);   // R026 只在有時折
   if (w.sym) f.int(0x5359).int(w.sym);   // R084 只在有時折

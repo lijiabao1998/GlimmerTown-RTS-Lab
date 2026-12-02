@@ -4,7 +4,7 @@ import { span15, type Landing15 } from '../sim/landing1015.ts';
 import { stageTitle18 } from './campaign1018.ts';   // R1018 戰役
 import { evacLine19 } from './evac1019.ts';   // R1019 撤退
 export interface ZombiesPick { update: () => void }
-export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
+export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean; points?: boolean; pts?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void; points?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
   const btn = document.createElement('button'); btn.id = 'zombies-pick';
   btn.title = '切換喪屍防守／一般對戰；回到布陣第 0 步';
   btn.addEventListener('click', e => { e.stopPropagation(); a.toggle(); update(); });
@@ -33,10 +33,19 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
     ev.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
     document.body.appendChild(ev);
   }
+  let pt: HTMLButtonElement | undefined;
+  if (a.points) {   // R1022：開始選單（R069）按這一顆進出奪點戰；五張圖都有
+    const go = a.points;
+    pt = document.createElement('button'); pt.id = 'points-pick';
+    pt.title = '奪點戰：地圖上三個據點，佔得多的一方慢慢扣光對方的點數就贏；再按一下回到一般對戰。回到布陣第 0 步';
+    pt.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
+    document.body.appendChild(pt);
+  }
   function update() {
     const s = a.state(); btn.hidden = !s.show; btn.textContent = s.active ? '喪屍：開' : '喪屍'; btn.setAttribute('aria-pressed', String(s.active));
     if (coast) { coast.hidden = !s.coast; coast.textContent = s.landing ? '海岸：開' : '海岸'; coast.setAttribute('aria-pressed', String(!!s.landing)); }
     if (ev) { ev.hidden = !s.coast; ev.textContent = s.evac ? '撤退：開' : '撤退'; ev.setAttribute('aria-pressed', String(!!s.evac)); }   // R1019
+    if (pt) { pt.hidden = !s.points; pt.textContent = s.pts ? '奪點：開' : '奪點'; pt.setAttribute('aria-pressed', String(!!s.pts)); }   // R1022
     if (camp) { camp.hidden = !s.coast; camp.textContent = s.stage ? `戰役：第 ${s.stage} 段` : '戰役'; camp.setAttribute('aria-pressed', String(!!s.stage)); }   // R1018
   }
   update(); return { update };

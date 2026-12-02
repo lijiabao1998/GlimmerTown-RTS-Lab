@@ -32,7 +32,7 @@ const cases = [
   ['owner_no_threat', F, [['const threat = p.owner === foe || p.claimant === foe ||', 'const threat = p.claimant === foe ||']], 'squad', /^squad: level 2 — the player owning the bridge raises it to 2/],
   ['passers_held', F, [['.sort((a, b) => rank(a) - rank(b) || a.id - b.id).slice(0, want);', '.sort((a, b) => rank(a) - rank(b) || a.id - b.id);']], 'squad', /^squad: the one standing on the bridge is the squad, not the one passing through/],
   // 小隊之外的電腦看得到小隊（量過：第五版對第四版 2 勝 26 敗）；小隊的指令沒送出去
-  ['v1_sees_squad', A, [['  const away = st.five ? away1014(w, st, seen) : null;', '  const away = null as Set<number> | null;']], 'hide', /^hide: the first version gives the squad no order/],
+  ['v1_sees_squad', A, [['  const away = st.five ? (w.points ? away22(w, st, seen) : away1014(w, st, seen)) : null;', '  const away = null as Set<number> | null;']], 'hide', /^hide: the first version gives the squad no order/],
   ['v2_sees_squad', A2, [['  const mine = away ? all.filter(u => !away.has(u.id)) : all;', '  const mine = all;']], 'hide', /^hide: the fifth version gathers the next wave/],
   ['merge_skips_squad', A2, [['  for (const u of all) {   // R1014', '  for (const u of mine) {   // R1014']], 'hide', /^hide: the squad gets its own attack order/],
 ];
