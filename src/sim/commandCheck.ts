@@ -29,7 +29,7 @@ export function isCommand(x: unknown): x is Command {
     case 'produce': return side(c.side) && int(c.kind);
     case 'rules': return optInt(c.force) && optInt(c.income) && optInt(c.ap) && optInt(c.morale);
     case 'bridgehead': case 'zombies': case 'sandboxReset': return true;
-    case 'landing': return optInt(c.drop);   // R1015 landing；R1016 drop
+    case 'landing': return optInt(c.drop) && optInt(c.hd);   // R1015 landing；R1016 drop；R1017 hd
     case 'sandboxRun': return typeof c.running === 'boolean';
     case 'sandboxPlace': return side(c.side) && int(c.kind) && int(c.x) && int(c.z);
     case 'construct': return side(c.side) && ids(c.ids) && int(c.kind) && int(c.x) && int(c.z);   // R050

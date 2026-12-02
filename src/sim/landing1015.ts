@@ -8,6 +8,7 @@ import { dist } from './math.ts';
 import { VEG_NONE } from './vegetation.ts';
 import type { AiCmd } from './ai.ts';
 import { startAir16, launch16, air16Step, carrying16, air16Ok, type Air16 } from './airborne1016.ts';   // R1016 空降
+import { startHome17, home17Ok, shielded17 } from './homeDefence1017.ts';   // R1017 本土防衛的兵器
 import {
   SUB, TICK_HZ, SIDE_PLAYER, SIDE_ENEMY, UNIT_KINDS, UK_BARGE, UK_INFANTRY, UK_MG, UK_LIGHT, UK_TANK, UK_HEAVY, UK_MORTAR, UK_ASSAULT, UK_ARMORED_CAR,
   ORD_IDLE, ORD_MOVE, ORD_ATTACK, ORD_FIRE_AT, SEA15, center, cellIdx, inGrid, type World, type Unit,
@@ -36,9 +37,9 @@ export const WAVES15: readonly (readonly number[])[] = [
 
 // 一艘駁船：id＝單位編號；cargo＝載的單位種類（−1＝已經放下）；(sx, sz) 出現的格、(lx, lz) 靠岸的格；t：0 開往岸邊、1–RAMP15 放跳板、−1 放完退回外緣
 export interface Boat15 { id: number; cargo: number; sx: number; sz: number; lx: number; lz: number; t: number }
-export interface Landing15 { version: 1; from: number; cut: number; wave: number; next: number; boats: Boat15[]; sunk: number; landed: number; killed: number; lost: number; air?: Air16 }   // R1016 air：landing 指令帶 drop＝1 才有（airborne1016.ts）。from＝開局時有幾個單位（編號大於它的敵方才是上岸的）；cut＝開局拿掉的玩家單位（不算損失）
+export interface Landing15 { version: 1; from: number; cut: number; wave: number; next: number; boats: Boat15[]; sunk: number; landed: number; killed: number; lost: number; air?: Air16; hd?: 1 }   // R1016 air：landing 指令帶 drop＝1 才有（airborne1016.ts）。from＝開局時有幾個單位（編號大於它的敵方才是上岸的）；cut＝開局拿掉的玩家單位（不算損失）
 
-export function startLanding(w: World, drop?: number): void {
+export function startLanding(w: World, drop?: number, hd?: number): void {
   if (w.tick !== 0 || w.landing || w.zombies || w.sandbox || w.eco || w.map !== MAP_HYTHE) return;
   // 敵方起手從對局拿掉（同喪屍：id 是 units[id-1] 的位址，留下不畫、不當目標的空槽）；電腦也拿掉
   for (const u of w.units) if (u.side === SIDE_ENEMY) { u.alive = false; u.hp = 0; u.path = []; u.pathIdx = 0; u.order = ORD_IDLE; }
@@ -48,6 +49,7 @@ export function startLanding(w: World, drop?: number): void {
   for (const u of w.units) if (u.alive && u.side === SIDE_PLAYER && (u.kind === UK_HEAVY || (u.kind === UK_TANK && ++medium > KEEP_MEDIUM15))) { u.alive = false; u.hp = 0; u.path = []; u.pathIdx = 0; u.order = ORD_IDLE; cut++; }
   w.landing = { version: 1, from: w.units.length, cut, wave: 0, next: FIRST15, boats: [], sunk: 0, landed: 0, killed: 0, lost: 0 };
   if (drop === 1) w.landing.air = startAir16();   // R1016 空降
+  if (hd === 1) startHome17(w);   // R1017：運河的四座碉堡各一班本土防衛隊；生產多兩種兵（eco.ts）
   if (w.vegetation) for (let z = 0; z < SEA15; z++) for (let x = 0; x + z < SEA15; x++) if (inGrid(w, x, z)) w.vegetation.cells[cellIdx(w, x, z)] = VEG_NONE;   // 海上不長樹籬
 }
 
@@ -138,10 +140,10 @@ export function landingStep(w: World, sees: (side: number, x: number, z: number)
   for (const u of w.units) {
     if (!ashore(u) || (u.id + w.tick) % THINK15) continue;
     const k = UNIT_KINDS[u.kind];
-    if (u.order === ORD_ATTACK) { const t = w.units[u.target - 1]; if (t?.alive && !t.ride && sees(SIDE_ENEMY, t.x, t.z)) continue; }
+    if (u.order === ORD_ATTACK) { const t = w.units[u.target - 1]; if (t?.alive && !t.ride && sees(SIDE_ENEMY, t.x, t.z) && !shielded17(w, u, t)) continue; }   // R1017：打不動的碉堡不耗
     foes ??= w.units.filter(t => t.alive && t.side === SIDE_PLAYER && !t.ride);
     let best: Unit | null = null, bd = k.sight + 1;
-    for (const t of foes) { const d = dist(u.x, u.z, t.x, t.z); if (d < bd && sees(SIDE_ENEMY, t.x, t.z)) { best = t; bd = d; } }
+    for (const t of foes) { if (shielded17(w, u, t)) continue; const d = dist(u.x, u.z, t.x, t.z); if (d < bd && sees(SIDE_ENEMY, t.x, t.z)) { best = t; bd = d; } }
     if (best) { if (u.order !== ORD_ATTACK || u.target !== best.id) out.push({ t: 'attack', side: SIDE_ENEMY, ids: [u.id], target: best.id }); continue; }
     if (hold || !hq || (u.order === ORD_FIRE_AT && u.tx === hq.x && u.tz === hq.z)) continue;
     out.push({ t: 'fireAt', side: SIDE_ENEMY, ids: [u.id], x: hq.x, z: hq.z });   // 打指揮部：走到打得到的地方、打到變瓦礫（同玩家點房子射擊）
@@ -161,6 +163,7 @@ export function finishLanding(w: World): void {
 // 存檔（worldCodec.ts 的 decodeWorld）：沒有 landing 就沒有駁船；有的話只在海斯、不跟喪屍一起，欄位都是範圍內的整數，每一艘船指到一個駁船單位
 export function landOk(r: Record<string, unknown>): boolean {
   const units = r.units as Record<string, unknown>[], l = r.landing as Record<string, unknown> | undefined;
+  if (!home17Ok(r)) return false;   // R1017：沒有 hd 就沒有 50、51
   if (l === undefined) return !units.some(u => u.kind === UK_BARGE);
   const int = (v: unknown, lo: number, hi: number): boolean => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
   if (typeof l !== 'object' || l === null || Array.isArray(l) || r.map !== MAP_HYTHE || r.zombies !== undefined || l.version !== 1) return false;

@@ -266,12 +266,12 @@ group('hash', () => {
 // 驗收 8 的接線（頁面的守衛在 airborne1016-browser）：閥、開局指令、狀態列、戰報、開局說明、cdp 的預設
 group('wiring', () => {
   const src = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  assert(src('src/main.ts').includes("startLanding(w, V.r1016 && V.r093 ? 1 : 0);"), 'wiring: the page starts coastal defence with drop only when the R1016 valve and air support (R093) are on');
+  assert(src('src/main.ts').includes("startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0);"), 'wiring: the page starts coastal defence with drop only when the R1016 valve and air support (R093) are on');
   assert(src('src/render/airborne1016.ts').includes('for (const c of w.winner < 0 ? a.chutes : [])'), 'wiring: no chute is drawn hanging in the air after the end');
-  assert(src('src/main.ts').includes("issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}) });"), 'wiring: the record says drop when the game has it');
+  assert(src('src/main.ts').includes("issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}), ...(w.landing.hd ? { hd: 1 } : {}) });"), 'wiring: the record says drop when the game has it');
   assert(src('src/valves.ts').includes("get r1016() { return on('1016'); }"), 'wiring: ?noR1016=1 turns it off');
   assert(/const full1016 = \/\(\^\|&\)noR1016=\/\.test\(full1015\) \? full1015 : `\$\{full1015 \? full1015 \+ '&' : ''\}noR1016=1`;/.test(src('tools/cdp.mjs')), 'wiring: tools/cdp.mjs opens pages with noR1016=1 unless a guard says otherwise');
-  assert(/url87 = [^\n]*full1016/.test(src('tools/cdp.mjs')), 'wiring: the default reaches the URL');
+  assert(/const full1017 = [^\n]*full1016/.test(src('tools/cdp.mjs')) && /url87 = [^\n]*full1017/.test(src('tools/cdp.mjs')), 'wiring: the default reaches the URL (R1017 chains on from it)');
   assert(isCommand({ t: 'landing', drop: 1 }) && isCommand({ t: 'landing' }) && !isCommand({ t: 'landing', drop: 'yes' }) && !isCommand({ t: 'landing', drop: 1.5 }), 'wiring: the net accepts landing with an integer drop only');
 });
 

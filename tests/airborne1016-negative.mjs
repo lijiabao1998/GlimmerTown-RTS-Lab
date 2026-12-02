@@ -11,7 +11,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), PART));
 const A = 'src/sim/air93.ts', B = 'src/sim/airborne1016.ts', L = 'src/sim/landing1015.ts', S = 'src/sim/step.ts', W = 'src/sim/world.ts';
 const cases = [
   // 開關與開局
-  ['flag_dropped', S, [['startLanding(w, c.drop);', 'startLanding(w);']], 'flag', /^flag: drop 1 gives an empty airborne state/],
+  ['flag_dropped', S, [['startLanding(w, c.drop, c.hd);', 'startLanding(w, undefined, c.hd);']], 'flag', /^flag: drop 1 gives an empty airborne state/],
   ['no_air_flies', B, [['if (!a || !d || !w.eco?.air) return;', 'if (!a || !d) return;']], 'flag', /^flag: without air no plane takes off/],
   ['gift_without_air', B, [['if (w.tick === 0 && w.eco?.air) {', 'if (w.tick === 0) {']], 'flag', /^flag: without air there is no AA gun/],
   ['gift_in_house', B, [['at = h ? AROUND16.find(', 'at = h ? [[0, 0] as const].find(']], 'flag', /^flag: a house on that cell moves the AA gun/],   // 審查：布陣蓋在那一格
@@ -64,7 +64,7 @@ const cases = [
   ['unhashed', W, [['f.int(0x4144).int(a.version).int(a.downed)', 'f.int(0x4144).int(a.version)']], 'hash', /^hash: changing downed changes the hash/],
   ['chutes_unhashed', W, [['for (const c of a.chutes) f.int(c.x).int(c.z).int(c.t).int(c.kind);', '']], 'hash', /^hash: changing chute t changes the hash/],
   ['parked_unhashed', W, [['for (const v of a.parked) f.int(v);', '']], 'hash', /^hash: changing parked changes the hash/],
-  ['net_open', 'src/sim/commandCheck.ts', [["case 'landing': return optInt(c.drop);", "case 'landing': return true;"]], 'wiring', /^wiring: the net accepts landing with an integer drop only/],
+  ['net_open', 'src/sim/commandCheck.ts', [["case 'landing': return optInt(c.drop) && optInt(c.hd);", "case 'landing': return optInt(c.hd);"]], 'wiring', /^wiring: the net accepts landing with an integer drop only/],
 ];
 try {
   for (const d of ['src', 'tools']) fs.cpSync(path.join(root, d), path.join(temp, d), { recursive: true });

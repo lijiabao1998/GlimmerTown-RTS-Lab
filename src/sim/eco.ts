@@ -11,7 +11,7 @@ import { HQ_SAND, HQ_PHONE, order1011, tick1011, phone1011 } from './hq1011.ts';
 import { start1010 } from './bridge1010.ts';   // R1010
 import { PLATOON_ITEM, PLATOON_COST, PLATOON_SECTIONS, FORMATION_PLA, startPlatoons, ticksOf, popOf } from './platoon.ts';
 import {
-  INTERNATIONAL_KINDS, SOVIET_KINDS, SUB, cellIdx, inGrid, cellOf, center, blocks, wireAt, bldMaxHp, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, UK_AA, UK_ENGINEER, UK_FLAME, BK_HQ, TER_ROAD,
+  INTERNATIONAL_KINDS, SOVIET_KINDS, SUB, cellIdx, inGrid, cellOf, center, blocks, wireAt, bldMaxHp, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, UK_AA, UK_ENGINEER, UK_FLAME, UK_HG, UK_CARRIER, BK_HQ, TER_ROAD,
   ORD_IDLE, ORD_MOVE, SIDE_PLAYER, SIDE_ENEMY, type World, type Building,
 } from './world.ts';
 
@@ -19,7 +19,7 @@ export const ECO_START = 60;          // 開局補給
 export const ECO_INCOME_TICKS = 20;   // 每 20 步（1 秒）+1
 export const ECO_QUEUE = 5;           // 佇列最多幾個
 export const ECO_POP = 16;            // 每方同時活著最多幾台（R043 大地圖寫進 eco.pop＝40）
-export const PRODUCIBLE = [...INTERNATIONAL_KINDS, ...SOVIET_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, UK_AA, UK_ENGINEER, UK_FLAME];
+export const PRODUCIBLE = [...INTERNATIONAL_KINDS, ...SOVIET_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, UK_AA, UK_ENGINEER, UK_FLAME, UK_HG, UK_CARRIER];
 export const ARMOR2 = [UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT];   // R044：eco 帶 armor2 才能出
 
 const corner = (w: World, side: number) => (side === SIDE_PLAYER ? w.n - 1 : 0);
@@ -89,6 +89,7 @@ export function produce(w: World, side: number, kind: number): void {
   if ((kind === UK_TRUCK || kind === UK_HALFTRACK) && (!e?.tp || w.zombies)) return;   // R092：要 tp；喪屍防守不開放（喪屍挑目標不跳過車上的人）
   if (kind === UK_AA && (!e?.air || w.zombies)) return;   // R093：要 air；喪屍防守不開放
   if ((kind === UK_ENGINEER || kind === UK_FLAME) && (e?.sw !== 2 || w.zombies)) return;   // R1002：要 sw＝2；喪屍防守不開放
+  if ((kind === UK_HG || kind === UK_CARRIER) && w.landing?.hd !== 1) return;   // R1017：只在帶 hd 的海岸防守
   if (locked50(w, side, kind)) return;   // R050：tech 開著時，兵營、車廠蓋好才造得出那幾種
   if (!e || (side !== 0 && side !== 1) || !PRODUCIBLE.includes(kind) || (INTERNATIONAL_KINDS.includes(kind) && !e.international) || (SOVIET_KINDS.includes(kind) && !e.soviet) || !hqAlive(w, side) || (kind === UK_INFANTRY && !e.inf) || ((kind === UK_ATGUN || kind === UK_MORTAR) && !e.guns) || ((kind === UK_LIGHT || kind === UK_HEAVY) && !e.tanks) || (ARMOR2.includes(kind) && !e.armor2) || (kind === UK_MG && !e.mg)) return;
   const cost = UNIT_KINDS[kind].cost;

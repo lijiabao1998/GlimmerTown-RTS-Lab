@@ -96,7 +96,7 @@ const groups = {
     assert.equal(RANGE1007, UNIT_KINDS[UK_ENGINEER].sight / SUB, 'kinds: the reach is the engineer\'s sight');
     const rows = []; for (let k = 0; k <= 16; k++) for (const [a, b, f] of [[1, 1, 1], [2, 1, 2], [2, 2, 1], [2, 2, 3]]) rows.push([k, bldMaxHp(k, a, b, f), bldMaterial(k)]);
     assert.equal(createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0, 16), BLD_0_16, 'kinds: buildings 0–16 keep their hit points and materials');
-    assert.equal(UNIT_KINDS.length, 50, 'kinds: 50 unit kinds (R1015 appends the barge as 49)');
+    assert.equal(UNIT_KINDS.length, 52, 'kinds: 52 unit kinds (R1015 appends the barge as 49, R1017 the Home Guard 50 and the carrier 51)');
     assert.equal(createHash('sha256').update(JSON.stringify(UNIT_KINDS.slice(0, 49))).digest('hex').slice(0, 16), KINDS_49, 'kinds: unit kind rows 0–48 are unchanged');
   },
   // 驗收 2：旗標、雜湊、指令檢查

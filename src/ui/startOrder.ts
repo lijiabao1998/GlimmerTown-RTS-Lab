@@ -5,12 +5,12 @@ export interface StartOrder { place: string; title: string; goal: string }
 export const START_ORDER_MS = 2800;
 
 // 文字只看開局設定：地圖、有沒有指揮部（R019）、電腦難度（R018）
-export function startOrderText(map: number, eco: boolean, ai: string | undefined, zombies: boolean | 'landing' | 'drop' = false): StartOrder {   // R1015：'landing'＝海岸防守；R1016 'drop'＝帶空降的海岸防守
+export function startOrderText(map: number, eco: boolean, ai: string | undefined, zombies: boolean | 'landing' | 'drop' = false, hd = false): StartOrder {   // R1017 hd：本土防衛的兵器   // R1015：'landing'＝海岸防守；R1016 'drop'＝帶空降的海岸防守
   const where = map === 1 ? '萊伊（Rye），1940 年夏' : map === 2 ? '英格蘭東南鄉間（64×64），1940 年夏' : map === 3 ? '英格蘭河鎮與村落（96×96），1940 年夏' : map === 4 ? '英格蘭東南的丘陵，1940 年夏' : map === 5 ? '海斯（Hythe）與皇家軍事運河，1940 年 9 月' : '英格蘭東南的村莊，1940 年夏';
   return {
     place: zombies === 'landing' || zombies === 'drop' ? `${where} · 海岸防守` : zombies ? `${where} · 喪屍防守` : ai ? `${where} · 敵方由電腦指揮（${ai}）` : where,
     title: '作戰開始',
-    goal: zombies === 'drop' ? '敵軍坐登陸駁船從左上的海上搶灘，一共 8 波；第 3、5、7 波另有運輸機在運河橋後面空降傘兵、滑翔機落在田裡。守住指揮部、打退 8 波就贏；船在海上打得沉，防空砲打得下運輸機。' : zombies === 'landing' ? '敵軍坐登陸駁船從左上的海上搶灘，一共 8 波。守住指揮部、打退 8 波就贏；船在海上就打得沉。' : zombies ? `喪屍從地圖邊緣湧來。${eco ? '守住指揮部' : '保住我方部隊'}，撐越多波越好。` : eco ? '守住我方指揮部，打掉敵方指揮部就贏。' : '擊毀全部敵軍就贏。',
+    goal: (zombies === 'drop' ? '敵軍坐登陸駁船從左上的海上搶灘，一共 8 波；第 3、5、7 波另有運輸機在運河橋後面空降傘兵、滑翔機落在田裡。守住指揮部、打退 8 波就贏；船在海上打得沉，防空砲打得下運輸機。' : zombies === 'landing' ? '敵軍坐登陸駁船從左上的海上搶灘，一共 8 波。守住指揮部、打退 8 波就贏；船在海上就打得沉。' : zombies ? `喪屍從地圖邊緣湧來。${eco ? '守住指揮部' : '保住我方部隊'}，撐越多波越好。` : eco ? '守住我方指揮部，打掉敵方指揮部就贏。' : '擊毀全部敵軍就贏。') + (hd ? ' 運河的四座碉堡由本土防衛隊守著；生產列多「本土防衛」一組（本土防衛隊、布倫機槍車）。' : ''),   // R1017
   };
 }
 
