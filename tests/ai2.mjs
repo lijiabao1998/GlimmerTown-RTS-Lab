@@ -63,8 +63,9 @@ const groups = {
     setAi(one, ME, 3); setAi(two, ME, 3, 2);
     assert.deepEqual([one.ai[0].v, two.ai[0].v], [undefined, 2], 'flag: v 2 is stored, nothing else is');
     assert.notEqual(hashWorld(one), hashWorld(two), 'flag: the version is folded into the hash');
-    for (const v of [0, 1, 5, 2.5, '2']) { const w = createWorld(3); setAi(w, ME, 3, v); assert.equal(w.ai[0].v, undefined, `flag: v ${JSON.stringify(v)} is the first version`); }   // R1005：4 改成第四版（存成 v 3 加 four），不認得的值改用 5
+    for (const v of [0, 1, 6, 2.5, '2']) { const w = createWorld(3); setAi(w, ME, 3, v); assert.equal(w.ai[0].v, undefined, `flag: v ${JSON.stringify(v)} is the first version`); }   // R1005：4 改成第四版（存成 v 3 加 four），不認得的值改用 5
     { const w = createWorld(3); setAi(w, ME, 3, 4); assert.deepEqual([w.ai[0].v, w.ai[0].four], [3, 1], 'flag: v 4 (R1005) is the third version plus four'); }
+    { const w = createWorld(3); setAi(w, ME, 3, 5); assert.deepEqual([w.ai[0].v, w.ai[0].four, w.ai[0].five], [3, 1, 1], 'flag: v 5 (R1014) is the third version plus four and five'); }   // R1014：不認得的值改用 6
     setAi(two, ME, 1);
     assert.deepEqual([two.ai[0].level, two.ai[0].v], [1, 2], 'flag: sending ai again changes the level, not the version');
     setAi(one, ME, 2, 2);
@@ -364,7 +365,7 @@ for (const [name, run] of Object.entries(groups)) { run(); console.log(`OK ai2/$
   const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
   const main = read('../src/main.ts');
   assert.match(read('../src/valves.ts'), /get r057\(\) \{ return on\('057'\); \}/, 'valve: r057 is on the table');
-  assert.equal((main.match(/issue\(\{ t: 'ai', side: SIDE_ENEMY, level: aiLevel, \.\.\.\(V\.r057 \? \{ v: V\.r078 \? 3 : 2 \} : \{\}\), \.\.\.\(V\.r1005 && V\.r057 && V\.r078 \? \{ v: 4 \} : \{\}\) \}\);/g) ?? []).length, 2, 'wiring: both places that hand the enemy to the computer send the version, behind the valve (R1005: v 4 behind its own valve)');
+  assert.equal((main.match(/issue\(\{ t: 'ai', side: SIDE_ENEMY, level: aiLevel, \.\.\.\(V\.r057 \? \{ v: V\.r078 \? 3 : 2 \} : \{\}\), \.\.\.\(V\.r1005 && V\.r057 && V\.r078 \? \{ v: 4 \} : \{\}\), \.\.\.\(V\.r1014 && V\.r1005 && V\.r057 && V\.r078 \? \{ v: 5 \} : \{\}\) \}\);/g) ?? []).length, 2, 'wiring: both places that hand the enemy to the computer send the version, behind the valve (R1005: v 4, R1014: v 5, each behind its own valve)');
   assert.equal((main.match(/t: 'ai'/g) ?? []).length, 2, 'wiring: there is no third place that starts a computer opponent');
   assert.match(read('../README.md'), /\?noR057=1/, 'readme: the valve is documented');
   console.log('OK ai2/wiring');
@@ -387,7 +388,7 @@ const mutants = [
   ['first_come_flanks', 'ap', 'ai2.ts', '.sort((p, q) => dist(p.u.x, p.u.z, center(p.cell[0]), center(p.cell[1])) - dist(q.u.x, q.u.z, center(q.cell[0]), center(q.cell[1])) || p.u.id - q.u.id)[0];', '.sort((p, q) => p.u.id - q.u.id)[0];', 'ap: of two tanks the one nearer the flank goes'],
   ['mortar_always_soft', 'morale', 'ai2.ts', '(w.rules?.morale && g.kind === UK_MORTAR ? ', '(g.kind === UK_MORTAR ? ', 'morale: without the rule the mortar targets like the first version'],
   ['marches_east', 'guns', 'ai2.ts', 'dx = (cx >> 1) & 1 ? -SOUND_CELL : SOUND_CELL, dz =', 'dx = SOUND_CELL, dz =', 'guns: displacing six times in a row stays near where it started'],
-  ['shells_own_troops', 'guns', 'ai2.ts', ' && !mine.some(u => dist(u.x, u.z, a.x, a.z) <= GUN_SAFE * SUB))', ')', 'guns: it does not fire at an area with its own troops in it'],
+  ['shells_own_troops', 'guns', 'ai2.ts', ' && !all.some(u => dist(u.x, u.z, a.x, a.z) <= GUN_SAFE * SUB))', ')', 'guns: it does not fire at an area with its own troops in it'],
   ['steals_the_hq_fire', 'guns', 'ai2.ts', "    if ((c && c.t === 'fireAt' && onHq(c.x, c.z)) || (g.order === ORD_FIRE_AT && onHq(g.tx, g.tz))) continue;", '', 'guns: counter-battery fire does not take a howitzer off the enemy headquarters'],
   ['double_orders', 'orders', 'ai2.ts', 'const ids = c.ids.filter(id => override.get(id) === c);', 'const ids = c.ids;', 'orders: every unit gets exactly one order in one think'],
   ['reserves_idle', 'wave', 'ai2.ts', '    const support = st.go !== undefined && !retreat && (forward.length > 0 || wave.filter(u => !atBase(u)).length >= 2);', '    const support = false;', 'wave: with a group still fighting up front a new unit goes to join it'],

@@ -10,6 +10,7 @@ import { counterbatteryAreas, COUNTERBATTERY_TTL } from './counterbattery.ts';
 import { freeNear, type AiCmd } from './ai.ts';
 import { produce3, machineGuns3, mgTargetFor, mgBusy } from './ai3.ts';
 import { act1005 } from './ai1005.ts';   // R1005 第四版
+import { bridge1014, away1014 } from './ai1014.ts';   // R1014 第五版：搶西海斯橋
 import {
   SUB, center, cellOf, inGrid, blocks, UNIT_KINDS, UK_OBSERVER, UK_INFANTRY, UK_HOWITZER, UK_MORTAR, UK_ATGUN, UK_MG, UK_SNIPER, ORD_ATTACK, ORD_MOVE, ORD_FIRE_AT, SIDE_PLAYER,
   moraleState, MORALE_SHAKEN, MORALE_PINNED, type World, type Unit, type AiState,
@@ -59,8 +60,9 @@ function toward(w: World, x: number, z: number, tx: number, tz: number, cells: n
 // 第二版：base＝第一版這一次想出來的指令。回傳改寫後的指令
 export function aiThink2(w: World, st: AiState, spotted: Spotted, base: AiCmd[]): AiCmd[] {
   const side = st.side, lv = st.level, n = w.n;
-  const mine = w.units.filter(u => u.alive && u.side === side);
   const seen = w.units.filter(u => u.alive && !u.ride && u.side !== side && spotted(w, side, u.x, u.z)), seenIds = new Set(seen.map(u => u.id));
+  const all = w.units.filter(u => u.alive && u.side === side), away = st.five ? away1014(w, st, seen) : null;   // R1014 第五版：守橋的小隊只歸 bridge1014 管，前面各段（分波次、穿甲、機槍、砲）與第四版的新兵種都看不到它
+  const mine = away ? all.filter(u => !away.has(u.id)) : all;
   const kind = (u: Unit) => UNIT_KINDS[u.kind];
   const ownCorner = side === SIDE_PLAYER ? n - 6 : 5, hq = w.eco ? hqAlive(w, side) : null, foeHq = w.eco ? hqAlive(w, 1 - side) : null;
   const homeX = hq ? Math.floor(((hq.x * 2 + hq.w) * SUB) / 2) : center(ownCorner), homeZ = hq ? Math.floor(((hq.z * 2 + hq.d) * SUB) / 2) : center(ownCorner);
@@ -206,7 +208,8 @@ export function aiThink2(w: World, st: AiState, spotted: Spotted, base: AiCmd[])
     const onHq = (x: number, z: number) => !!foeHq && x >= foeHq.x && x < foeHq.x + foeHq.w && z >= foeHq.z && z < foeHq.z + foeHq.d;
     if (ok.length || (cur && cur.alive) || g.kind !== UK_HOWITZER || g.pathIdx < g.path.length) continue;
     if ((c && c.t === 'fireAt' && onHq(c.x, c.z)) || (g.order === ORD_FIRE_AT && onHq(g.tx, g.tz))) continue;
-    const area = located.filter(a => inReach(a.x, a.z) && !mine.some(u => dist(u.x, u.z, a.x, a.z) <= GUN_SAFE * SUB))
+    // R1014：附近有自己人照所有人算（守橋的小隊不在 mine 裡，也不能被轟到）
+    const area = located.filter(a => inReach(a.x, a.z) && !all.some(u => dist(u.x, u.z, a.x, a.z) <= GUN_SAFE * SUB))
       .sort((a, b) => b.level - a.level || dist(g.x, g.z, a.x, a.z) - dist(g.x, g.z, b.x, b.z) || a.x - b.x || a.z - b.z)[0];
     if (!area) continue;
     const ax = clampCell(w, cellOf(area.x)), az = clampCell(w, cellOf(area.z));
@@ -224,6 +227,7 @@ export function aiThink2(w: World, st: AiState, spotted: Spotted, base: AiCmd[])
     }
   }
 
+  if (st.five && w.bridgehead) bridge1014(w, st, all, seen, override);   // R1014 第五版：橋頭小隊（有據點的局才有；排在 act1005 前面）
   const pre1005 = st.four ? act1005(w, st, mine, seen, override) : [];   // R1005 第四版：新的四種兵（狙擊手、反戰車小組、工兵、火焰噴射器）與工地（放工地的指令排在生產前面）
 
   // ---- 合起來：第一版的指令拿掉被改寫的單位，再接上第二版的。一條群組指令只留「最後還是歸它管」的那些單位（前面的段落排進去、後面的段落又改掉的不算）----
@@ -235,7 +239,7 @@ export function aiThink2(w: World, st: AiState, spotted: Spotted, base: AiCmd[])
     if (ids.length) out.push({ ...c, ids });
   }
   const done = new Set<AiCmd>();
-  for (const u of mine) {
+  for (const u of all) {   // R1014：守橋的小隊不在 mine 裡，它的指令照樣要送
     const c = override.get(u.id);
     if (!c || c.t === 'produce' || done.has(c)) continue;
     done.add(c);
