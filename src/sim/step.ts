@@ -29,15 +29,17 @@ import { call93, air93Step, seen93, BOMB93, type AirCmd } from './air93.ts';   /
 import { lay1009, mines1009Step, type MineCmd } from './mines1009.ts';   // R1009
 import { applySandbox, type SandboxCommand, type SandboxError } from './sandbox.ts';
 import { startZombies, zombiesStep, finishZombiesStep, zombieAim } from './zombies.ts';
+import { startLanding, landingStep, finishLanding, landingWinner } from './landing1015.ts';   // R1015 海岸防守
 import {
   SUB, HALF, cellIdx, inGrid, gridLimit, cellOf, center, blocks, wireBlocks, bldAt, speedPct, stageOf,
-  UNIT_KINDS, mgSecond, UK_OBSERVER, UK_HOWITZER, UK_ZOMBIE, BK_PILLBOX, SHELL_SMALL, ORD_IDLE, ORD_MOVE, ORD_ATTACK, ORD_FIRE_AT, SHELL_AP, SHELL_HE, SHELL_SMOKE, SHELL_MELEE, SIDE_PLAYER, SIDE_ENEMY,
+  UNIT_KINDS, mgSecond, sea15, UK_BARGE, UK_OBSERVER, UK_HOWITZER, UK_ZOMBIE, BK_PILLBOX, SHELL_SMALL, ORD_IDLE, ORD_MOVE, ORD_ATTACK, ORD_FIRE_AT, SHELL_AP, SHELL_HE, SHELL_SMOKE, SHELL_MELEE, SIDE_PLAYER, SIDE_ENEMY,
   type World, type Unit, type Building, type Shell,
 } from './world.ts';
 
 export type Command =
   | SandboxCommand
   | { t: 'zombies' }
+  | { t: 'landing' }   // R1015 海岸防守：第 0 步、地圖之後、eco 之前套（同 zombies）
   | { t: 'bridgehead' }
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
@@ -77,6 +79,7 @@ export function applyCommand(w: World, cmd: Command): SandboxError | null | void
   if (cmd.t === 'sandboxPlace' || cmd.t === 'sandboxRun' || cmd.t === 'sandboxReset') return applySandbox(w, cmd);
   if (w.sandbox && cmd.t !== 'move' && cmd.t !== 'attack' && cmd.t !== 'fireAt' && cmd.t !== 'stop' && cmd.t !== 'fireDiscipline') return;
   if (cmd.t === 'zombies') return; // 地圖後、eco 前在 step() 開頭套。
+  if (cmd.t === 'landing') return;   // R1015：同 zombies，在 step() 開頭套
   if (w.zombies && 'side' in cmd && cmd.side === SIDE_ENEMY) return;
   if (cmd.t === 'build' || cmd.t === 'trench' || cmd.t === 'map' || cmd.t === 'rules') return;   // 布陣、地圖（R026）、規則（R046）指令只在 step() 開頭套
   if (cmd.t === 'ai') { setAi(w, cmd.side | 0, cmd.level | 0, cmd.v); return; }
@@ -233,15 +236,15 @@ function moveUnit(w: World, u: Unit): void {
   if (u.pathIdx >= u.path.length && u.order === ORD_MOVE) u.order = ORD_IDLE;
 }
 
-const freeAt = (w: World, x: number, z: number, fx = x, fz = z) => !blocks(w, cellOf(x), cellOf(z)) && (!w.br || dry1010(w, fx, fz, x, z));   // R1010：帶 br 的局水格也擋；fx、fz＝從哪裡來（斜著跨格時兩個正交鄰格也不能是水）
+const freeAt = (w: World, x: number, z: number, fx = x, fz = z, u?: Unit) => !blocks(w, cellOf(x), cellOf(z)) && (!w.br || dry1010(w, fx, fz, x, z)) && (!w.landing || !u || sea15(w, cellOf(x), cellOf(z)) === (u.kind === UK_BARGE));   // R1010：帶 br 的局水格也擋；fx、fz＝從哪裡來（斜著跨格時兩個正交鄰格也不能是水）；R1015：u＝誰在走，推擠、滑牆都不越過海岸線（陸上的不進海、駁船不上岸；沒有 landing 的局這一段不算）
 
 // 車輛走一步（R005）：被推離格子中心之後，直線走向下一個路點可能擦進牆角。
 // 會撞進還站著的建築就沿牆滑（只走 x 或只走 z）；兩軸都撞就先回到自己這一格的中心；已經在中心還過不去就重找路。
 // 沒被推過的車永遠走在格子中心的連線上，不會走到這些分支。
 function stepVehicle(w: World, u: Unit, nx: number, nz: number, spd: number): void {
-  if (freeAt(w, nx, nz, u.x, u.z)) { u.x = nx; u.z = nz; return; }
-  if (nx !== u.x && freeAt(w, nx, u.z)) { u.x = nx; return; }
-  if (nz !== u.z && freeAt(w, u.x, nz)) { u.z = nz; return; }
+  if (freeAt(w, nx, nz, u.x, u.z, u)) { u.x = nx; u.z = nz; return; }
+  if (nx !== u.x && freeAt(w, nx, u.z, nx, u.z, u)) { u.x = nx; return; }
+  if (nz !== u.z && freeAt(w, u.x, nz, u.x, nz, u)) { u.z = nz; return; }
   const cx = center(cellOf(u.x)), cz = center(cellOf(u.z));
   if (u.x !== cx || u.z !== cz) {
     u.x += Math.max(-spd, Math.min(spd, cx - u.x)); u.z += Math.max(-spd, Math.min(spd, cz - u.z));
@@ -287,9 +290,9 @@ function separate(w: World): void {
     const q = isqrt(qx * qx + qz * qz);
     if (q > cap) { qx = Math.trunc((qx * cap) / q); qz = Math.trunc((qz * cap) / q); }
     const nx = lim(u.x + qx), nz = lim(u.z + qz);
-    if (freeAt(w, nx, nz, u.x, u.z)) { u.x = nx; u.z = nz; }
-    else if (freeAt(w, nx, u.z)) u.x = nx;
-    else if (freeAt(w, u.x, nz)) u.z = nz;
+    if (freeAt(w, nx, nz, u.x, u.z, u)) { u.x = nx; u.z = nz; }
+    else if (freeAt(w, nx, u.z, nx, u.z, u)) u.x = nx;
+    else if (freeAt(w, u.x, nz, u.x, nz, u)) u.z = nz;
   });
 }
 
@@ -508,6 +511,7 @@ function checkWinner(w: World): void {
     if (w.winner < 0 && (hq ? !hqAlive(w, SIDE_PLAYER) : !w.units.some(u => u.alive && u.side === SIDE_PLAYER))) w.winner = SIDE_ENEMY;
     return; // 沒有喪屍不算贏；指揮部失守立即結束。
   }
+  if (w.landing) { if (w.winner < 0) w.winner = landingWinner(w); return; }   // R1015 海岸防守：指揮部倒了敵方勝；八波完、岸上清空玩家勝
   if (w.eco?.end) {   // R077 勝負判定第二版（eco 指令帶 end 才用）：指揮部倒了，只等還打得到另一棟指揮部的砲彈；不相干的砲彈不再拖著不宣布
     const a = hqAlive(w, SIDE_PLAYER), b = hqAlive(w, SIDE_ENEMY), left = a ?? b;
     if (w.winner >= 0 || (a && b)) return;
@@ -545,12 +549,15 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   for (const c of cmds) if (c.t === 'map') { if (c.sym === 1 && w.tick === 0) w.sym = 1; break; }   // R084 左右對稱：只在第 0 步、只看第一個 map 指令；要在 eco 之前（指揮部、出生格照它）、地圖之後（世界的欄位順序跟頁面上一樣：頁面開局先套地圖，第 0 步才折 sym）
   for (const c of cmds) if (c.t === 'rules') applyRules(w, c);   // R046：地圖之後、喪屍與布陣之前
   for (const c of cmds) if (c.t === 'zombies') startZombies(w);
+  for (const c of cmds) if (c.t === 'landing') startLanding(w);   // R1015 海岸防守
+  if (w.landing) cmds = cmds.filter(c => !('side' in c) || c.side === SIDE_PLAYER);   // R1015：敵方沒有人指揮（上了岸的由 landing1015.ts 管）
   if (w.zombies) cmds = cmds.filter(c => !('side' in c) || c.side === SIDE_PLAYER); // 布陣也走同一個敵方命令禁令。
   for (const c of cmds) { if (c.t === 'build') applyBuild(w, c); else if (c.t === 'trench') applyTrench(w, c); }   // R118：布陣保留相對順序，全部先於移動與 HQ
   for (const c of cmds) if (c.t !== 'build' && c.t !== 'trench' && c.t !== 'map') applyCommand(w, c);
   }
   ecoStep(w);   // R019：補給與生產（電腦想之前，剛出生的單位這一步就能被指揮）
   if (w.zombies) zombiesStep(w, (a, b) => zombieVision(w, a, b));
+  if (w.landing) for (const c of landingStep(w, (side, x, z) => spotted(w, side, x, z))) applyCommand(w, c);   // R1015：出一波、靠岸放人、上了岸的往指揮部打
   // R018：電腦在玩家指令之後、單位移動之前想（每隔 AI_THINK 步想一次），下的指令跟玩家的一樣套用
   if (w.ai) for (const st of w.ai) if (w.tick >= st.next) {
     const see = st.v ? memoSpotted(spotted) : spotted;   // R057：第二版先照第一版想一遍，再改寫（沒帶 v 的電腦完全照舊）；兩次想共用「看得到誰」
@@ -567,6 +574,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.eco?.tp) carry92(w, (u, d) => damageUnit(w, u, d, false));   // R092 放下或跟著車（這一步該死的都死了）
   if (w.rules?.morale) moraleStep(w);   // R052：陣亡的震撼、壓制值照時間退
   if (w.zombies) finishZombiesStep(w);
+  if (w.landing) finishLanding(w);   // R1015
   if (!w.sandbox) checkWinner(w);
   if (w.bridgehead) stepBridgehead(w);
   w.tick++;

@@ -1,7 +1,7 @@
 // 戰場畫面：只讀世界、不改世界（AGENTS.md 規則 2）。兩個 tick 之間用 alpha 插值，畫面 60fps、模擬 20 步／秒。
 import * as THREE from 'three';
 import { reliefShade } from './relief.ts';
-import { INTERNATIONAL_ART, INTERNATIONAL_GUN_ART } from './internationalArt.ts'; import { SOVIET_ART, SOVIET_GUNS } from './sovietArt.ts'; import { TRANSPORT_ART } from './transportArt.ts'; import { Air93View, AA93_GUN } from './air93.ts';
+import { INTERNATIONAL_ART, INTERNATIONAL_GUN_ART } from './internationalArt.ts'; import { SOVIET_ART, SOVIET_GUNS } from './sovietArt.ts'; import { TRANSPORT_ART } from './transportArt.ts'; import { Air93View, AA93_GUN } from './air93.ts'; import { seaPx } from './landing1015.ts'; import { sea15, gone15 } from '../sim/landing1015.ts';   // R1015
 import { hash2 } from '../sim/rng.ts';
 import {
   SUB, cellIdx, inGrid, TER_ROAD, TER_FIELD, TER_MUD, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_ZOMBIE, UK_SNIPER, UK_AT91, UK_ENGINEER, UK_FLAME, SHELL_HE, SHELL_AP, SHELL_SMALL, SHELL_SMOKE, SHELL_MELEE, stageOf, STAGE_RUBBLE, STAGE_ROOFLESS, STAGE_INTACT,
@@ -403,7 +403,7 @@ export class BattleView {
   }
 
   visibleUnit(u: Unit): boolean {
-    if (this.w.zombies && u.side !== SIDE_PLAYER && u.kind !== UK_ZOMBIE) return false; // 起手敵軍的穩定 id 空槽
+    if ((this.w.zombies && u.side !== SIDE_PLAYER && u.kind !== UK_ZOMBIE) || (this.w.landing && gone15(this.w, u))) return false; // 起手敵軍的穩定 id 空槽   // R1015：開局拿掉的、退出地圖的駁船不畫
     return !u.ride && (u.side === SIDE_PLAYER || this.visibleAt(u.x, u.z));   // R092：車上的人不畫（點選、血條、效果、R089 人群都跟著跳過）
   }
 
@@ -465,7 +465,7 @@ export class BattleView {
       }
       const trench = !b ? this.trench118.pixel(i, px, py) : -1;
       if (trench >= 0) { r = trench >>> 16; g = (trench >>> 8) & 255; bl = trench & 255; }
-      if (w.height) { const k = reliefShade(w, x, z, px, py, PX); r *= k[0]; g *= k[1]; bl *= k[2]; }   // R055：起伏畫在地面貼圖上（幾何還是平的）
+      if (w.height) { const k = reliefShade(w, x, z, px, py, PX); r *= k[0]; g *= k[1]; bl *= k[2]; }   if (w.landing && sea15(w, x, z)) [r, g, bl] = seaPx(x, z, px, py, PX, n);   // R055：起伏畫在地面貼圖上（幾何還是平的）；R1015 海（蓋過車轍、彈坑、布陣的底色）
       const o = (gz * W + gx) * 4;
       this.groundPx[o] = Math.max(0, Math.min(255, r)); this.groundPx[o + 1] = Math.max(0, Math.min(255, g));
       this.groundPx[o + 2] = Math.max(0, Math.min(255, bl)); this.groundPx[o + 3] = 255;

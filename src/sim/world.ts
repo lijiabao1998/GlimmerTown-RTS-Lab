@@ -1,6 +1,7 @@
 // 世界狀態：純資料，只用整數。模擬不 import three、不碰 DOM、不用現實時間（AGENTS.md 規則 2、3）。
 import { Fnv, nextU32, randInt, type RngState } from './rng.ts';
 import type { Bridgehead } from './bridgehead.ts';
+import type { Landing15 } from './landing1015.ts';   // R1015：只用型別（landing1015.ts 從這裡拿常數，執行期不互相引用）
 
 export const N = 32;            // 舊的固定地圖邊長（格）；R042 起 src/ 只看 w.n，N／idx／inMap 只留給 32×32 的舊守衛
 export const SUB = 256;         // 1 格＝256 個位置單位
@@ -69,6 +70,7 @@ export const UK_SNIPER = 42, UK_AT91 = 43;   // R091 狙擊手（遠射、一發
 export const UK_TRUCK = 44, UK_HALFTRACK = 45;   // R092 卡車、半履帶車（載一個徒步單位或拖一門砲；沒有武裝）；eco 帶 tp 才能出
 export const UK_AA = 46;   // R093 防空砲（只打飛機；eco 帶 air 才能出）
 export const UK_ENGINEER = 47, UK_FLAME = 48;   // R1002 工兵（挨著建築放炸藥、剪鐵絲網）、火焰噴射器（燒得進房子和碉堡、不吃掩護）；eco 帶 sw＝2 才能出
+export const UK_BARGE = 49;   // R1015 登陸駁船：只在海岸防守出現、不能生產；只走海（landing1015.ts）
 export const UK_ZOMBIE = 11;   // R045：六隻一群，只在可選防守模式出現，不能生產
 
 export interface UnitKind {
@@ -182,6 +184,8 @@ UNIT_KINDS.push({ name: '防空砲', hp: 45, speed: 7, range: 0, minRange: 0, re
 // R1002 工兵（47）、火焰噴射器（48），只往後加。數字、出處與「誰剋誰」在 docs/tasks/R1002-工兵與火焰噴射器.md；都是暫定
 UNIT_KINDS.push({ name: '工兵', hp: 40, speed: 12, range: 5 * SUB, minRange: 0, reload: 30, indirect: false, dmgUnit: 8, dmgBld: 2, splash: 0, sight: 7 * SUB, armor: 100, radius: 0, cost: 30, buildTicks: 220, garrison: false, armored: false, pierce: 10, men: 4, soft: 100, setup: false, demo: 120 },
   { name: '火焰噴射器', hp: 20, speed: 12, range: 2 * SUB, minRange: 0, reload: 40, indirect: false, dmgUnit: 24, dmgBld: 3, splash: 0, sight: 7 * SUB, armor: 100, radius: 0, cost: 30, buildTicks: 220, garrison: false, armored: false, pierce: 15, men: 2, soft: 100, setup: false, hold: true, flame: true });
+// R1015 登陸駁船（49），只往後加。照徵來的內河駁船：靠拖船拖、很慢（約每秒 0.6 格）、沒有武裝、鋼殼但不算裝甲（步槍、機槍打得動）；不能生產（cost 0）。數字暫定，卡面 docs/tasks/R1015-海岸防守.md
+UNIT_KINDS.push({ name: '登陸駁船', hp: 120, speed: 8, range: 0, minRange: 0, reload: 0, indirect: false, dmgUnit: 0, dmgBld: 0, splash: 0, sight: 5 * SUB, armor: 100, radius: 80, cost: 0, buildTicks: 0, garrison: false, armored: false, pierce: 100, men: 0, soft: 100, setup: false });
 
 export const ORD_IDLE = 0;
 export const ORD_MOVE = 1;
@@ -318,6 +322,7 @@ export interface World extends RngState {
   br?: { version: 1; wet: Uint8Array; spans: Span1010[] };   // R1010 炸橋與修橋：只有 eco 帶 br 的萊伊、海斯才有（wet＝河道遮罩 n×n，1＝河道含橋下；bridge1010.ts）
   sky?: { version: 1; next: number; ready: number[]; planes: Plane93[] };   // R093 第一次叫飛機才建，之後不刪；ready 照 side*2+kind-1 排（air93.ts）
   mines?: { version: 1; cells: Mine1009[] };   // R1009 第一次布雷才建，之後不刪；順序就是觸雷、雜湊的順序（mines1009.ts）
+  landing?: Landing15;   // R1015 海岸防守：新開的局帶 landing 指令才有（landing1015.ts）
 }
 
 // R093 一架飛機（不是單位）：kind 1 俯衝轟炸、2 偵察；t 從 −延遲 數起，位置照 air93.ts 的 place93 算
@@ -364,12 +369,17 @@ export function wireAt(w: World, x: number, z: number): Building | null {
 // R081：機槍組第二版（eco 的 mg ≥ 2）
 export const mgSecond = (w: World): boolean => (w.eco?.mg ?? 0) >= 2;
 export function wireBlocks(w: World, x: number, z: number, kind: number): boolean {
+  if (w.landing && sea15(w, x, z) !== (kind === UK_BARGE)) return true;   // R1015：陸上的走不進海、駁船上不了岸
   if (w.br && (UNIT_KINDS[kind]?.radius ?? 0) > 0 && waterAt(w, x, z)) return true;   // R1010：帶 br 的局，車和砲過不了河（徒步照舊涉水）
   if (kind === UK_MG && mgSecond(w)) return (wireAt(w, x, z)?.hp ?? 0) > 0;   // R081：第二版的機槍組也是徒步，鐵絲網擋得住（下一行原樣不動，有守衛錨著）
   if ((kind === UK_SNIPER || kind === UK_AT91) && (w.eco?.sw ?? 0) >= 1) return (wireAt(w, x, z)?.hp ?? 0) > 0;   // R091：兩種都是徒步
   if ((kind === UK_ENGINEER || kind === UK_FLAME) && (w.eco?.sw ?? 0) >= 2) return (wireAt(w, x, z)?.hp ?? 0) > 0;   // R1002：兩種都是徒步
   return onFoot(kind) && (wireAt(w, x, z)?.hp ?? 0) > 0;
 }
+
+// R1015 海：帶 landing 的世界裡 x＋z 小於 SEA15 的格子（海斯左上角的三角形）；格座標的純函式，不改 w.ter。陸上的走不進去、駁船只走這裡（wireBlocks）
+export const SEA15 = 24;
+export const sea15 = (w: World, x: number, z: number): boolean => !!w.landing && Number.isInteger(x) && Number.isInteger(z) && inGrid(w, x, z) && x + z < SEA15;
 
 // R1010 水格：河道遮罩是 1、而且 w.ter 是泥（完好的橋、木橋是路；斷橋是泥）。沒有 w.br 的世界永遠是 false
 export const waterAt = (w: World, x: number, z: number): boolean => !!w.br && Number.isInteger(x) && Number.isInteger(z) && inGrid(w, x, z) && w.br.wet[z * w.n + x] === 1 && w.ter[z * w.n + x] === TER_MUD;
@@ -547,5 +557,6 @@ export function hashWorld(w: World): string {
   if (w.bags) { f.int(0x5347).int(w.bags.version).int(w.bags.segments.length); for (const g of w.bags.segments) f.int(g.id).int(g.kind).int(g.x).int(g.z).int(g.w).int(g.d).int(g.floors).int(g.hp).int(g.maxHp).int(g.builtBy ?? -1).int(g.left); }   // R1007：只在有時折
   if (w.eco?.mine) f.int(0x4d49).int(w.eco.mine); if (w.mines) { f.int(0x4d4c).int(w.mines.version).int(w.mines.cells.length); for (const m of w.mines.cells) f.int(m.side).int(m.kind).int(m.x).int(m.z).int(m.left).int(m.seen); }   // R1009：只在有時折
   if (w.br) { const b = w.br; let wet = 0; for (const c of b.wet) wet += c; f.int(0x4252).int(b.version).int(b.spans.length).int(wet); for (let i = 0; i < b.wet.length; i++) if (b.wet[i]) f.int(i); for (const s of b.spans) { f.int(s.state).int(s.hp).int(s.left).int(s.cells.length); for (const c of s.cells) f.int(c); } }   // R1010：只在有時折
+  if (w.landing) { const l = w.landing; f.int(0x4c44).int(l.version).int(l.from).int(l.cut).int(l.wave).int(l.next).int(l.sunk).int(l.landed).int(l.killed).int(l.lost).int(l.boats.length); for (const b of l.boats) f.int(b.id).int(b.cargo).int(b.sx).int(b.sz).int(b.lx).int(b.lz).int(b.t); }   // R1015：只在有時折
   return f.hex();
 }

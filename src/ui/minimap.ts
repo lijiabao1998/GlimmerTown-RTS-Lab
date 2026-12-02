@@ -1,5 +1,5 @@
 // R015 小地圖：上半是純函式（座標換算、要畫哪些點，Node 守衛直接測），下半是 DOM 畫布。只讀世界、不改世界。
-import { cellIdx, TER_ROAD, TER_FIELD, TER_MUD, STAGE_RUBBLE, stageOf, type World, type Unit } from '../sim/world.ts';
+import { cellIdx, TER_ROAD, TER_FIELD, TER_MUD, STAGE_RUBBLE, stageOf, sea15, type World, type Unit } from '../sim/world.ts';   // R1015：海斯的海（海岸防守）畫成藍灰
 import { SIDE_PLAYER } from '../side.ts';   // R085「我方」可以換（連線對戰）
 import { drawCounterbattery } from './counterbattery.ts';
 import { bridgeheadOverlay } from './bridgehead.ts';
@@ -64,7 +64,7 @@ export function initMinimap(a: { world: () => World; visible: (u: Unit) => boole
     for (let z = 0; z < w.n; z++) for (let x = 0; x < w.n; x++) {
       const i = cellIdx(w, x, z), t = w.ter[i], id = w.occ[i], b = id ? w.blds[id - 1] : null;
       const color = b ? (stageOf(b) === STAGE_RUBBLE ? '#6f6559' : b.builtBy === SIDE_PLAYER ? '#a9c4e6' : '#cfc3a8')
-        : w.crater[i] ? '#4a3f33' : t === TER_ROAD ? '#8f7f62' : t === TER_FIELD ? '#9a9450' : t === TER_MUD ? '#4d6470' : '#5b7a42';
+        : w.landing && sea15(w, x, z) ? '#45606e' : w.crater[i] ? '#4a3f33' : t === TER_ROAD ? '#8f7f62' : t === TER_FIELD ? '#9a9450' : t === TER_MUD ? '#4d6470' : '#5b7a42';
       if (big) { raster.put(i, color); continue; }   // R090：不經過畫布的 fillStyle（每次都要解析顏色字串）
       ctx.fillStyle = color;
       cell(ctx, x, z);
