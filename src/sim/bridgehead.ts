@@ -14,7 +14,7 @@ export interface Bridgehead {
 }
 
 export function startBridgehead(w: World): void {
-  if (w.tick === 0 && w.map === MAP_HYTHE && w.eco && !w.sandbox && !w.zombies && !w.bridgehead) {
+  if (w.tick === 0 && w.map === MAP_HYTHE && w.eco && !w.sandbox && !w.zombies && !w.bridgehead && !w.points) {   // R1022：奪點戰不建橋頭
     w.bridgehead = { owner: -1, claimant: -1, progress: 0, supplyTicks: 0 };
   }
 }

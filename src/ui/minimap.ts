@@ -3,6 +3,7 @@ import { cellIdx, TER_ROAD, TER_FIELD, TER_MUD, STAGE_RUBBLE, stageOf, sea15, ty
 import { SIDE_PLAYER } from '../side.ts';   // R085「我方」可以換（連線對戰）
 import { drawCounterbattery } from './counterbattery.ts';
 import { bridgeheadOverlay } from './bridgehead.ts';
+import { drawPoints22 } from './points1022.ts';   // R1022 奪點戰
 import { VEG_HEDGE, VEG_WOOD, vegetationAt } from '../sim/vegetation.ts';
 import { TrenchRaster, TRENCH_E, TRENCH_S, TRENCH_W, TRENCH_N, TRENCH_MINI_COLORS } from '../render/trenches.ts';
 import { MiniRaster, useRaster } from './minimapRaster.ts';   // R090：n ≥ 128 一次畫成菱形
@@ -124,7 +125,7 @@ export function initMinimap(a: { world: () => World; visible: (u: Unit) => boole
       poly.forEach(([x, z], k) => { const [px, py] = toMini(g, x, z); if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
       ctx.closePath(); ctx.stroke();
     }
-    drawBridgehead(ctx, w, counterbatteryProject);
+    drawBridgehead(ctx, w, counterbatteryProject); drawPoints22(ctx, w, SIDE_PLAYER, counterbatteryProject);   // R1022 奪點戰的三個據點
   }
   const pick = (e: PointerEvent) => { const r = cvs.getBoundingClientRect(); return fromMini(g, e.clientX - r.left, e.clientY - r.top); };
   cvs.addEventListener('pointerdown', e => e.stopPropagation());

@@ -5,7 +5,7 @@
 import { FORCE_TEXT, FORCE_SUB, SUPPLY_TEXT, SUPPLY_SUB, DEFAULT_SEED, setupSummary, parseSeed, randomSeed, type Skirmish } from './skirmish.ts';
 import { netAvailable, netVersusAvailable, openNetPanel } from '../net/client.ts';   // R083 連線合作；R085 連線對戰
 export type MapChoice = 'rye' | 'village' | 'hills' | 'hythe' | 'large' | 'town';
-export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac';   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
+export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac' | 'points';   // R1022 points＝奪點戰（五張圖都有）   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
 export type MenuKind = 'start' | 'pause';
 export interface MenuView {
   kind: MenuKind;
@@ -24,7 +24,7 @@ export interface MenuItem { id: string; label: string; sub?: string; pressed?: b
 export interface MenuLayout { title: string; sub: string; rows: { id: string; title: string; items: MenuItem[]; note?: string }[]; main: MenuItem[]; extra: MenuItem[] }
 
 const MAP_TEXT: Record<MapChoice, [string, string]> = { rye: ['萊伊', '32×32'], village: ['村莊', '32×32'], hills: ['丘陵', '32×32'], hythe: ['海斯', '128×128'], large: ['鄉間', '64×64'], town: ['河鎮', '96×96'] };
-const MODE_TEXT: Record<ModeChoice, string> = { battle: '一般對戰', zombies: '喪屍防守', sandbox: '沙盒', landing: '海岸防守', campaign: '戰役', evac: '撤退' };
+const MODE_TEXT: Record<ModeChoice, string> = { battle: '一般對戰', zombies: '喪屍防守', sandbox: '沙盒', landing: '海岸防守', campaign: '戰役', evac: '撤退', points: '奪點' };
 export const AI_TEXT = ['', '簡單', '普通', '困難'];
 
 // 選單內容：純資料，不碰 DOM（tests/start-menu.mjs 直接驗）
@@ -82,9 +82,10 @@ export function mapStep(from: MapChoice, to: MapChoice): 'map-pick' | 'town-pick
   return to === 'town' || from === 'town' ? 'town-pick' : 'map-pick';
 }
 // 模式：要沙盒按「沙盒模式」；離開沙盒按沙盒面板的「一般模式」（之後可能回到喪屍，所以重讀再決定）；一般↔喪屍按喪屍鍵
-export function modeStep(from: ModeChoice, to: ModeChoice): 'sb-enter' | 'sb-exit' | 'zombies-pick' | 'landing-pick' | 'campaign-pick' | 'evac-pick' | null {
+export function modeStep(from: ModeChoice, to: ModeChoice): 'sb-enter' | 'sb-exit' | 'zombies-pick' | 'landing-pick' | 'campaign-pick' | 'evac-pick' | 'points-pick' | null {
   if (from === to) return null;
   if (to === 'sandbox') return 'sb-enter';
+  if (from !== 'sandbox' && (to === 'points' || from === 'points')) return 'points-pick';   // R1022：奪點鍵從哪裡都直接進奪點；出來先回一般對戰（再照下面走）
   if (from !== 'sandbox' && (to === 'evac' || from === 'evac')) return 'evac-pick';   // R1019：撤退鍵從哪裡都直接進撤退；出來先回一般對戰（再照下面走）
   if (from !== 'sandbox' && (to === 'campaign' || from === 'campaign')) return (to === 'campaign' ? from === 'landing' : to === 'landing') ? 'campaign-pick' : 'landing-pick';   // R1018：先進海岸防守再按戰役鍵；出來到海岸防守按戰役鍵，到別的按海岸鍵（連戰役一起關）
   return from === 'sandbox' ? 'sb-exit' : from === 'landing' || to === 'landing' ? 'landing-pick' : 'zombies-pick';   // R1015：海岸防守進出都按海岸鍵
@@ -112,6 +113,7 @@ body.r069 #sb-enter, body.r069 #map-pick, body.r069 #zombies-pick, body.r069 #to
 body.r069 #landing-pick { display: none; } /* R1015 海岸鍵：上一行有守衛錨著（start-menu），另起一條 */
 body.r069 #campaign-pick { display: none; } /* R1018 戰役鍵 */
 body.r069 #evac-pick { display: none; } /* R1019 撤退鍵 */
+body.r069 #points-pick { display: none; } /* R1022 奪點鍵 */
 #start-menu { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: rgba(14, 18, 12, 0.55); }
@@ -173,7 +175,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
   const view = (): MenuView => {
     const s = host.state(), audio = el('b-audio'), tut = el('tutorial-open');
     const maps: MapChoice[] = ['rye', ...(el('map-pick') ? ['large' as const] : []), ...(el('town-pick') ? ['town' as const] : [])];
-    const modes: ModeChoice[] = ['battle', ...(el('zombies-pick') && !(sk?.hythe && s.map === 'rye') ? ['zombies' as const] : []), ...(el('landing-pick') && sk?.hythe && s.map === 'rye' ? ['landing' as const] : []), ...(el('campaign-pick') && sk?.hythe && s.map === 'rye' ? ['campaign' as const] : []), ...(el('evac-pick') && sk?.hythe && s.map === 'rye' ? ['evac' as const] : []), ...(el('sb-enter') ? ['sandbox' as const] : [])];
+    const modes: ModeChoice[] = ['battle', ...(el('zombies-pick') && !(sk?.hythe && s.map === 'rye') ? ['zombies' as const] : []), ...(el('landing-pick') && sk?.hythe && s.map === 'rye' ? ['landing' as const] : []), ...(el('campaign-pick') && sk?.hythe && s.map === 'rye' ? ['campaign' as const] : []), ...(el('evac-pick') && sk?.hythe && s.map === 'rye' ? ['evac' as const] : []), ...(el('points-pick') ? ['points' as const] : []), ...(el('sb-enter') ? ['sandbox' as const] : [])];
     if (sk && s.rye) maps.splice(1, 0, 'village');   // R046：萊伊之外另有亂數村莊
     if (sk?.canHills) maps.splice(maps.indexOf('village') + 1 || 1, 0, 'hills');   // R055：丘陵（有高度的地圖）排在 32×32 那幾張的最後
     if (sk?.canHythe) maps.push('hythe');   // R090：海斯（128×128）排在最後
