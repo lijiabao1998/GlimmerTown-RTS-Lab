@@ -41,7 +41,7 @@ const cases = [
   ['shield_rubble', H, [['&& blocks(w, cellOf(t.x), cellOf(t.z)) &&', '&&']], 'fight', /^fight: a section goes for the Home Guard on a knocked-down pillbox/],
   ['shield_any_kind', H, [['UNIT_KINDS[t.kind].garrison && blocks(', 'blocks(']], 'fight', /^fight: only a unit that can garrison is covered/],
   ['shield_hold_keeps', L, [["{ if (hold && u.order === ORD_ATTACK && w.units[u.target - 1] && shielded17(w, u, w.units[u.target - 1])) out.push({ t: 'stop', side: SIDE_ENEMY, ids: [u.id] }); continue; }", 'continue;']], 'fight', /^fight: while a wave is still coming down, a section attacking them also lets go/],
-  ['carrier_shells', S, [['k.mgun ? SHELL_SMALL : SHELL_AP', 'SHELL_AP']], 'fight', /^fight: the carrier fires bullets, not shells \(ap 1/],
+  ['carrier_shells', S, [['k.mgun ? SHELL_SMALL : k.men', 'k.men']], 'fight', /^fight: the carrier fires bullets, not shells \(ap 1/],
   ['carrier_no_mgun', W, [['openTop: true, mgun: true });', 'openTop: true });']], 'table', /^table: the carrier has a machine gun/],
   ['hg_invisible', 'src/render/battle.ts', [[' if (!this.sec89.has(u.kind) && u.kind === UK_HG) nm = this.squad21(u, x, z, simT, col, nm);', '']], 'wiring', /^wiring: with R089 off the Home Guard is still drawn as men/],
   ['hg_cannon_flash', 'src/render/battle.ts', [[' || u.kind === UK_HG || u.kind === UK_CARRIER) {', ') {']], 'wiring', /^wiring: the Home Guard and the carrier get the small-arms muzzle flash/],
