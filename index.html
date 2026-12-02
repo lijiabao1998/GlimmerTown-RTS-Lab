@@ -18,12 +18,12 @@
     #sb-enter:not([hidden]) ~ #map-pick { left: calc(max(8px, env(safe-area-inset-left)) + 92px); }
     #map-pick[aria-pressed="true"] { border-color: #b9a46a; }
     #map-pick[hidden] { display: none; }
-    #zombies-pick { position: fixed; z-index: 6; left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 58px); box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 6px 10px; border: 1px solid #6c745f; border-radius: 5px; background: #3c4535; color: #f3eedf; font: inherit; cursor: pointer; touch-action: manipulation; }
-    #sb-enter:not([hidden]) ~ #zombies-pick { left: calc(max(8px, env(safe-area-inset-left)) + 92px); }
-    #map-pick:not([hidden]) ~ #zombies-pick { left: calc(max(8px, env(safe-area-inset-left)) + 232px); }
-    #zombies-pick[aria-pressed="true"] { border-color: #b9a46a; }
-    #zombies-pick[hidden] { display: none; }
-    @media (max-width: 640px) { #zombies-pick { top: calc(max(8px, env(safe-area-inset-top)) + 100px); } body:has(#zombies-pick:not([hidden])) #minimap { top: calc(max(8px, env(safe-area-inset-top)) + 156px); } }
+    #zombies-pick, #landing-pick { position: fixed; z-index: 6; left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 58px); box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 6px 10px; border: 1px solid #6c745f; border-radius: 5px; background: #3c4535; color: #f3eedf; font: inherit; cursor: pointer; touch-action: manipulation; }
+    #sb-enter:not([hidden]) ~ #zombies-pick, #sb-enter:not([hidden]) ~ #landing-pick { left: calc(max(8px, env(safe-area-inset-left)) + 92px); }
+    #map-pick:not([hidden]) ~ #zombies-pick, #map-pick:not([hidden]) ~ #landing-pick { left: calc(max(8px, env(safe-area-inset-left)) + 232px); }
+    #zombies-pick[aria-pressed="true"], #landing-pick[aria-pressed="true"] { border-color: #b9a46a; }
+    #zombies-pick[hidden], #landing-pick[hidden] { display: none; }   /* R1015 海岸鍵跟喪屍鍵同一個位置（海斯沒有喪屍鍵、別的圖沒有海岸鍵） */
+    @media (max-width: 640px) { #zombies-pick, #landing-pick { top: calc(max(8px, env(safe-area-inset-top)) + 100px); } body:has(#zombies-pick:not([hidden])) #minimap, body:has(#landing-pick:not([hidden])) #minimap { top: calc(max(8px, env(safe-area-inset-top)) + 156px); } }
     #help li.r045 { display: none; } body.r045 #help li.r045 { display: list-item; }
     #help li.r130 { display: none; } body.r130 #help li.r130 { display: list-item; }
     #sb-hint { font-size: 13px; overflow-wrap: anywhere; }
@@ -252,8 +252,8 @@
       body.r901 #hud #prodbar button { flex: 1 1 52px; min-width: 44px; max-width: 76px; height: 44px; min-height: 44px; margin: 0;
         display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; line-height: 1.15; white-space: nowrap; }
       body.r901 #hud #prodbar button b { margin: 0; font-size: 11px; }
-      body.r901-top-off #sb-enter, body.r901-top-off #sandbox-panel, body.r901-top-off #map-pick, body.r901-top-off #zombies-pick, body.r901-top-off #town-pick,
-      body.r901-bar-off #sb-enter, body.r901-bar-off #sandbox-panel, body.r901-bar-off #map-pick, body.r901-bar-off #zombies-pick, body.r901-bar-off #town-pick { display: none; }
+      body.r901-top-off #sb-enter, body.r901-top-off #sandbox-panel, body.r901-top-off #map-pick, body.r901-top-off #zombies-pick, body.r901-top-off #landing-pick, body.r901-top-off #town-pick,
+      body.r901-bar-off #sb-enter, body.r901-bar-off #sandbox-panel, body.r901-bar-off #map-pick, body.r901-bar-off #zombies-pick, body.r901-bar-off #landing-pick, body.r901-bar-off #town-pick { display: none; }
     }
     @media (max-width: 360px) and (orientation: portrait) {
       body.r901 #hud #prodbar button { flex-basis: 48px; font-size: 11px; }

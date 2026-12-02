@@ -14,7 +14,7 @@ const cases = [
   // 2.2 車過不了河
   ['ford_off', W, [['  if (w.br && (UNIT_KINDS[kind]?.radius ?? 0) > 0 && waterAt(w, x, z)) return true;', '  if (false) return true;']], 'ford', /^ford: kind 0 never steps on a water cell/],
   ['ford_foot', W, [['(UNIT_KINDS[kind]?.radius ?? 0) > 0 && waterAt(w, x, z)) return true;', 'waterAt(w, x, z)) return true;']], 'ford', /^ford: an infantry section still wades the canal/],
-  ['push_in', ST, [['!blocks(w, cellOf(x), cellOf(z)) && (!w.br || dry1010(w, fx, fz, x, z));', '!blocks(w, cellOf(x), cellOf(z));']], 'ford', /^ford: (two tanks meeting on a one-cell bridge stay out of the water|corner)/],
+  ['push_in', ST, [['!blocks(w, cellOf(x), cellOf(z)) && (!w.br || dry1010(w, fx, fz, x, z)) && (!w.landing', '!blocks(w, cellOf(x), cellOf(z)) && (!w.landing']], 'ford', /^ford: (two tanks meeting on a one-cell bridge stay out of the water|corner)/],
   ['corner_leak', B, [['  return ax === bx || az === bz || (!waterAt(w, bx, az) && !waterAt(w, ax, bz));', '  return true;']], 'ford', /^ford: corner \(/],
   // 2.1 旗標
   ['flag_nosw', B, [["if (w.br || w.zombies || w.sandbox || w.eco?.sw !== 2) return;", "if (w.br || w.zombies || w.sandbox) return;"], [E, 'if (br && w.eco.sw === 2 && !w.zombies) start1010(w);', 'if (br && !w.zombies) start1010(w);']], 'flag', /^flag: br needs sw 2/],   // 兩處都拿掉才會紅（eco.ts、bridge1010.ts 各擋一次）

@@ -52,8 +52,8 @@ export class Session {
       return cmds;
     }
     if (this.role === 'host' && this.state === 'ready' && this.peer && w.tick === 0 && this.host.phase() === 'battle' && !w.sandbox) {
-      // R085 對戰：不叫電腦、不替左上那一方下指令（布陣除外）——開局送出去之前照 versusOpening 篩，自己的紀錄也篩；喪屍模式沒有左上那一方，照合作開
-      const vs = this.versus && !w.zombies, setup = vs ? pending.filter(versusOpening) : pending;
+      // R085 對戰：不叫電腦、不替左上那一方下指令（布陣除外）——開局送出去之前照 versusOpening 篩，自己的紀錄也篩；喪屍模式沒有左上那一方，照合作開（R1015 海岸防守也是）
+      const vs = this.versus && !w.zombies && !w.landing, setup = vs ? pending.filter(versusOpening) : pending;
       if (vs) { const log = this.host.log(); for (let i = log.length - 1; i >= 0; i--) if (log[i].tick === 0 && !versusOpening(log[i].cmd)) log.splice(i, 1); }
       this.send({ t: 'start', seed: w.seed, setup: setup.map(c => structuredClone(c)), delay: NET_DELAY, ...(vs ? { vs: 1 as const } : {}) });
       this.versus = vs;

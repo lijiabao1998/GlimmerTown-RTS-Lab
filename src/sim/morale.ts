@@ -3,7 +3,7 @@
 // 沒有裝甲的單位（步兵、觀測員、各種砲的砲組）被火力打到會累積壓制值（Unit.sup，0–100）：受壓 → 釘住 → 潰退。
 // 數字的相對關係與出處在 docs/tasks/R052-士氣與壓制.md；下面標「暫定」的是遊戲設計，沒有出處。
 import {
-  SUB, cellOf, cellIdx, inGrid, blocks, bldAt, UNIT_KINDS, UK_ZOMBIE, BK_PILLBOX, ORD_IDLE, ORD_MOVE, SIDE_PLAYER, type World, type Unit,
+  SUB, cellOf, cellIdx, inGrid, blocks, bldAt, UNIT_KINDS, UK_ZOMBIE, UK_BARGE, BK_PILLBOX, ORD_IDLE, ORD_MOVE, SIDE_PLAYER, type World, type Unit,
   moraleState, MORALE_OK, MORALE_SHAKEN, MORALE_PINNED, MORALE_BROKEN,
 } from './world.ts';
 export { SUP_SHAKEN, SUP_PINNED, SUP_BROKEN, MORALE_OK, MORALE_SHAKEN, MORALE_PINNED, MORALE_BROKEN, moraleState } from './world.ts';   // 門檻與狀態定義在 world.ts（畫面與介面也要讀）
@@ -30,7 +30,7 @@ export const WOUNDED_PCT = 150;             // 血量不到一半的單位吃到
 const second = (w: World): boolean => w.rules?.morale === 2;
 
 
-export const suppressible = (u: Unit): boolean => !UNIT_KINDS[u.kind].armored && u.kind !== UK_ZOMBIE;
+export const suppressible = (u: Unit): boolean => !UNIT_KINDS[u.kind].armored && u.kind !== UK_ZOMBIE && u.kind !== UK_BARGE;   // R1015：登陸駁船不吃壓制（船不會趴下；壓到不動就成了靶子）
 // 高爆彈在落點中心加多少壓制（照距離線性遞減到壓制半徑＝殺傷半徑的兩倍）
 export const blastSup = (dmgUnit: number): number => 35 + (dmgUnit >> 1);
 

@@ -78,7 +78,7 @@ const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const groups = {
   // 驗收 1：兵種表只往後加
   kinds() {
-    assert.deepEqual([UK_ENGINEER, UK_FLAME, UNIT_KINDS.length], [47, 48, 49], 'kinds: engineer 47 and flamethrower 48 are appended (49 kinds)');
+    assert.deepEqual([UK_ENGINEER, UK_FLAME, UNIT_KINDS.length], [47, 48, 50], 'kinds: engineer 47 and flamethrower 48 are appended (R1015 appends the barge as 49: 50 kinds)');
     for (const kind of [UK_ENGINEER, UK_FLAME]) assert.deepEqual(UNIT_KINDS[kind], ROW[kind], `kinds: kind ${kind} matches the card's table`);
     assert.equal(createHash('sha256').update(JSON.stringify(UNIT_KINDS.slice(0, 47))).digest('hex').slice(0, 16), KINDS_0_46, 'kinds: rows 0–46 are exactly what they were on main');
     assert(PRODUCIBLE.includes(UK_ENGINEER) && PRODUCIBLE.includes(UK_FLAME), 'kinds: both are producible');

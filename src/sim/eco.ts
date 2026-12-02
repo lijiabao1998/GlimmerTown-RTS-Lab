@@ -50,7 +50,7 @@ function hqSpot(w: World, side: number): [number, number] | null {
 export function startEco(w: World, inf = 0, guns = 0, tanks = 0, armor2 = 0, soviet = 0, international = 0, end = 0, mg = 0, pla = 0, sw = 0, tp = 0, air = 0, tech = 0, hq11 = 0, bag = 0, mine = 0, br = 0): void {
   if (w.eco || w.tick !== 0) return;
   const hq = [0, 0];
-  for (const side of (w.zombies ? [SIDE_PLAYER] : [SIDE_PLAYER, SIDE_ENEMY])) {
+  for (const side of (w.zombies || w.landing ? [SIDE_PLAYER] : [SIDE_PLAYER, SIDE_ENEMY])) {   // R1015 海岸防守也只蓋玩家的指揮部
     const at = hqSpot(w, side);
     if (!at) continue;
     const id = w.blds.length + 1, maxHp = bldMaxHp(BK_HQ, 2, 2, 1);
@@ -61,7 +61,7 @@ export function startEco(w: World, inf = 0, guns = 0, tanks = 0, armor2 = 0, sov
     w.events.push({ e: 'build', bld: id });
     hq[side] = id;
   }
-  w.eco = { supply: [ECO_START, w.zombies ? 0 : ECO_START], hq, queue: [[], []], prog: [0, 0], ...(inf ? { inf: 1 } : {}), ...(guns ? { guns: 1 } : {}), ...(tanks ? { tanks: 1 } : {}), ...(armor2 ? { armor2: 1 } : {}), ...(soviet ? { soviet: 1 } : {}), ...(international ? { international: 1 } : {}), ...((w.map === MAP_LARGE || w.map === MAP_TOWN || w.map === MAP_HYTHE) ? { pop: LARGE_POP } : {}), ...(end ? { end: 1 } : {}), ...(mg ? { mg: mg >= 2 ? 2 : 1 } : {}) };   // R081：mg 存版本（1 或 2）   // R077 end：勝負判定第二版（step.ts checkWinner）
+  w.eco = { supply: [ECO_START, w.zombies || w.landing ? 0 : ECO_START], hq, queue: [[], []], prog: [0, 0], ...(inf ? { inf: 1 } : {}), ...(guns ? { guns: 1 } : {}), ...(tanks ? { tanks: 1 } : {}), ...(armor2 ? { armor2: 1 } : {}), ...(soviet ? { soviet: 1 } : {}), ...(international ? { international: 1 } : {}), ...((w.map === MAP_LARGE || w.map === MAP_TOWN || w.map === MAP_HYTHE) ? { pop: LARGE_POP } : {}), ...(end ? { end: 1 } : {}), ...(mg ? { mg: mg >= 2 ? 2 : 1 } : {}) };   // R081：mg 存版本（1 或 2）   // R077 end：勝負判定第二版（step.ts checkWinner）
   if (inf) for (const side of [SIDE_PLAYER, SIDE_ENEMY]) { const b = hqAlive(w, side); if (b) spawnUnit(w, side, UK_INFANTRY, b); }   // R021：雙方各一班步兵
   if (pla) startPlatoons(w);   // R095：步兵排的旗標、人口上限 24／56／64
   if (mg) for (const side of [SIDE_PLAYER, SIDE_ENEMY]) { const b = hqAlive(w, side); if (b) spawnUnit(w, side, UK_MG, b); }   // R080：雙方各一組機槍組（mg 旗標；也是可以生產它的開關）

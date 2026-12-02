@@ -42,7 +42,7 @@ export const SETUP_KEY = 'gtrts.v1.setup';
 export const DEFAULT_SEED = SCRIPT_SEED;
 export const SETUP_PARAMS = ['seed', 'map', 'mode', 'ai', 'force', 'supply', 'ap', 'morale'];   // 網址帶了其中任何一項＝整份照網址，不用存下來的
 export type SetupMap = 'rye' | 'village' | '64' | '96' | 'hills' | 'hythe';   // hills：R055 丘陵；hythe：R090 海斯（128×128）
-export interface SavedSetup { v: 1; map: SetupMap; mode: 'battle' | 'zombies'; ai: number; force: number; supply: number; seed: number; ap?: 1; morale?: 1; rules?: 1 }   // ap（R051）、morale（R052）：開著才有這一欄；rules（R076）：擬真／經典是玩家自己選過的（沒有這一欄、兩條又都沒開＝當時只是預設值）
+export interface SavedSetup { v: 1; map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; ai: number; force: number; supply: number; seed: number; ap?: 1; morale?: 1; rules?: 1 }   // ap（R051）、morale（R052）：開著才有這一欄；rules（R076）：擬真／經典是玩家自己選過的（沒有這一欄、兩條又都沒開＝當時只是預設值）
 const aiLevel = (v: unknown): number => (v === 1 || v === 3 ? v : 2);
 const three = (v: unknown): number => (v === 1 || v === 3 ? v : 2);
 
@@ -56,7 +56,7 @@ export function loadSetup(store: Store | null): SavedSetup | null {
     const r = x as Record<string, unknown>;
     if (r.v !== 1) return null;
     const seed = typeof r.seed === 'number' && Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= SEED_MAX ? r.seed : DEFAULT_SEED;
-    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}) };
+    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}) };
   } catch { return null; }
 }
 export function saveSetup(store: Store | null, setup: SavedSetup): void {
@@ -82,6 +82,7 @@ export function restoreSetup(q: URLSearchParams, store: Store | null = browserSt
   chose = s.rules === 1 || !!s.ap || !!s.morale;   // 選過，或 R076 之前就開了其中一條（那也是選過的）
   if (s.map !== 'rye') q.set('map', s.map);
   if (s.mode === 'zombies') q.set('mode', 'zombies');
+  if (s.mode === 'landing' && V.r1015) q.set('mode', 'landing');   // R1015 海岸防守（只記在海斯）
   if (s.ai !== 2) q.set('ai', String(s.ai));
   if (s.force !== 2) q.set('force', String(s.force));
   if (s.supply !== 2) q.set('supply', String(s.supply));
@@ -125,7 +126,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
   let chosen = merged ? chose : loadSetup(store)?.rules === 1;   // R076：存檔要不要帶「選過」的記號（閥關著的這一頁：原本有就留著，自己不加）
   const s = { force: level(q.get('force')), supply: level(q.get('supply')), village: canVillage && q.get('map') === 'village', hills: canHills && q.get('map') === 'hills', hythe: canHythe && q.get('map') === 'hythe', ai: Math.max(1, Math.min(3, Number(q.get('ai') ?? 2) | 0 || 2)), ap: canAp && q.get('ap') === '1', morale: canMorale && q.get('morale') === '1' };   // 難度的讀法跟 main.ts 一樣
   // R073：最近開的那一局是哪張圖、哪個模式、哪個種子（start() 從世界讀）；還沒開過局就還沒有東西可存
-  let last: { map: SetupMap; mode: 'battle' | 'zombies'; seed: number } | null = null;
+  let last: { map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; seed: number } | null = null;
   const persist = () => {
     if (!store || !last) return;
     if (keptHills && last.map !== fallback) keptHills = false;   // 玩家在這一頁選了別的地圖：那才是新的選擇
@@ -158,7 +159,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
       if (cmd) applyRules(w, cmd);
       if (w.sandbox) return cmd;   // 沙盒不記（main.ts 本來就不會拿沙盒世界來，這裡再擋一次）
       // 地圖、種子從世界讀；模式跟 main.ts 的 reset() 用同一個條件（喪屍要等這裡回去之後才開始，世界上還看不到）
-      last = { map: w.map === 2 ? '64' : w.map === 3 ? '96' : w.map === MAP_HYTHE ? 'hythe' : w.map === MAP_HILLS ? 'hills' : w.map === 1 ? 'rye' : 'village', mode: valves(q).r045 && q.get('mode') === 'zombies' && w.map !== MAP_HYTHE ? 'zombies' : 'battle', seed: w.seed };
+      last = { map: w.map === 2 ? '64' : w.map === 3 ? '96' : w.map === MAP_HYTHE ? 'hythe' : w.map === MAP_HILLS ? 'hills' : w.map === 1 ? 'rye' : 'village', mode: valves(q).r045 && q.get('mode') === 'zombies' && w.map !== MAP_HYTHE ? 'zombies' : valves(q).r1015 && q.get('mode') === 'landing' && w.map === MAP_HYTHE ? 'landing' : 'battle', seed: w.seed };
       persist();
       return cmd;
     },
@@ -167,7 +168,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
       s.village = canVillage && !w.map && w.n === 32; s.hills = canHills && w.map === MAP_HILLS; s.hythe = canHythe && w.map === MAP_HYTHE;
       s.ai = aiLevel(w.ai?.find(a => a.side === 1)?.level ?? s.ai);
       if (w.sandbox) return;
-      last = { map: w.map === 2 ? '64' : w.map === 3 ? '96' : w.map === MAP_HYTHE ? 'hythe' : w.map === MAP_HILLS ? 'hills' : w.map === 1 ? 'rye' : 'village', mode: w.zombies ? 'zombies' : 'battle', seed: w.seed };
+      last = { map: w.map === 2 ? '64' : w.map === 3 ? '96' : w.map === MAP_HYTHE ? 'hythe' : w.map === MAP_HILLS ? 'hills' : w.map === 1 ? 'rye' : 'village', mode: w.zombies ? 'zombies' : w.landing ? 'landing' : 'battle', seed: w.seed };
       persist();
     },
   };
