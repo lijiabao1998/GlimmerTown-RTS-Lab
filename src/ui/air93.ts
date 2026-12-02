@@ -3,7 +3,7 @@
 // import 這個模組時不碰 DOM（Node 的守衛會 import smoke.ts）。卡面：docs/tasks/R093-空中支援與防空.md
 import { UNIT_KINDS, UK_AA, center, cellOf, type World } from '../sim/world.ts';
 import { SIDE_PLAYER } from '../side.ts';   // R085「我方」可以換（連線對戰）
-import { STRIKE93, RECON93, COST93, HOLD93 } from '../sim/air93.ts';
+import { STRIKE93, RECON93, COST93, end93 } from '../sim/air93.ts';
 import { hqAlive } from '../sim/eco.ts';
 import { spotted } from '../sim/step.ts';
 import type { OrderHit, OrderRoute } from './smoke.ts';
@@ -48,7 +48,7 @@ export function alert93(prev: Snap93 | null, w: World, me: number): { text: stri
   const planes = new Map<number, { side: number; t: number; end: number }>();
   let text = '';
   for (const p of w.sky?.planes ?? []) {
-    planes.set(p.id, { side: p.side, t: p.t, end: 2 * p.T + HOLD93[p.kind] });
+    planes.set(p.id, { side: p.side, t: p.t, end: end93(p) });   // R1016：滑翔機落地那一步就拿掉，不算擊落
     const o = prev?.planes.get(p.id);
     if (p.side !== me && p.t >= 0 && (!o || o.t < 0)) text = '敵機來襲';
   }

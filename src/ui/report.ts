@@ -7,7 +7,7 @@ const KINDS = [UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY];   // R021 加步
 export interface BattleStats { start: number[][]; fires: number[]; lastKill: { x: number; z: number; tick: number } | null; endTick: number; bounces?: number[]; dead?: number[] }   // bounces（R051）：雙方各有幾發穿甲彈被彈開；有發生才有這一欄。dead（R081）：雙方各陣亡幾個（數 kill 事件；有補給的新局才有）
 export interface Report {
   zombies?: { wave: number; killed: number; lost: number };
-  landing?: { wave: number; waves: number; sunk: number; landed: number; killed: number; lost: number };   // R1015 海岸防守
+  landing?: { wave: number; waves: number; sunk: number; landed: number; killed: number; lost: number; downed?: number; dropped?: number };   // R1015 海岸防守；R1016 有空降才有 downed（擊落）、dropped（空降落地）
   winner: number; endTick: number; seconds: number;   // winner（R085）：照「我方」——0＝我方贏、1＝敵方贏、2＝同歸於盡、−1＝還沒分出來
   start: number[][]; left: number[][];          // [我方、敵方][坦克、榴彈砲、觀測員]（R085：照「我方」排，連線對戰的加入的人是第 1 方）
   kills: number; lost: number;                   // 擊毀敵方、我方損失（台）
@@ -50,7 +50,7 @@ export function makeReport(w: World, st: BattleStats): Report {
   const endTick = st.endTick >= 0 ? st.endTick : w.tick;
   return {
     ...(w.zombies ? { zombies: { wave: w.zombies.wave, killed: w.zombies.killed, lost: w.zombies.lost } } : {}),
-    ...(w.landing ? { landing: { wave: w.landing.wave, waves: WAVES15.length, sunk: w.landing.sunk, landed: w.landing.landed, killed: w.landing.killed, lost: w.landing.lost } } : {}),   // R1015
+    ...(w.landing ? { landing: { wave: w.landing.wave, waves: WAVES15.length, sunk: w.landing.sunk, landed: w.landing.landed, killed: w.landing.killed, lost: w.landing.lost, ...(w.landing.air ? { downed: w.landing.air.downed, dropped: w.landing.air.dropped } : {}) } } : {}),   // R1015；R1016
     winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, endTick, seconds: Math.floor(endTick / 20),
     start: st.start.map(a => a.slice()), left,
     kills: st.dead ? st.dead[SIDE_ENEMY] : sum(st.start[1]) - sum(left[1]), lost: st.dead ? st.dead[SIDE_PLAYER] : sum(st.start[0]) - sum(left[0]),   // R085：開局、剩下照「我方」排（[0]＝我方）；陣亡照陣營記
