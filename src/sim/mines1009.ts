@@ -7,6 +7,7 @@ import { builders50 } from './tech50.ts';
 import { near1002 } from './engineer1002.ts';   // engineer1002.ts 也 import 這一支；只在呼叫時用，循環沒有關係
 import { suppressBlast } from './morale.ts';
 import { trenchAt } from './trenches.ts';
+import { mine20 } from './parts1020.ts';   // R1020
 import { UNIT_KINDS, SUB, TER_MUD, ORD_IDLE, ORD_FIRE_AT, SHELL_HE, cellIdx, inGrid, cellOf, center, blocks, wireAt, wireBlocks, type World, type Unit, type Mine1009 } from './world.ts';
 
 export interface MineCmd { t: 'mine'; side: number; ids: number[]; kind: number; x: number; z: number; rot?: number; len?: number }
@@ -209,7 +210,7 @@ export function mines1009Step(w: World, hurt: (u: Unit, dmg: number) => void): v
     if (m.left === 0) for (let j = 0; j < FOOT.length && !by; j++) { const u = FOOT[j]; if (u.alive && u.side !== m.side && FX[j] === m.x && FZ[j] === m.z && (m.kind !== 1 || UNIT_KINDS[u.kind].radius > 0)) by = u; }
     if (!by) { i++; continue; }
     const spec = MINES1009[m.kind], x = center(m.x), z = center(m.z);
-    for (let j = 0; j < FOOT.length; j++) { const t = FOOT[j]; if (t.alive && t.side !== m.side && FX[j] === m.x && FZ[j] === m.z) hurt(t, blast1009(spec, t)); }
+    for (let j = 0; j < FOOT.length; j++) { const t = FOOT[j]; if (t.alive && t.side !== m.side && FX[j] === m.x && FZ[j] === m.z) { hurt(t, blast1009(spec, t)); if (m.kind === 1) mine20(w, t); } }   // R1020：反戰車雷炸不死的車斷履帶（rules.parts 才有）
     if (by.alive) halt(by);
     if (!blocks(w, m.x, m.z)) { const c = cellIdx(w, m.x, m.z); if (w.crater[c] < 3) w.crater[c]++; }
     w.events.push({ e: 'impact', kind: SHELL_HE, x, z, bld: 0, r: BLAST1009 });

@@ -2,7 +2,7 @@
 // 看不到的不畫；人多時整個小兵網格自動降級（完整＋陰影 → 完整 → 密集），守住手機預算。
 // 只讀世界、不改世界、不用亂數；狀態只跟著畫面的更新走（同一串更新得到同一份實例）。開關照 R086–R088：模組的 setter，預設關。
 import * as THREE from 'three';
-import { SUB, cellIdx, inGrid, UNIT_KINDS, UK_INFANTRY, UK_MG, UK_MORTAR, UK_ZOMBIE, UK_SNIPER, UK_AT91, UK_ENGINEER, UK_FLAME, UK_HG, moraleState, MORALE_PINNED, type Unit, type World } from '../sim/world.ts';
+import { SUB, cellIdx, inGrid, UNIT_KINDS, UK_INFANTRY, UK_MG, UK_MORTAR, UK_ZOMBIE, UK_SNIPER, UK_AT91, UK_ENGINEER, UK_FLAME, UK_HG, UK_CREW, moraleState, MORALE_PINNED, type Unit, type World } from '../sim/world.ts';
 import { SIDE_PLAYER } from '../side.ts';
 import { soldier } from './unitArt.ts';
 
@@ -43,6 +43,7 @@ CROWD89[UK_SNIPER] = { men: 2, lay: TEAM91 }; CROWD89[UK_AT91] = { men: 2, lay: 
 const ENG1002: readonly Lay[] = [[[0.12, 0.07], [-0.12, 0.07], [0.12, -0.07], [-0.12, -0.07]], [[0, 0.21], [0, 0.07], [0, -0.07], [0, -0.21]], [[0, 0.27], [0, 0.09], [0, -0.09], [0, -0.27]], [[0, 0.16], [0, 0.05], [0, -0.05], [0, -0.16]], [[0, 0.2], [0, 0.07], [0, -0.07], [0, -0.2]]];
 CROWD89[UK_ENGINEER] = { men: 4, lay: ENG1002 }; CROWD89[UK_FLAME] = { men: 2, lay: TEAM91 };
 CROWD89[UK_HG] = { men: 4, lay: ENG1002 };   // R1017 本土防衛隊：四個人，照工兵的四人隊形
+CROWD89[UK_CREW] = { men: 5, lay: LAYOUTS89 };   // R1020 乘員：最多五個人，照步兵班的隊形（用前五格）
 
 // BattleView 裡這個模組要讀寫的東西（BattleView 用 `this as never` 交過來；改名的話 tests/section89.mjs 會紅）
 export interface Host89 {

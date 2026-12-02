@@ -11,6 +11,7 @@ import { startAir16, launch16, air16Step, carrying16, air16Ok, type Air16 } from
 import { startHome17, home17Ok, shielded17 } from './homeDefence1017.ts';   // R1017 本土防衛的兵器
 import { carry18, start18, hold18, first18, last18, land18Ok, carryOk18 } from './campaign1018.ts';   // R1018 戰役
 import { startEvac19, evacStep, evacWinner, evac19Ok, type Evac19 } from './evac1019.ts';   // R1019 撤退
+import { home20 } from './parts1020.ts';   // R1020 歸建的乘員不算損失
 import {
   SUB, TICK_HZ, SIDE_PLAYER, SIDE_ENEMY, UNIT_KINDS, UK_BARGE, UK_INFANTRY, UK_MG, UK_LIGHT, UK_TANK, UK_HEAVY, UK_MORTAR, UK_ASSAULT, UK_ARMORED_CAR,
   ORD_IDLE, ORD_MOVE, ORD_ATTACK, ORD_FIRE_AT, SEA15, center, cellIdx, cellOf, inGrid, sea15 as atSea, type World, type Unit,
@@ -170,7 +171,7 @@ export function finishLanding(w: World): void {
   const s = w.landing;
   if (!s) return;
   let killed = 0, lost = 0;
-  for (const u of w.units) if (!u.alive) { if (u.side === SIDE_PLAYER) { if (!s.evac || (u.hp <= 0 && u.kind !== UK_BARGE)) lost++; } else if (u.id > s.from && u.kind !== UK_BARGE) killed++; }
+  for (const u of w.units) if (!u.alive) { if (u.side === SIDE_PLAYER) { if ((!s.evac || (u.hp <= 0 && u.kind !== UK_BARGE)) && !home20(u)) lost++; } else if (u.id > s.from && u.kind !== UK_BARGE) killed++; }
   s.killed = killed; s.lost = lost - s.cut;
 }
 

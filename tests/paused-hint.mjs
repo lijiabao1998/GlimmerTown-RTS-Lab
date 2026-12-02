@@ -12,7 +12,7 @@ import vm from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createWorld, hashWorld, SUB, SIDE_PLAYER, SIDE_ENEMY, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UNIT_KINDS } from '../src/sim/world.ts';
+import { createWorld, hashWorld, SUB, SIDE_PLAYER, SIDE_ENEMY, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_CREW, UNIT_KINDS } from '../src/sim/world.ts';
 import { routeBattleOrder } from '../src/ui/smoke.ts';
 import { bombardCommand, bombardTarget } from '../src/ui/commandMenu.ts';
 import { Gestures, inSelectionRect } from '../src/ui/gestures.ts';
@@ -103,7 +103,7 @@ function fixture({ hud = true, enabled = true } = {}) {
     w, selected, battleHint: undefined, hud: undefined, paused: true, phase: 'battle', speed: 1, fireMode: false, ammo: 'he',
     battleAudio: undefined, syncBattleAudio() {}, // This guard exercises the original no-audio HUD/input path.
     bombardStatus: () => '', reloadStatus, unitSpec, coverDurability, vehicleDurability, counterbatteryHint: () => '', BUILD_TIP: '布陣說明',
-    SIDE_PLAYER, SIDE_ENEMY, SUB, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UNIT_KINDS,
+    SIDE_PLAYER, SIDE_ENEMY, SUB, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_CREW, UNIT_KINDS,
     routeBattleOrder, bombardCommand, bombardTarget, inSelectionRect, document, canvas,
     pointers: new Map(), dragged: false, pinchD: 0, dragV: { vx: 2, vy: 3, t: 4 }, lastTap: { id: 0, t: 0 },
     performance: { now: () => 1000 }, innerWidth: 412, innerHeight: 860,

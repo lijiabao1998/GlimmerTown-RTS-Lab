@@ -3,6 +3,7 @@ import { isqrt, dist } from './math.ts';
 import { fireDisciplineEligible } from './fireDiscipline.ts';
 import { armorPct } from './armor.ts';
 import { apHit } from './ballistics.ts';
+import { move20, gunOut20, hit20, parts20Step, PART_TRACK } from './parts1020.ts';   // R1020 車輛部位損傷
 import { ridgeBlocks, highSight } from './terrain.ts';
 import { suppress, suppressBlast, suppressHouse, suppressZone, moraleStep, reloads, canFire, movePct, SUP_SMALL, SUP_DIRECT } from './morale.ts';
 import { findPath } from './path.ts';
@@ -222,7 +223,7 @@ function moveUnit(w: World, u: Unit): void {
     else if (u.order === ORD_FIRE_AT && !fireReach(w, u)) u.order = ORD_IDLE;   // 走到底還打不到：放棄
     return;
   }
-  const mv = w.rules?.morale ? movePct(u) : 100;   // R052：釘住（0）這一步不動、受壓（50）半速
+  const mv = move20(u, w.rules?.morale ? movePct(u) : 100);   // R052：釘住（0）這一步不動、受壓（50）半速；R1020：履帶斷著不動、引擎壞了再減半（沒有 pd 照舊）
   if (!mv) return;
   const oldX = u.x, oldZ = u.z;
   const c = u.path[u.pathIdx], n = w.n, gx = center(c % n), gz = center((c - (c % n)) / n);
@@ -262,7 +263,7 @@ function stepVehicle(w: World, u: Unit, nx: number, nz: number, spd: number): vo
 // - 不推進還站著的建築、不推出地圖；某一軸會撞就只推另一軸。半徑 0（步兵）與殘骸不參與。
 const SPLIT: [number, number][] = [[256, 0], [181, 181], [0, 256], [-181, 181], [-256, 0], [-181, -181], [0, -256], [181, -181]];
 const moving = (u: Unit) => u.pathIdx < u.path.length;
-const anchored = (u: Unit) => (UNIT_KINDS[u.kind].indirect || UNIT_KINDS[u.kind].setup) && !moving(u);
+const anchored = (u: Unit) => ((UNIT_KINDS[u.kind].indirect || UNIT_KINDS[u.kind].setup) && !moving(u)) || (!!u.pd && (u.pd & PART_TRACK) !== 0);   // R1020：斷了履帶的車推不動
 
 function separate(w: World): void {
   const vs = w.units.filter(u => u.alive && UNIT_KINDS[u.kind].radius > 0 && !u.towBy);
@@ -375,6 +376,7 @@ function fireUnit(w: World, u: Unit): void {
   if (u.cooldown > 0 && (!w.rules?.morale || reloads(w, u))) u.cooldown--;   // R052：受壓每 2 步、釘住每 4 步才裝填一步
   const k = UNIT_KINDS[u.kind];
   if (w.rules?.morale && !canFire(u)) { if (k.indirect) syncRanging(w, u, null); return; }   // R052：潰退不開火
+  if (gunOut20(u)) { if (k.indirect) syncRanging(w, u, null); return; }   // R1020：主砲壞了不開火
   if (u.holdFire === 1 && fireDisciplineEligible(u, w)) { if (k.indirect) syncRanging(w, u, null); return; }
   if (k.demo && u.order === ORD_FIRE_AT && w.br && work1010(w, u, (t, d) => damageUnit(w, t, d, false))) return;   // R1010 工兵：炸橋、修橋（目標不是橋就交給下一行）
   if (k.demo && u.order === ORD_FIRE_AT) { demo1002(w, u, damageBld); return; }   // R1002 工兵：挨著才倒數、倒數到 0 放一包炸藥（不走砲彈）
@@ -452,9 +454,11 @@ function land(w: World, s: Shell): void {
       const t0 = unitById(w, s.target), t = t0 && !t0.ride ? t0 : null;   // R092：目標中途上了車就當沒有目標（落在地上）
       // R051（rules 帶 ap 才走）：-1 這一發不歸厚度規則管、0 彈開、1 穿透。穿甲彈穿透吃完整傷害；步兵的槍穿透照下面原本的算法；彈開零傷害
       const ap = w.rules?.ap && t && t.alive && dist(t.x, t.z, s.ex, s.ez) <= AP_HIT_RADIUS ? apHit(w.units[s.shooter - 1].kind, s.sx, s.sz, t) : -1;
+      const hp0 = t ? t.hp : 0;   // R1020：這一發有沒有傷到它
       if (ap === 0) bounce = s.kind === SHELL_AP;
       else if (ap === 1 && s.kind === SHELL_AP) damageUnit(w, t!, k.dmgUnit);
       else if (t && t.alive && dist(t.x, t.z, s.ex, s.ez) <= AP_HIT_RADIUS) damageUnit(w, t, pierced(k, t, s.kind === SHELL_AP ? Math.floor(k.dmgUnit * armorPct(t, s.sx, s.sz) / 100) : shotDmg91(k, t)));
+      if (w.rules?.parts && s.kind === SHELL_AP && t && t.alive && t.hp < hp0) hit20(w, t, s.sx, s.sz);   // R1020：打穿了沒打死的那一發抽部位（彈開的沒傷到）
       if (w.rules?.morale && t && dist(t.x, t.z, s.ex, s.ez) <= AP_HIT_RADIUS) suppress(w, t, s.kind === SHELL_SMALL ? k.sup ?? SUP_SMALL : SUP_DIRECT);   // R052（死了、有裝甲的在 suppress 裡擋）
       if (w.rules?.morale && k.sup && k.supArea && s.kind === SHELL_SMALL) suppressZone(w, s.side, s.ex, s.ez, k.supArea, k.sup >> 1, t && dist(t.x, t.z, s.ex, s.ez) <= AP_HIT_RADIUS ? t : null);   // R080 機槍組的掃射區：落點附近的其他敵人各加一半
     }
@@ -565,6 +569,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
     for (const c of st.v ? aiThink2(w, st, see, thought) : thought) applyCommand(w, c);   // R078：v＝3 也走 aiThink2（戰術同第二版，生產換成 ai3.ts）
     st.next = w.tick + AI_THINK[st.level];
   }
+  if (w.rules?.parts) parts20Step(w);   // R1020：履帶修理倒數（移動之前）
   for (const u of w.units) if (u.alive) moveUnit(w, u);
   separate(w);
   if (w.mines) mines1009Step(w, (u, d) => damageUnit(w, u, d, false));   // R1009：戳到、工兵不走進知道的雷、觸雷（移動推擠之後、開火之前；carry92 照舊在後面放人、扣跳車的血）
