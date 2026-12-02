@@ -46,7 +46,7 @@ const cases = [
   // 勝負
   ['no_hook', S, [['if (w.landing) { if (w.winner < 0) w.winner = landingWinner(w); return; }', '']], 'win', /^win: no winner at the start/],
   ['hq_ignored', L, [['if (id ? !hqAlive(w, SIDE_PLAYER) :', 'if (id ? false :']], 'win', /^win: the headquarters falls/],
-  ['early_win', L, [['if (s.wave >= WAVES15.length && !s.boats', 'if (s.wave >= WAVES15.length - 1 && !s.boats']], 'win', /^win: not before all eight waves have sailed/],
+  ['early_win', L, [['if (s.wave >= last18(s, WAVES15.length) && !s.boats', 'if (s.wave >= last18(s, WAVES15.length) - 1 && !s.boats']], 'win', /^win: not before all eight waves have sailed/],
   ['carrying_ignored', L, [['&& !s.boats.some(b => b.t >= 0) && !w.units.some(ashore)', '&& !w.units.some(ashore)']], 'win', /^win: a barge still carrying keeps the game going/],
   // 雜湊與存檔
   ['unhashed', W, [['.int(l.next).int(l.sunk).int(l.landed)', '.int(l.next).int(l.landed)']], 'save', /^save: the landing state is folded into the world hash/],

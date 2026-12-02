@@ -1,10 +1,11 @@
 // R010 戰報畫面（DOM）：只顯示傳進來的戰報、只呼叫傳進來的動作。
 import type { Report } from './report.ts';
 import { zombiesBest } from './zombiesMode.ts';
+import { STAGE_NAMES18 } from './campaign1018.ts';   // R1018 戰役
 
 export interface ReportView { show: (r: Report) => void; hide: () => void; visible: () => boolean }
 
-export function initReportView(actions: { again: () => void }): ReportView {
+export function initReportView(actions: { again: () => void; stage?: (n: number) => void }): ReportView {   // R1018 stage：戰役去第 n 段（帶哪些兵由頁面數：main.ts）
   const root = document.createElement('div');
   root.id = 'report'; root.hidden = true;
   const reopen = document.createElement('button');
@@ -15,7 +16,8 @@ export function initReportView(actions: { again: () => void }): ReportView {
   const units = (c: number[]) => `坦克 ${c[0]}・砲 ${c[1]}・觀測 ${c[2]}${c[3] ? `・步兵 ${c[3]}` : ''}`;
   function show(r: Report) {
     last = r;
-    const title = r.zombies ? '防線失守' : r.landing ? (r.winner === 0 ? '守住海岸' : '海岸失守') : r.winner === 0 ? '勝利' : r.winner === 1 ? '戰敗' : '同歸於盡';
+    const st = actions.stage && r.landing?.stage ? r.landing.stage : 0, name = STAGE_NAMES18[st - 1];   // R1018：戰役（閥關著時讀回來的戰役照海岸防守）
+    const title = st ? (r.winner === 0 ? (st < 3 ? `守住${name}` : '戰役完成') : `${name}失守`) : r.zombies ? '防線失守' : r.landing ? (r.winner === 0 ? '守住海岸' : '海岸失守') : r.winner === 0 ? '勝利' : r.winner === 1 ? '戰敗' : '同歸於盡';
     const survival = r.zombies ? `<p class="survival">撐到第 ${r.zombies.wave} 波 · 擊倒 ${r.zombies.killed} 隻 · 我方損失 ${r.zombies.lost}<br>最佳：第 ${zombiesBest(r.zombies.wave, document.getElementById('replay-bar')?.hidden !== false)} 波</p>` : r.landing ? `<p class="survival">撐到第 ${r.landing.wave}／${r.landing.waves} 波 · 擊沉 ${r.landing.sunk} 艘（連人）${r.landing.downed === undefined ? '' : `· 擊落 ${r.landing.downed} 架 · 空降 ${r.landing.dropped} `}· 上岸 ${r.landing.landed} · 擊倒 ${r.landing.killed} · 我方損失 ${r.landing.lost}</p>` : '';   // R1015
     root.className = r.winner === 0 ? 'win' : r.winner === 1 ? 'lose' : 'draw';
     root.innerHTML = `
@@ -31,10 +33,12 @@ export function initReportView(actions: { again: () => void }): ReportView {
           ${r.bounces ? row('跳彈', `${r.bounces[0]} 發`, `${r.bounces[1]} 發`) : ''}
         </table>
         <p class="town">村子：轟塌 ${r.rubble} 棟、打成空殼 ${r.roofless} 棟${r.built ? `；你蓋的 ${r.built} 棟還站著 ${r.builtStanding} 棟` : ''}</p>
-        <div class="acts"><button id="rp-look">看戰場</button><button id="rp-again">再來一局</button></div>
+        <div class="acts"><button id="rp-look">看戰場</button>${!st ? '<button id="rp-again">再來一局</button>' : r.winner === 0 && st < 3 ? `<button id="rp-next">下一段：${STAGE_NAMES18[st]}</button><button id="rp-again">重打這一段</button>` : r.winner === 0 ? '<button id="rp-first">從第 1 段再打</button>' : `<button id="rp-again">重打這一段</button>${st > 1 ? '<button id="rp-first">從第 1 段重來</button>' : ''}`}</div>
       </div>`;
     root.hidden = false; reopen.hidden = true;
-    (root.querySelector('#rp-again') as HTMLButtonElement).addEventListener('click', e => { e.stopPropagation(); actions.again(); });
+    (root.querySelector('#rp-again') as HTMLButtonElement | null)?.addEventListener('click', e => { e.stopPropagation(); actions.again(); });
+    (root.querySelector('#rp-next') as HTMLButtonElement | null)?.addEventListener('click', e => { e.stopPropagation(); actions.stage?.(st + 1); });   // R1018
+    (root.querySelector('#rp-first') as HTMLButtonElement | null)?.addEventListener('click', e => { e.stopPropagation(); actions.stage?.(1); });
     (root.querySelector('#rp-look') as HTMLButtonElement).addEventListener('click', e => { e.stopPropagation(); root.hidden = true; reopen.hidden = false; });
   }
   reopen.addEventListener('click', e => { e.stopPropagation(); if (last) show(last); });
