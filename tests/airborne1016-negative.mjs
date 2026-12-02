@@ -26,7 +26,7 @@ const cases = [
   ['row', B, [['  2: [2, [I, I, I], []],', '  2: [2, [I, I, M], []],']], 'table', /^table: wave 3 carries what the table on the card says/],
   ['bridge', B, [['  4: [1, [I, I, I, M], [M]],', '  4: [0, [I, I, I, M], [M]],']], 'table', /^table: wave 5 transports line up across the zone/],
   ['release_early', A, [['if (p.hp > 0 && p.t === p.T) drop?.(p);', 'if (p.hp > 0 && p.t === p.T - 1) drop?.(p);']], 'table', /^table: one step before T it still carries/],
-  ['no_hook', S, [['w.landing?.air ? p => drop16(w, p) : undefined', 'undefined']], 'table', /^table: at T it releases/],
+  ['no_hook', S, [['w.landing?.air && w.winner < 0 ? p => drop16(w, p) : undefined', 'undefined']], 'table', /^table: at T it releases/],
   // 傘
   ['desc', B, [['export const DESC16 = 6 * TICK_HZ;', 'export const DESC16 = 5 * TICK_HZ;']], 'chute', /^chute: three sticks of a section each, 120 steps/],
   ['land_early', B, [['if (--c.t > 0) fall.push(c);', 'if (--c.t > 1) fall.push(c);']], 'chute', /^chute: one step before 120 still in the air/],
@@ -56,7 +56,7 @@ const cases = [
   ['shared_slot', A, [['const s = q.kind > RECON93 ? -q.id : slotOf(q.side, q.kind);', 'const s = slotOf(q.side, q.kind);']], 'save', /^save: a world with airborne in the air reads back/],
   ['plane_cap', A, [['sky.planes.length > (drop ? 4 + 16 : 4)', 'sky.planes.length > 4']], 'save', /^save: a world with airborne in the air reads back/],
   ['end_open', A, [['q.t < -DELAY93[q.kind] || q.t >= end93(q)) return false;', 'q.t < -DELAY93[q.kind] || q.t >= 2 * q.T + HOLD93[q.kind]) return false;']], 'save', /^save: refused — a glider past T/],
-  ['drop_past_target', B, [['&& (p.t as number) < (p.T as number));', ');']], 'save', /^save: refused — a drop past its target/],
+  ['drop_past_target', B, [[' && (p.t as number) < (p.T as number);', ';']], 'save', /^save: refused — a drop past its target/],
   ['cargo_any_plane', B, [['return ((p.kind === DROP16 && chute.has(c)) || (p.kind === GLIDER16 && glide.has(c))) &&', 'return (p.kind === DROP16 || p.kind === GLIDER16) && (chute.has(c) || glide.has(c)) &&']], 'save', /^save: refused — a transport carrying an AT gun/],   // 審查
   ['id_not_given', B, [['!int(d.id, 1, next - 1)', '!int(d.id, 1, 0x7fffffff)']], 'save', /^save: refused — a drop on a plane number not yet given/],
   ['state_without_air', B, [['?.air !== 1 && (l.drops.length', '?.air !== 2 && false && (l.drops.length']], 'save', /^save: refused — airborne state without air/],
