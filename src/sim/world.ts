@@ -71,6 +71,7 @@ export const UK_TRUCK = 44, UK_HALFTRACK = 45;   // R092 卡車、半履帶車�
 export const UK_AA = 46;   // R093 防空砲（只打飛機；eco 帶 air 才能出）
 export const UK_ENGINEER = 47, UK_FLAME = 48;   // R1002 工兵（挨著建築放炸藥、剪鐵絲網）、火焰噴射器（燒得進房子和碉堡、不吃掩護）；eco 帶 sw＝2 才能出
 export const UK_BARGE = 49;   // R1015 登陸駁船：只在海岸防守出現、不能生產；只走海（landing1015.ts）
+export const UK_HG = 50, UK_CARRIER = 51;   // R1017 本土防衛隊、布倫機槍車：只在帶 hd 的海岸防守造得出（eco.ts）
 export const UK_ZOMBIE = 11;   // R045：六隻一群，只在可選防守模式出現，不能生產
 
 export interface UnitKind {
@@ -100,6 +101,7 @@ export interface UnitKind {
   openTop?: boolean;    // R044 開頂車廂（驅逐戰車）：步兵打它照「打非裝甲目標」算（只加不改：既有兵種沒有這一欄）
   team91?: number;      // R091 1＝狙擊手、2＝反戰車小組：待命時怎麼挑目標、一發打掉多少（support91.ts）
   hollow?: boolean;     // R091 空心裝藥：雖然有人數，打的是穿甲彈；打開頂車照打車算
+  mgun?: boolean;       // R1017 審查：車上的是機槍（布倫機槍車）：沒有人數也打子彈（SHELL_SMALL），不是穿甲彈
   hold?: boolean;       // R091 有人數也收停火紀律（R143）
   carry?: boolean;      // R092 運輸車：能載一個徒步單位，或拖一門砲（transport92.ts）
   aa?: number;          // R093 對空射程（位置單位，只算水平距離；air93.ts）；既有兵種都沒有這一欄
@@ -186,6 +188,11 @@ UNIT_KINDS.push({ name: '工兵', hp: 40, speed: 12, range: 5 * SUB, minRange: 0
   { name: '火焰噴射器', hp: 20, speed: 12, range: 2 * SUB, minRange: 0, reload: 40, indirect: false, dmgUnit: 24, dmgBld: 3, splash: 0, sight: 7 * SUB, armor: 100, radius: 0, cost: 30, buildTicks: 220, garrison: false, armored: false, pierce: 15, men: 2, soft: 100, setup: false, hold: true, flame: true });
 // R1015 登陸駁船（49），只往後加。照徵來的內河駁船：靠拖船拖、很慢（約每秒 0.6 格）、沒有武裝、鋼殼但不算裝甲（步槍、機槍打得動）；不能生產（cost 0）。數字暫定，卡面 docs/tasks/R1015-海岸防守.md
 UNIT_KINDS.push({ name: '登陸駁船', hp: 120, speed: 8, range: 0, minRange: 0, reload: 0, indirect: false, dmgUnit: 0, dmgBld: 0, splash: 0, sight: 5 * SUB, armor: 100, radius: 80, cost: 0, buildTicks: 0, garrison: false, armored: false, pierce: 100, men: 0, soft: 100, setup: false });
+// R1017 本土防衛的兵器（50、51），只往後加；只在帶 hd 的海岸防守造得出（eco.ts）。數字暫定，相對關係與出處在 docs/tasks/R1017-本土防衛的兵器.md
+//   本土防衛隊：四個人、舊步槍（打得慢、射程短、沒有反戰車槍）、便宜、造得快、熟地形（看得比步兵班遠一格）；能進房子
+//   布倫機槍車（履帶小車）：薄鐵板、開頂、快；一挺輕機槍打得快、每發輕
+UNIT_KINDS.push({ name: '本土防衛隊', hp: 40, speed: 11, range: 5 * SUB, minRange: 0, reload: 30, indirect: false, dmgUnit: 9, dmgBld: 2, splash: 0, sight: 8 * SUB, armor: 100, radius: 0, cost: 12, buildTicks: 90, garrison: true, armored: false, pierce: 10, men: 4, soft: 100, setup: false },
+  { name: '布倫機槍車', hp: 45, speed: 30, range: 7 * SUB, minRange: 0, reload: 14, indirect: false, dmgUnit: 7, dmgBld: 1, splash: 0, sight: 11 * SUB, armor: 100, radius: 60, cost: 18, buildTicks: 130, garrison: false, armored: true, pierce: 10, men: 0, soft: 100, setup: false, openTop: true, mgun: true });
 
 export const ORD_IDLE = 0;
 export const ORD_MOVE = 1;
@@ -361,7 +368,7 @@ export function blocks(w: World, x: number, z: number): boolean {
 }
 
 // R121：障礙通行和射線分開；舊世界沒有wires時不改行為。
-export const onFoot = (kind: number): boolean => kind === UK_OBSERVER || kind === UK_INFANTRY || kind === UK_MORTAR || kind === UK_ZOMBIE;
+export const onFoot = (kind: number): boolean => kind === UK_OBSERVER || kind === UK_INFANTRY || kind === UK_MORTAR || kind === UK_ZOMBIE || kind === UK_HG;   // R1017 本土防衛隊同步兵班
 export function wireAt(w: World, x: number, z: number): Building | null {
   if (!Number.isInteger(x) || !Number.isInteger(z) || !inGrid(w, x, z)) return null;
   return w.wires?.segments.find(s => x >= s.x && z >= s.z && x < s.x + s.w && z < s.z + s.d) ?? null;
@@ -557,6 +564,6 @@ export function hashWorld(w: World): string {
   if (w.bags) { f.int(0x5347).int(w.bags.version).int(w.bags.segments.length); for (const g of w.bags.segments) f.int(g.id).int(g.kind).int(g.x).int(g.z).int(g.w).int(g.d).int(g.floors).int(g.hp).int(g.maxHp).int(g.builtBy ?? -1).int(g.left); }   // R1007：只在有時折
   if (w.eco?.mine) f.int(0x4d49).int(w.eco.mine); if (w.mines) { f.int(0x4d4c).int(w.mines.version).int(w.mines.cells.length); for (const m of w.mines.cells) f.int(m.side).int(m.kind).int(m.x).int(m.z).int(m.left).int(m.seen); }   // R1009：只在有時折
   if (w.br) { const b = w.br; let wet = 0; for (const c of b.wet) wet += c; f.int(0x4252).int(b.version).int(b.spans.length).int(wet); for (let i = 0; i < b.wet.length; i++) if (b.wet[i]) f.int(i); for (const s of b.spans) { f.int(s.state).int(s.hp).int(s.left).int(s.cells.length); for (const c of s.cells) f.int(c); } }   // R1010：只在有時折
-  if (w.landing) { const l = w.landing; f.int(0x4c44).int(l.version).int(l.from).int(l.cut).int(l.wave).int(l.next).int(l.sunk).int(l.landed).int(l.killed).int(l.lost).int(l.boats.length); for (const b of l.boats) f.int(b.id).int(b.cargo).int(b.sx).int(b.sz).int(b.lx).int(b.lz).int(b.t); if (l.air) { const a = l.air; f.int(0x4144).int(a.version).int(a.downed).int(a.dropped).int(a.lost).int(a.drops.length); for (const d of a.drops) f.int(d.id).int(d.cargo); f.int(a.chutes.length); for (const c of a.chutes) f.int(c.x).int(c.z).int(c.t).int(c.kind); f.int(a.parked.length); for (const v of a.parked) f.int(v); } }   // R1015：只在有時折
+  if (w.landing) { const l = w.landing; f.int(0x4c44).int(l.version).int(l.from).int(l.cut).int(l.wave).int(l.next).int(l.sunk).int(l.landed).int(l.killed).int(l.lost).int(l.boats.length); for (const b of l.boats) f.int(b.id).int(b.cargo).int(b.sx).int(b.sz).int(b.lx).int(b.lz).int(b.t); if (l.air) { const a = l.air; f.int(0x4144).int(a.version).int(a.downed).int(a.dropped).int(a.lost).int(a.drops.length); for (const d of a.drops) f.int(d.id).int(d.cargo); f.int(a.chutes.length); for (const c of a.chutes) f.int(c.x).int(c.z).int(c.t).int(c.kind); f.int(a.parked.length); for (const v of a.parked) f.int(v); } if (l.hd) f.int(0x4844).int(l.hd); }   // R1015：只在有時折；R1017 hd 也只在有時折
   return f.hex();
 }

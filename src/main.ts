@@ -6,7 +6,7 @@ import { reloadStatus } from './ui/reloadStatus.ts';
 import { unitSpec } from './ui/unitSpec.ts';
 // 進入點：固定步長迴圈（模擬 20 步／秒，畫面每幀插值）、觸控與滑鼠輸入、HUD、守衛掛勾 window.__rts。
 import * as THREE from 'three';
-import { internationalItems } from './ui/internationalCatalog.ts'; import { support91Items } from './ui/support91.ts'; import { transport92Items, initTransport92 } from './ui/transport92.ts'; import { aa93Items, initAir93 } from './ui/air93.ts'; import { eng1002Items } from './ui/engineer1002.ts'; import { tech50Items, pick50, block50, hint50, bag1007Tap } from './ui/tech50.ts'; import { bag1007Items } from './ui/sandbag1007.ts'; import { hq1011Items, block1011 } from './ui/hq1011.ts'; import { mine1009Items, on1009 } from './ui/mines1009.ts';   // R091、R092、R093、R1002、R050、R1011、R1007、R1009
+import { internationalItems } from './ui/internationalCatalog.ts'; import { support91Items } from './ui/support91.ts'; import { home17Items } from './ui/homeDefence1017.ts'; import { transport92Items, initTransport92 } from './ui/transport92.ts'; import { aa93Items, initAir93 } from './ui/air93.ts'; import { eng1002Items } from './ui/engineer1002.ts'; import { tech50Items, pick50, block50, hint50, bag1007Tap } from './ui/tech50.ts'; import { bag1007Items } from './ui/sandbag1007.ts'; import { hq1011Items, block1011 } from './ui/hq1011.ts'; import { mine1009Items, on1009 } from './ui/mines1009.ts';   // R091、R092、R093、R1002、R050、R1011、R1007、R1009
 import { sovietItems } from './ui/sovietCatalog.ts';
 import { createWorld, hashWorld, SUB, TICK_HZ, SHELL_HE, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UNIT_KINDS, cellOf, type World } from './sim/world.ts';
 import { BUILD_KINDS, BUILD_KINDS_24, enemyPlan } from './sim/build.ts';
@@ -85,7 +85,7 @@ setFacades(V.r028);
 setStreets(V.r027);
 function startOrder() {
   // 開戰這一刻 eco／ai 指令還在佇列裡沒套用：看同一組開關（V.r019 指揮部、V.r018 電腦），不看世界
-  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.air ? 'drop' : 'landing') : false)));   // R085 審查：對戰的局沒有電腦
+  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.air ? 'drop' : 'landing') : false), w.landing?.hd === 1));   // R085 審查：對戰的局沒有電腦
 }
 function startBanner() {
   const el = document.createElement('div');
@@ -144,7 +144,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (map || vegetation) applyMap(w, mapId, vegetation ? 1 : undefined);
   const rules = !sandbox && (map || vegetation) ? skirmish?.start(w) : undefined;   // R046：一般開局才套（布陣時就看得到）；腳本、重播、沙盒不套
   const zombies = !sandbox && (map || vegetation) && V.r045 && q.get('mode') === 'zombies';
-  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 && V.r093 ? 1 : 0);   // R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著、有空中支援（R093）才帶空降
+  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0);   // R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著、有空中支援（R093）才帶空降
   makeView();
   if (w.n > 32) view.target.set(w.n - 9, 0, w.n - 9);   // R043／R130／R090：大地圖開局鏡頭對準我方裝甲連（右下角落；64→55、96→87、128→119，跟 replay.ts 一樣 n−9）
   log = []; pending = []; acc = 0; selected.clear(); fireMode = false; ammo = 'he';
@@ -154,7 +154,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (sandbox) paused = true;
   if (map || vegetation) issue({ t: 'map', id: mapId, ...(vegetation ? { vegetation: 1 } : {}), ...(V.r084 ? { sym: 1 } : {}) });   // R084 左右對稱：新開的局
   if (rules) issue(rules);
-  if (zombies) issue({ t: 'zombies' }); else if (w.landing) issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}) });   // R1015；R1016 空降
+  if (zombies) issue({ t: 'zombies' }); else if (w.landing) issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}), ...(w.landing.hd ? { hd: 1 } : {}) });   // R1015；R1016 空降
   if (build) { paused = true; planner.refreshPreview(); }
   else {   // 沒有布陣：開頁就開打，第 0 步放指揮部、電腦接手
     if (eco) issue(V.r050 && V.r1002 ? { ...ecoCmd(), tech: 1 } as Command : ecoCmd());   // R050
@@ -455,7 +455,7 @@ if (V.r901) initMobileChrome(canvas);
 prodBar = initProduction([{ kind: UK_TANK, label: '坦克', cost: UNIT_KINDS[UK_TANK].cost }, { kind: UK_HOWITZER, label: '榴彈砲', cost: UNIT_KINDS[UK_HOWITZER].cost }, { kind: UK_OBSERVER, label: '觀測員', cost: UNIT_KINDS[UK_OBSERVER].cost }, ...(V.r021 ? [{ kind: UK_INFANTRY, label: '步兵', cost: UNIT_KINDS[UK_INFANTRY].cost }, ...(V.r095 ? [PLATOON_UI_ITEM] : [])] : []), ...(V.r080 ? [{ kind: UK_MG, label: '機槍組', cost: UNIT_KINDS[UK_MG].cost }] : []),
   ...(V.r022 ? [{ kind: UK_ATGUN, label: '反戰車砲', cost: UNIT_KINDS[UK_ATGUN].cost }, { kind: UK_MORTAR, label: '迫擊砲', cost: UNIT_KINDS[UK_MORTAR].cost }] : []),
   ...(V.r023 ? [{ kind: UK_LIGHT, label: '輕坦克', cost: UNIT_KINDS[UK_LIGHT].cost }, { kind: UK_HEAVY, label: '重坦克', cost: UNIT_KINDS[UK_HEAVY].cost }] : []),
-  ...(V.r044 ? [{ kind: UK_ARMORED_CAR, label: '裝甲車', cost: UNIT_KINDS[UK_ARMORED_CAR].cost }, { kind: UK_DESTROYER, label: '驅逐戰車', cost: UNIT_KINDS[UK_DESTROYER].cost }, { kind: UK_ASSAULT, label: '突擊砲', cost: UNIT_KINDS[UK_ASSAULT].cost }] : []), ...(V.r140 ? sovietItems() : []), ...(V.r142 ? internationalItems() : []), ...(V.r091 ? support91Items() : []), ...(V.r1002 ? eng1002Items() : []), ...(V.r092 ? transport92Items() : []), ...(V.r093 ? aa93Items() : []), ...(V.r050 && V.r1002 ? tech50Items() : []), ...(V.r050 && V.r1002 && V.r1011 ? hq1011Items() : []), ...(V.r050 && V.r1002 && V.r1007 ? bag1007Items() : []), ...(on1009(V) ? mine1009Items() : [])], {
+  ...(V.r044 ? [{ kind: UK_ARMORED_CAR, label: '裝甲車', cost: UNIT_KINDS[UK_ARMORED_CAR].cost }, { kind: UK_DESTROYER, label: '驅逐戰車', cost: UNIT_KINDS[UK_DESTROYER].cost }, { kind: UK_ASSAULT, label: '突擊砲', cost: UNIT_KINDS[UK_ASSAULT].cost }] : []), ...(V.r140 ? sovietItems() : []), ...(V.r142 ? internationalItems() : []), ...(V.r091 ? support91Items() : []), ...(V.r1017 ? home17Items() : []), ...(V.r1002 ? eng1002Items() : []), ...(V.r092 ? transport92Items() : []), ...(V.r093 ? aa93Items() : []), ...(V.r050 && V.r1002 ? tech50Items() : []), ...(V.r050 && V.r1002 && V.r1011 ? hq1011Items() : []), ...(V.r050 && V.r1002 && V.r1007 ? bag1007Items() : []), ...(on1009(V) ? mine1009Items() : [])], {
   state: () => {
     const e = w.eco, q0 = e?.queue[SIDE_PLAYER] ?? [];
     return { hq: phase === 'battle' ? hqDurability(w, V.r127) : '', context: w, visible: !!e && phase === 'battle' && w.winner < 0, supply: e?.supply[SIDE_PLAYER] ?? 0, queue: q0, prog: e?.prog[SIDE_PLAYER] ?? 0, progMax: progMax95(q0), queueMax: 5, countdown: phase === 'battle' ? countdown95(w, V.r125) : '' };

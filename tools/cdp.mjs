@@ -156,7 +156,8 @@ export async function withBrowser(opt, fn) {
       const full1014 = /(^|&)noR1014=/.test(full1010) ? full1010 : `${full1010 ? full1010 + '&' : ''}noR1014=1`;   // R1014：既有的瀏覽器守衛照舊測第四版、單人不開據點；要測 R1014 的守衛寫 noR1014=0
       const full1015 = /(^|&)noR1015=/.test(full1014) ? full1014 : `${full1014 ? full1014 + '&' : ''}noR1015=1`;   // R1015：既有的瀏覽器守衛照舊看不到「海岸防守」（開始選單的模式、布陣的海岸鍵）；要測 R1015 的守衛寫 noR1015=0
       const full1016 = /(^|&)noR1016=/.test(full1015) ? full1015 : `${full1015 ? full1015 + '&' : ''}noR1016=1`;   // R1016：R1015 的守衛照舊看沒有空降的海岸防守；要測 R1016 的守衛寫 noR1016=0
-      const url87 = /(^|&)noR087=/.test(full92) ? full1016 : `${full1016 ? full1016 + '&' : ''}noR087=1`;   // R093：照舊看 full92（transport92 的守衛錨著）；full93、full1002 從 full92 接出來，noR087 在不在一樣
+      const full1017 = /(^|&)noR1017=/.test(full1016) ? full1016 : `${full1016 ? full1016 + '&' : ''}noR1017=1`;   // R1017：之前的守衛照舊看沒有本土防衛兵器的海岸防守；要測 R1017 的守衛寫 noR1017=0
+      const url87 = /(^|&)noR087=/.test(full92) ? full1017 : `${full1017 ? full1017 + '&' : ''}noR087=1`;   // R093：照舊看 full92（transport92 的守衛錨著）；full93、full1002 從 full92 接出來，noR087 在不在一樣
       // R095：預設在網址加 noR095=1，既有守衛照舊測沒有步兵排的局（人口上限、生產列、隊形寫的時候就是這樣）；要測 R095 的守衛寫 noR095=0。
       const url = /(^|&)noR095=/.test(url87) ? url87 : `${url87}&noR095=1`;
       // R089：預設在網址加 noR089=1，既有守衛照舊測一班 6 個人的畫面（readable-browser 照 UNIT_KINDS.men 數趴下的人、smoke 的預算寫的時候就是這樣）；

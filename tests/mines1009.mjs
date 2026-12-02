@@ -64,7 +64,7 @@ const boomOf = w => w.events.find(v => v.e === 'impact' && v.r === 128) ?? null;
 // 同一個世界：下了這條指令、跟什麼都沒下，走一步之後雜湊一樣（＝沒被接）
 const noop = (w, cmd) => { const a = structuredClone(w), b = structuredClone(w); step(a, [cmd]); step(b, []); return hashWorld(a) === hashWorld(b); };
 const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const PIN_KINDS = [50, 'd4ee5c3d7aa7fae7'];   // main c31548b（R1004 之後）：UNIT_KINDS 0–48 列的摘要；R1015 在後面加了第 49 種（登陸駁船），長度 50
+const PIN_KINDS = [52, 'd4ee5c3d7aa7fae7'];   // main c31548b（R1004 之後）：UNIT_KINDS 0–48 列的摘要；R1015 在後面加了第 49 種（登陸駁船），R1017 再加 50、51（本土防衛隊、布倫機槍車），長度 52
 const PIN_BK = 17;                            // R1007 併入 main 後：建築種類最大是 17（BK_SANDBAG；地雷不新增建築種類）
 // main c31548b（R1004 之後）的隔離副本（git archive）裡算出來的：R1002（sw＝2）四局、R050（tech）一局、R091（sw＝1）一局，都是 3,000 步
 const PINNED = { 'sw2/0/classic': '52184192', 'sw2/0/real': '483b7f70', 'sw2/1/classic': 'd169b4cd', 'sw2/1/real': '703b2496', 'tech/1': '8948ed5a', 'sw1/0': '3be63bd9' };
@@ -82,7 +82,7 @@ const groups = {
   table() {
     assert.deepEqual(MINES1009, { 1: { cost: 15, lay: 120, clear: 160, armored: 60, soft: 60, foot: 20 }, 2: { cost: 10, lay: 80, clear: 200, armored: 0, soft: 10, foot: 30 } }, 'table: supply, work, clearing time and damage are the card\'s table');
     assert.deepEqual([MAX1009, HQ_GAP1009, PROBE1009, NEXT1009, LEN1009], [24, 5, 1, 2, 3], 'table: 24 cells a side, 5 from the enemy HQ, probe 1, next cell within 2, bands of up to 3');
-    assert.deepEqual([UNIT_KINDS.length, createHash('sha256').update(JSON.stringify(UNIT_KINDS.slice(0, 49))).digest('hex').slice(0, 16)], PIN_KINDS, 'table: rows 0–48 unchanged since main c31548b; only the R1015 barge appended');
+    assert.deepEqual([UNIT_KINDS.length, createHash('sha256').update(JSON.stringify(UNIT_KINDS.slice(0, 49))).digest('hex').slice(0, 16)], PIN_KINDS, 'table: rows 0–48 unchanged since main c31548b; only the R1015 barge and the R1017 Home Guard and carrier appended');
     assert.equal(Math.max(...Object.entries(W).filter(([k, v]) => /^BK_/.test(k) && typeof v === 'number').map(([, v]) => v)), PIN_BK, 'table: no building kind added (main c31548b)');
     const left = (kind, mk) => UNIT_KINDS[kind].hp - Math.floor((blast1009(MINES1009[mk], { kind }) * UNIT_KINDS[kind].armor) / 100);
     assert.deepEqual([UK_TANK, UK_HEAVY, UK_LIGHT, UK_ARMORED_CAR, UK_TRUCK, UK_HOWITZER, UK_ATGUN, UK_HALFTRACK].map(k => left(k, 1)), [40, 118, 10, -5, -20, 0, -10, 10], 'table: an anti-tank mine leaves a tank 40, a heavy 118, a light 10 and destroys an armoured car, a truck, a howitzer, an anti-tank gun; a half-track keeps 10');

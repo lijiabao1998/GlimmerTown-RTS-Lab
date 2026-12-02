@@ -39,7 +39,7 @@ import {
 export type Command =
   | SandboxCommand
   | { t: 'zombies' }
-  | { t: 'landing'; drop?: number }   // R1016 drop＝1：第 3、5、7 波有空降。R1015 海岸防守：第 0 步、地圖之後、eco 之前套（同 zombies）
+  | { t: 'landing'; drop?: number; hd?: number }   // R1016 drop＝1：第 3、5、7 波有空降；R1017 hd＝1：本土防衛的兵器。R1015 海岸防守：第 0 步、地圖之後、eco 之前套（同 zombies）
   | { t: 'bridgehead' }
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
@@ -392,7 +392,7 @@ function fireUnit(w: World, u: Unit): void {
   u.cooldown = k.reload;
   if (u.order === ORD_FIRE_AT && !aim.bld) u.target--;
   w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z });
-  const sh: Shell = { id: w.nextShell++, side: u.side, kind: smoke ? SHELL_SMOKE : k.indirect ? SHELL_HE : k.men && !k.hollow ? SHELL_SMALL : SHELL_AP, shooter: u.id, sx: u.x, sz: u.z, ex: aim.x, ez: aim.z, t: 0, T: 2, target: aim.unit ? aim.unit.id : 0, hitBld: 0 };
+  const sh: Shell = { id: w.nextShell++, side: u.side, kind: smoke ? SHELL_SMOKE : k.indirect ? SHELL_HE : k.mgun ? SHELL_SMALL : k.men && !k.hollow ? SHELL_SMALL : SHELL_AP, shooter: u.id, sx: u.x, sz: u.z, ex: aim.x, ez: aim.z, t: 0, T: 2, target: aim.unit ? aim.unit.id : 0, hitBld: 0 };
   if (!k.indirect) {
     const blockCell = firstBlock(w, u.x, u.z, aim.x, aim.z, homeOf(w, u));   // R021：從自己待的房子往外打
     if (blockCell >= 0 && !(k.flame && burns1002(w, blockCell, aim.unit))) { sh.hitBld = w.occ[blockCell]; sh.ex = center(blockCell % w.n); sh.ez = center((blockCell - (blockCell % w.n)) / w.n); sh.target = 0; }
@@ -549,7 +549,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   for (const c of cmds) if (c.t === 'map') { if (c.sym === 1 && w.tick === 0) w.sym = 1; break; }   // R084 左右對稱：只在第 0 步、只看第一個 map 指令；要在 eco 之前（指揮部、出生格照它）、地圖之後（世界的欄位順序跟頁面上一樣：頁面開局先套地圖，第 0 步才折 sym）
   for (const c of cmds) if (c.t === 'rules') applyRules(w, c);   // R046：地圖之後、喪屍與布陣之前
   for (const c of cmds) if (c.t === 'zombies') startZombies(w);
-  for (const c of cmds) if (c.t === 'landing') startLanding(w, c.drop);   // R1015 海岸防守
+  for (const c of cmds) if (c.t === 'landing') startLanding(w, c.drop, c.hd);   // R1015 海岸防守
   if (w.landing) cmds = cmds.filter(c => !('side' in c) || c.side === SIDE_PLAYER);   // R1015：敵方沒有人指揮（上了岸的由 landing1015.ts 管）
   if (w.zombies) cmds = cmds.filter(c => !('side' in c) || c.side === SIDE_PLAYER); // 布陣也走同一個敵方命令禁令。
   for (const c of cmds) { if (c.t === 'build') applyBuild(w, c); else if (c.t === 'trench') applyTrench(w, c); }   // R118：布陣保留相對順序，全部先於移動與 HQ
