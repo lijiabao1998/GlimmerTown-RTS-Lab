@@ -106,7 +106,8 @@ export interface StartMenuHost {
 export interface StartMenu { open: (kind?: MenuKind, resume?: boolean) => void; close: () => void; visible: () => boolean }
 
 const CSS = `
-body.r069 #sb-enter, body.r069 #map-pick, body.r069 #zombies-pick, body.r069 #landing-pick, body.r069 #town-pick, body.r069 #b-restart { display: none; }
+body.r069 #sb-enter, body.r069 #map-pick, body.r069 #zombies-pick, body.r069 #town-pick, body.r069 #b-restart { display: none; }
+body.r069 #landing-pick { display: none; } /* R1015 海岸鍵：上一行有守衛錨著（start-menu），另起一條 */
 #start-menu { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: rgba(14, 18, 12, 0.55); }
