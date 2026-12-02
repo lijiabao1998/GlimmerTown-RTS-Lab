@@ -39,7 +39,7 @@ const cases = [
   ['tanks_board', E, [['u.ride || u.towBy || !evacKind19(u.kind)) continue;', 'u.ride || u.towBy) continue;']], 'board', /^board: four men within two cells go aboard/],
   ['riders_board', E, [['u.ride || u.towBy || !evacKind19(u.kind)) continue;', 'u.towBy || !evacKind19(u.kind)) continue;']], 'board', /^board: a man riding a vehicle is not taken/],
   ['aboard_drawn', L, [['(u.hp > 0 || atSea(w, cellOf(u.x), cellOf(u.z)))', '(atSea(w, cellOf(u.x), cellOf(u.z)))']], 'board', /^board: men aboard are not losses and not drawn/],
-  ['aboard_lost', L, [['if (!s.evac || (u.hp <= 0 && u.kind !== UK_BARGE)) lost++;', 'lost++;']], 'board', /^board: men aboard are not losses and not drawn/],
+  ['aboard_lost', L, [['if ((!s.evac || (u.hp <= 0 && u.kind !== UK_BARGE)) && !home20(u)) lost++;', 'if (!home20(u)) lost++;']], 'board', /^board: men aboard are not losses and not drawn/],
   ['not_saved', E, [['u.alive = false; u.order = ORD_IDLE; s.saved += b.load.length; continue; }', 'u.alive = false; u.order = ORD_IDLE; continue; }']], 'board', /^board: they count as evacuated/],
   // 沉船
   ['sink_spares', E, [['if (!u.alive) { s.sunk++; s.drowned += b.load.length; for (const id of b.load) { const p = w.units[id - 1]; p.hp = 0; p.x = u.x; p.z = u.z; } continue; }', 'if (!u.alive) { s.sunk++; continue; }']], 'sink', /^sink: the boat counts as sunk and its men as drowned/],
