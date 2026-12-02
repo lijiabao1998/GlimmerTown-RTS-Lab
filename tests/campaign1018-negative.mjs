@@ -12,7 +12,7 @@ const C = 'src/sim/campaign1018.ts', L = 'src/sim/landing1015.ts', S = 'src/sim/
 const cases = [
   // 開關：stage 只收 1–3、step 有傳下去、連線與帶兵只收對的
   ['stage_ignored', L, [['if (st) start18(w, st, carried);', '']], 'flag', /^flag: stages 1, 2 and 3 are stored/],
-  ['stage_loose', L, [['const st = stage === 1 || stage === 2 || stage === 3 ? stage : 0', 'const st = stage === 1 || stage == 2 || stage === 3 ? stage : 0']], 'flag', /^flag: stage "2" stores nothing/],
+  ['stage_loose', L, [['const st = !ev && (stage === 1 || stage === 2 || stage === 3) ? stage : 0', 'const st = !ev && (stage === 1 || stage == 2 || stage === 3) ? stage : 0']], 'flag', /^flag: stage "2" stores nothing/],
   ['stage_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry, c.evac);', 'startLanding(w, c.drop, c.hd, undefined, c.carry, c.evac);']], 'flag', /^flag: stages 1, 2 and 3 are stored/],
   ['carry_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry, c.evac);', 'startLanding(w, c.drop, c.hd, c.stage, undefined, c.evac);']], 'flag', /^flag: carry is taken on stage 2 only when sent/],
   ['hg_without_hd', C, [['(hd === 1 || !KINDS17.includes(k))', '(hd === 1 || true)']], 'flag', /^flag: a Home Guard carried without hd is refused/],
@@ -57,7 +57,7 @@ const cases = [
   ['survivors_uncapped', U, [['.slice(0, CARRY18).map(u => u.kind)', '.map(u => u.kind)']], 'page', /^page: at most 40 survivors are handed on/],
   ['status_whole', 'src/ui/zombiesMode.ts', [['第 ${l.wave - span15(l)[0]}／${span15(l)[1] - span15(l)[0]} 波', '第 ${l.wave}／8 波']], 'page', /^page: the status line counts the stage's waves/],
   ['report_whole', 'src/ui/report.ts', [['waves: span15(w.landing)[1] - span15(w.landing)[0],', 'waves: 8,']], 'page', /^page: the report counts the stage's waves/],
-  ['start_text_plain', 'src/ui/startOrder.ts', [['goal: (stage ? stageGoal18(stage, zombies === \'drop\') : ', 'goal: (false ? stageGoal18(stage, zombies === \'drop\') : ']], 'page', /^page: the start order names the stage and its opening/],
+  ['start_text_plain', 'src/ui/startOrder.ts', [[': stage ? stageGoal18(stage, zombies === \'drop\') : ', ': false ? stageGoal18(stage, zombies === \'drop\') : ']], 'page', /^page: the start order names the stage and its opening/],
   ['menu_skips_coast', 'src/ui/startMenu.ts', [["(to === 'campaign' ? from === 'landing' : to === 'landing') ? 'campaign-pick' : 'landing-pick'", "'campaign-pick'"]], 'page', /^page: the menu reaches the campaign through the coast key/],
   // 頁面的接線
   ['valve_ignored', M, [['...landingArgs18(q, V.r1018)', '...landingArgs18(q, true)']], 'wiring', /^wiring: the page starts the stage from the URL and the progress, only with the R1018 valve/],

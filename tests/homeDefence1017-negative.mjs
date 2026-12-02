@@ -54,7 +54,7 @@ const cases = [
   ['hash_hd', W, [['if (l.hd) f.int(0x4844).int(l.hd);', '']], 'hash', /^hash: hd is folded into the hash/],
   // 頁面的接線
   ['valve_ignored', M, [['startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ', 'startLanding(w, V.r1016 && V.r093 ? 1 : 0, 1, ']], 'wiring', /^wiring: the page sends hd only when the R1017 valve is on/],
-  ['record_drops_hd', M, [[', ...(w.landing.hd ? { hd: 1 } : {}) });', ' });']], 'wiring', /^wiring: the record says hd/],
+  ['record_drops_hd', M, [[', ...(w.landing.air ? { drop: 1 } : {}), ...(w.landing.hd ? { hd: 1 } : {}) });', ', ...(w.landing.air ? { drop: 1 } : {}) });']], 'wiring', /^wiring: the record says hd/],
   ['items_always', M, [['...(V.r1017 ? home17Items() : [])', '...home17Items()']], 'wiring', /^wiring: the 本土防衛 group follows the valve/],
   ['valve_stuck', 'src/valves.ts', [["get r1017() { return on('1017'); }", 'get r1017() { return true; }']], 'wiring', /^wiring: \?noR1017=1 turns it off/],
   ['cdp_default', 'tools/cdp.mjs', [['const full1017 = /(^|&)noR1017=/.test(full1016) ? full1016 :', 'const full1017 = full1016; const unused1017 = /(^|&)noR1017=/.test(full1016) ? full1016 :']], 'wiring', /^wiring: tools\/cdp\.mjs opens pages with noR1017=1/],

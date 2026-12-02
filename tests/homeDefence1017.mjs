@@ -257,7 +257,7 @@ group('hash', () => {
 group('wiring', () => {
   const main = src('src/main.ts');
   assert(main.includes('startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ...landingArgs18(q, V.r1018));'), 'wiring: the page sends hd only when the R1017 valve is on');
-  assert(main.includes("...(w.landing.hd ? { hd: 1 } : {}) });"), 'wiring: the record says hd when the game has it');
+  assert(main.includes("...(w.landing.air ? { drop: 1 } : {}), ...(w.landing.hd ? { hd: 1 } : {}) });"), 'wiring: the record says hd when the game has it');
   assert(main.includes('...(V.r1017 ? home17Items() : [])'), 'wiring: the 本土防衛 group follows the valve');
   assert(main.includes('w.landing?.hd === 1, '), 'wiring: the start text knows about hd');
   assert(src('src/valves.ts').includes("get r1017() { return on('1017'); }"), 'wiring: ?noR1017=1 turns it off');
