@@ -73,7 +73,7 @@ group('flag', () => {
   assert(!a.units.some(u => u.kind === UK_AA), 'flag: without air there is no AA gun');
   to(a, launchTick(3) + 900); to(b, launchTick(3) + 900);
   assert(!a.sky && a.landing.air.drops.length === 0 && a.landing.air.dropped === 0, 'flag: without air no plane takes off');
-  assert.equal(JSON.stringify(a.units), JSON.stringify(b.units), 'flag: without air the battle goes exactly as without drop');
+  assert(JSON.stringify(a.units) === JSON.stringify(b.units), 'flag: without air the battle goes exactly as without drop');   // 不印差異：整份單位表太大
 });
 
 // 驗收 3：照表出發；第 200 步才進地圖；運輸機在空降場上空放人、原路飛回離開，不算擊落
@@ -250,7 +250,7 @@ group('save', () => {
   const flat = JSON.parse(JSON.stringify(encodeWorld(open(1944, null))));
   assert(decodeWorld(structuredClone(flat)), 'save: fixture — coastal defence without drop reads back');
   flat.sky = { version: 1, next: 2, ready: [0, 0, 0, 0], planes: [{ id: 1, side: FOE, kind: DROP16, x: 128, z: 128, sx: 128, sz: 128, tx: 9000, tz: 9000, t: 0, T: 100, hp: 60 }] };
-  assert.equal(decodeWorld(flat), null, 'save: refused — a transport in a coastal defence without drop');
+  assert(decodeWorld(flat) === null, 'save: refused — a transport in a coastal defence without drop');   // 不用 assert.equal：讀得回來時 actual 是整個世界，產生差異訊息會吃掉十幾 GB（CI 的執行機被關掉）
 });
 
 // 雜湊：空降的每一欄都折進去

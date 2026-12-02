@@ -79,7 +79,7 @@ try {
     let mutated = original;
     for (const [from, to] of edits) { assert.equal(mutated.split(from).length - 1, 1, `unique ${name} anchor: ${from}`); mutated = mutated.replace(from, to); }
     fs.writeFileSync(target, mutated);
-    const r = spawnSync(process.execPath, ['tests/airborne1016.mjs', group], { cwd: temp, encoding: 'utf8', timeout: 300000 });
+    const r = spawnSync(process.execPath, ['--max-old-space-size=2048', 'tests/airborne1016.mjs', group], { cwd: temp, encoding: 'utf8', timeout: 300000 });   // 堆積上限：哪一個突變失控就紅在這裡，不把 CI 的執行機吃到被關（R1016 第一輪 CI 出過一次）
     fs.writeFileSync(target, original);
     assert(!r.error && r.status !== 0, `${name}: mutant must fail, ${r.error ?? r.status}`);
     const first = r.stderr.match(/AssertionError[^\r\n]*?: ([^\r\n]+)/)?.[1];
