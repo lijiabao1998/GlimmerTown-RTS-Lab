@@ -13,8 +13,8 @@ const cases = [
   // 開關：stage 只收 1–3、step 有傳下去、連線與帶兵只收對的
   ['stage_ignored', L, [['if (st) start18(w, st, carried);', '']], 'flag', /^flag: stages 1, 2 and 3 are stored/],
   ['stage_loose', L, [['const st = stage === 1 || stage === 2 || stage === 3 ? stage : 0', 'const st = stage === 1 || stage == 2 || stage === 3 ? stage : 0']], 'flag', /^flag: stage "2" stores nothing/],
-  ['stage_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry);', 'startLanding(w, c.drop, c.hd, undefined, c.carry);']], 'flag', /^flag: stages 1, 2 and 3 are stored/],
-  ['carry_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry);', 'startLanding(w, c.drop, c.hd, c.stage);']], 'flag', /^flag: carry is taken on stage 2 only when sent/],
+  ['stage_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry, c.evac);', 'startLanding(w, c.drop, c.hd, undefined, c.carry, c.evac);']], 'flag', /^flag: stages 1, 2 and 3 are stored/],
+  ['carry_dropped', S, [['startLanding(w, c.drop, c.hd, c.stage, c.carry, c.evac);', 'startLanding(w, c.drop, c.hd, c.stage, undefined, c.evac);']], 'flag', /^flag: carry is taken on stage 2 only when sent/],
   ['hg_without_hd', C, [['(hd === 1 || !KINDS17.includes(k))', '(hd === 1 || true)']], 'flag', /^flag: a Home Guard carried without hd is refused/],
   ['zombie_carried', C, [['k !== UK_ZOMBIE && k !== UK_BARGE', 'k !== UK_BARGE']], 'flag', /^flag: a zombie is not a carried unit/],
   ['net_open', 'src/sim/commandCheck.ts', [["if (c.t === 'landing' && !stageCmdOk18(c)) return false;", '']], 'flag', /^flag: the net refuses stage 0/],

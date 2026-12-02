@@ -2,8 +2,9 @@
 // R1015：同一個模組再管海斯的「海岸」鍵（海岸防守）：給了 landing 才建這一顆；coast＝現在該不該出現（布陣中的海斯）
 import { span15, type Landing15 } from '../sim/landing1015.ts';
 import { stageTitle18 } from './campaign1018.ts';   // R1018 戰役
+import { evacLine19 } from './evac1019.ts';   // R1019 撤退
 export interface ZombiesPick { update: () => void }
-export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number }; toggle: () => void; landing?: () => void; campaign?: () => void }): ZombiesPick {   // R1018 campaign：海岸鍵旁的「戰役」鍵
+export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
   const btn = document.createElement('button'); btn.id = 'zombies-pick';
   btn.title = '切換喪屍防守／一般對戰；回到布陣第 0 步';
   btn.addEventListener('click', e => { e.stopPropagation(); a.toggle(); update(); });
@@ -24,16 +25,25 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
     camp.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
     document.body.appendChild(camp);
   }
+  let ev: HTMLButtonElement | undefined;
+  if (a.evac) {   // R1019：開始選單（R069）按這一顆進出撤退；選單關著（?noR069=1）時在戰役鍵旁邊
+    const go = a.evac;
+    ev = document.createElement('button'); ev.id = 'evac-pick';
+    ev.title = '撤退：敵人從內陸與兩翼壓過來，小船輪流靠岸把徒步兵接走；再按一下回到一般對戰。回到布陣第 0 步';
+    ev.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
+    document.body.appendChild(ev);
+  }
   function update() {
     const s = a.state(); btn.hidden = !s.show; btn.textContent = s.active ? '喪屍：開' : '喪屍'; btn.setAttribute('aria-pressed', String(s.active));
     if (coast) { coast.hidden = !s.coast; coast.textContent = s.landing ? '海岸：開' : '海岸'; coast.setAttribute('aria-pressed', String(!!s.landing)); }
+    if (ev) { ev.hidden = !s.coast; ev.textContent = s.evac ? '撤退：開' : '撤退'; ev.setAttribute('aria-pressed', String(!!s.evac)); }   // R1019
     if (camp) { camp.hidden = !s.coast; camp.textContent = s.stage ? `戰役：第 ${s.stage} 段` : '戰役'; camp.setAttribute('aria-pressed', String(!!s.stage)); }   // R1018
   }
   update(); return { update };
 }
 
 // R1015 狀態列：第幾波（共幾波）、擊沉幾艘
-export const landingLine = (l: Landing15): string => `${l.stage ? stageTitle18(l.stage) : '海岸防守'} · 第 ${l.wave - span15(l)[0]}／${span15(l)[1] - span15(l)[0]} 波 · 擊沉 ${l.sunk}${l.air ? ` · 擊落 ${l.air.downed}` : ''}`;   // R1018 戰役：這一段的第幾波   // R1016 有空降才有「擊落」
+export const landingLine = (l: Landing15): string => l.evac ? evacLine19(l.evac) : `${l.stage ? stageTitle18(l.stage) : '海岸防守'} · 第 ${l.wave - span15(l)[0]}／${span15(l)[1] - span15(l)[0]} 波 · 擊沉 ${l.sunk}${l.air ? ` · 擊落 ${l.air.downed}` : ''}`;   // R1018 戰役：這一段的第幾波   // R1016 有空降才有「擊落」
 
 // save＝false（R047 看重播時）：只讀本機的最佳紀錄，不拿這一局去比、也不寫回去——看別人的重播不能改到自己的紀錄
 export function zombiesBest(wave: number, save = true): number {
