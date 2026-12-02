@@ -265,14 +265,15 @@ group('save', () => {
   assert.equal(hashWorld(back), hashWorld(w), 'save: and runs on the same');
   const bad = mut => { const o = JSON.parse(JSON.stringify(encodeWorld(w))); mut(o); return decodeWorld(o); };
   const hurt = o => o.units.find(u => u.pd), soft = o => o.units.find(u => u.alive && u.kind === UK_INFANTRY);
-  assert.equal(bad(o => { o.rules.parts = 2; }), null, 'save: parts is only 1');
-  assert.equal(bad(o => { hurt(o).pd = 8; }), null, 'save: parts are 1–7');
-  assert.equal(bad(o => { hurt(o).pd = 0; }), null, 'save: no zero parts');
-  assert.equal(bad(o => { const u = hurt(o); u.pd = GUN; }), null, 'save: no repair clock without a broken track');
-  assert.equal(bad(o => { const u = hurt(o); u.pd = TRACK; delete u.fix; }), null, 'save: a broken track has a repair clock');
-  assert.equal(bad(o => { const u = hurt(o); u.pd = TRACK; u.fix = FIX + 1; }), null, 'save: the repair clock is at most 40 seconds');
-  assert.equal(bad(o => { const u = soft(o); u.pd = GUN; }), null, 'save: infantry has no parts');
-  assert.equal(bad(o => { delete o.rules.parts; }), null, 'save: no parts without the rule');
+  // 解得回來時不用 assert.equal 比 null：錯誤會帶著整個海斯世界，印出來要 24 GB（CI 的機器會被停掉）
+  assert(bad(o => { o.rules.parts = 2; }) === null, 'save: parts is only 1');
+  assert(bad(o => { hurt(o).pd = 8; }) === null, 'save: parts are 1–7');
+  assert(bad(o => { hurt(o).pd = 0; }) === null, 'save: no zero parts');
+  assert(bad(o => { const u = hurt(o); u.pd = GUN; }) === null, 'save: no repair clock without a broken track');
+  assert(bad(o => { const u = hurt(o); u.pd = TRACK; delete u.fix; }) === null, 'save: a broken track has a repair clock');
+  assert(bad(o => { const u = hurt(o); u.pd = TRACK; u.fix = FIX + 1; }) === null, 'save: the repair clock is at most 40 seconds');
+  assert(bad(o => { const u = soft(o); u.pd = GUN; }) === null, 'save: infantry has no parts');
+  assert(bad(o => { delete o.rules.parts; }) === null, 'save: no parts without the rule');
   assert(bad(o => { const u = hurt(o); u.alive = false; u.hp = 0; }), 'save: a hulk knocked out with broken parts still reads back');
   const a = structuredClone(w), b = structuredClone(w); hurt(b).fix--; assert.notEqual(hashWorld(a), hashWorld(b), 'hash: the repair clock is in the hash');
 });
