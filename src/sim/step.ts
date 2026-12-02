@@ -29,7 +29,7 @@ import { call93, air93Step, seen93, BOMB93, type AirCmd } from './air93.ts';   /
 import { lay1009, mines1009Step, type MineCmd } from './mines1009.ts';   // R1009
 import { applySandbox, type SandboxCommand, type SandboxError } from './sandbox.ts';
 import { startZombies, zombiesStep, finishZombiesStep, zombieAim } from './zombies.ts';
-import { startLanding, landingStep, finishLanding, landingWinner } from './landing1015.ts';   // R1015 海岸防守
+import { startLanding, landingStep, finishLanding, landingWinner } from './landing1015.ts'; import { drop16 } from './airborne1016.ts';   // R1015 海岸防守
 import {
   SUB, HALF, cellIdx, inGrid, gridLimit, cellOf, center, blocks, wireBlocks, bldAt, speedPct, stageOf,
   UNIT_KINDS, mgSecond, sea15, UK_BARGE, UK_OBSERVER, UK_HOWITZER, UK_ZOMBIE, BK_PILLBOX, SHELL_SMALL, ORD_IDLE, ORD_MOVE, ORD_ATTACK, ORD_FIRE_AT, SHELL_AP, SHELL_HE, SHELL_SMOKE, SHELL_MELEE, SIDE_PLAYER, SIDE_ENEMY,
@@ -39,7 +39,7 @@ import {
 export type Command =
   | SandboxCommand
   | { t: 'zombies' }
-  | { t: 'landing' }   // R1015 海岸防守：第 0 步、地圖之後、eco 之前套（同 zombies）
+  | { t: 'landing'; drop?: number }   // R1016 drop＝1：第 3、5、7 波有空降。R1015 海岸防守：第 0 步、地圖之後、eco 之前套（同 zombies）
   | { t: 'bridgehead' }
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
@@ -549,7 +549,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   for (const c of cmds) if (c.t === 'map') { if (c.sym === 1 && w.tick === 0) w.sym = 1; break; }   // R084 左右對稱：只在第 0 步、只看第一個 map 指令；要在 eco 之前（指揮部、出生格照它）、地圖之後（世界的欄位順序跟頁面上一樣：頁面開局先套地圖，第 0 步才折 sym）
   for (const c of cmds) if (c.t === 'rules') applyRules(w, c);   // R046：地圖之後、喪屍與布陣之前
   for (const c of cmds) if (c.t === 'zombies') startZombies(w);
-  for (const c of cmds) if (c.t === 'landing') startLanding(w);   // R1015 海岸防守
+  for (const c of cmds) if (c.t === 'landing') startLanding(w, c.drop);   // R1015 海岸防守
   if (w.landing) cmds = cmds.filter(c => !('side' in c) || c.side === SIDE_PLAYER);   // R1015：敵方沒有人指揮（上了岸的由 landing1015.ts 管）
   if (w.zombies) cmds = cmds.filter(c => !('side' in c) || c.side === SIDE_PLAYER); // 布陣也走同一個敵方命令禁令。
   for (const c of cmds) { if (c.t === 'build') applyBuild(w, c); else if (c.t === 'trench') applyTrench(w, c); }   // R118：布陣保留相對順序，全部先於移動與 HQ
@@ -570,7 +570,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.mines) mines1009Step(w, (u, d) => damageUnit(w, u, d, false));   // R1009：戳到、工兵不走進知道的雷、觸雷（移動推擠之後、開火之前；carry92 照舊在後面放人、扣跳車的血）
   for (const u of w.units) if (u.alive && !u.ride && !u.towBy) fireUnit(w, u);
   updateShells(w);
-  if (w.sky) air93Step(w, land);   // R093：放在 carry92 之前，這一步炸死的，跳車照算
+  if (w.sky) air93Step(w, land, w.landing?.air ? p => drop16(w, p) : undefined);   // R093：放在 carry92 之前，這一步炸死的，跳車照算
   if (w.eco?.tp) carry92(w, (u, d) => damageUnit(w, u, d, false));   // R092 放下或跟著車（這一步該死的都死了）
   if (w.rules?.morale) moraleStep(w);   // R052：陣亡的震撼、壓制值照時間退
   if (w.zombies) finishZombiesStep(w);

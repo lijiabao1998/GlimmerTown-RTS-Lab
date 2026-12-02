@@ -85,7 +85,7 @@ setFacades(V.r028);
 setStreets(V.r027);
 function startOrder() {
   // 開戰這一刻 eco／ai 指令還在佇列裡沒套用：看同一組開關（V.r019 指揮部、V.r018 電腦），不看世界
-  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? 'landing' : false)));   // R085 審查：對戰的局沒有電腦
+  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.air ? 'drop' : 'landing') : false)));   // R085 審查：對戰的局沒有電腦
 }
 function startBanner() {
   const el = document.createElement('div');
@@ -144,7 +144,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (map || vegetation) applyMap(w, mapId, vegetation ? 1 : undefined);
   const rules = !sandbox && (map || vegetation) ? skirmish?.start(w) : undefined;   // R046：一般開局才套（布陣時就看得到）；腳本、重播、沙盒不套
   const zombies = !sandbox && (map || vegetation) && V.r045 && q.get('mode') === 'zombies';
-  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w);   // R1015 海岸防守（只收海斯；別的圖什麼都不做）
+  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 ? 1 : 0);   // R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著帶空降
   makeView();
   if (w.n > 32) view.target.set(w.n - 9, 0, w.n - 9);   // R043／R130／R090：大地圖開局鏡頭對準我方裝甲連（右下角落；64→55、96→87、128→119，跟 replay.ts 一樣 n−9）
   log = []; pending = []; acc = 0; selected.clear(); fireMode = false; ammo = 'he';
@@ -154,7 +154,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (sandbox) paused = true;
   if (map || vegetation) issue({ t: 'map', id: mapId, ...(vegetation ? { vegetation: 1 } : {}), ...(V.r084 ? { sym: 1 } : {}) });   // R084 左右對稱：新開的局
   if (rules) issue(rules);
-  if (zombies) issue({ t: 'zombies' }); else if (w.landing) issue({ t: 'landing' });   // R1015
+  if (zombies) issue({ t: 'zombies' }); else if (w.landing) issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}) });   // R1015；R1016 空降
   if (build) { paused = true; planner.refreshPreview(); }
   else {   // 沒有布陣：開頁就開打，第 0 步放指揮部、電腦接手
     if (eco) issue(V.r050 && V.r1002 ? { ...ecoCmd(), tech: 1 } as Command : ecoCmd());   // R050

@@ -8,12 +8,12 @@ import { hqAlive } from './eco.ts';
 import { smokeBlocks } from './smoke.ts';
 import { vegetationAt, VEG_WOOD } from './vegetation.ts';
 
-export const STRIKE93 = 1, RECON93 = 2;
-// 照種類編號查：[0, 轟炸, 偵察]（數字與出處在卡面「數字」；都是暫定）
-export const DELAY93 = [0, 160, 80];     // 叫了之後幾步才進地圖
-export const SPEED93 = [0, 160, 128];    // 每步飛幾個位置單位
-export const HOLD93 = [0, 30, 200];      // 在目標上空幾步（俯衝／盤旋）
-export const HP93 = [0, 100, 60];
+export const STRIKE93 = 1, RECON93 = 2, DROP16 = 3, GLIDER16 = 4;   // R1016：3 運輸機、4 滑翔機（海岸防守的空降才有，airborne1016.ts 放上天；不能叫）
+// 照種類編號查：[0, 轟炸, 偵察, 運輸機, 滑翔機]（數字與出處在卡面「數字」；都是暫定；R1016 的兩種見 R1016 卡面）
+export const DELAY93 = [0, 160, 80, 200, 200];     // 叫了之後幾步才進地圖（R1016：這一波出發之後）
+export const SPEED93 = [0, 160, 128, 96, 80];      // 每步飛幾個位置單位
+export const HOLD93 = [0, 30, 200, 0, 0];          // 在目標上空幾步（俯衝／盤旋）
+export const HP93 = [0, 100, 60, 60, 40];
 export const COST93 = [0, 60, 20];
 export const COOL93 = [0, 1200, 600];
 export const MIN_T93 = 20;               // 飛到目標最少幾步
@@ -30,6 +30,8 @@ const slotOf = (side: number, kind: number): number => side * 2 + kind - 1;   //
 const ceilDiv = (a: number, b: number): number => Math.floor((a + b - 1) / b);
 // 進場點：自己那一角的格子中心（第 0 方 n−1、第 1 方 0，跟 eco.ts 的角落一樣；用格子中心，鏡像才剛好對得上）
 const entry = (w: World, side: number): number => center(side === 0 ? w.n - 1 : 0);
+// 什麼時候從天上拿掉：飛回進場點（R1016 滑翔機：落地那一步）
+export const end93 = (p: Plane93): number => (p.kind === GLIDER16 ? p.T : 2 * p.T + HOLD93[p.kind]);
 
 // 空中指令（step.ts 的 applyCommand）：門全部成立才接，任一條不成立世界一個位元都不變
 export function call93(w: World, side: number, kind: number, x: number, z: number, see: Spot): void {
@@ -58,7 +60,7 @@ export function place93(p: Plane93): void {
 }
 
 // 每一步、updateShells 之後（step.ts）：飛、防空、投彈、拿掉。順序固定（會進雜湊）
-export function air93Step(w: World, land: (w: World, s: Shell) => void): void {
+export function air93Step(w: World, land: (w: World, s: Shell) => void, drop?: (p: Plane93) => void): void {   // R1016 drop：運輸機在目標上空、滑翔機落地的那一步（airborne1016.ts）
   const sky = w.sky!;
   for (const p of sky.planes) { p.t++; place93(p); }
   for (const u of w.units) {   // 防空：照 id
@@ -80,9 +82,11 @@ export function air93Step(w: World, land: (w: World, s: Shell) => void): void {
     if (u.cooldown > 0) continue;
     u.cooldown = k.reload; best.hp -= AA_DMG93;
     w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z });
-    if (best.hp <= 0) { const s = slotOf(best.side, best.kind); sky.ready[s] = Math.max(sky.ready[s], w.tick + COOL93[best.kind]); }   // 打下來：冷卻從這一步重算
+    if (best.kind > RECON93) { if (best.hp <= 0) w.landing!.air!.downed++; }   // R1016 運輸機、滑翔機：算擊落，不冷卻
+    else if (best.hp <= 0) { const s = slotOf(best.side, best.kind); sky.ready[s] = Math.max(sky.ready[s], w.tick + COOL93[best.kind]); }   // 打下來：冷卻從這一步重算
   }
   for (const p of sky.planes) {   // 投彈：在目標上空的最後一步，炸彈同一步落地
+    if (p.kind > RECON93) { if (p.hp > 0 && p.t === p.T) drop?.(p); continue; }   // R1016：運輸機放人、滑翔機落地
     if (p.kind !== STRIKE93 || p.hp <= 0 || p.t !== p.T + HOLD93[STRIKE93]) continue;
     let miss = Math.trunc((MISS93 * (HP93[STRIKE93] - p.hp)) / HP93[STRIKE93]);
     if (smokeBlocks(w, p.tx, p.tz, p.tx, p.tz)) miss = Math.max(miss, SMOKE_MISS93);
@@ -91,7 +95,7 @@ export function air93Step(w: World, land: (w: World, s: Shell) => void): void {
     const ez = d ? Math.max(0, Math.min(lim, p.tz + Math.trunc(((p.tz - p.sz) * miss) / d))) : p.tz;
     land(w, { id: 0, side: p.side, kind: SHELL_HE, shooter: 0, sx: p.tx, sz: p.tz, ex, ez, t: 0, T: 0, target: 0, hitBld: 0 });
   }
-  sky.planes = sky.planes.filter(p => p.hp > 0 && p.t < 2 * p.T + HOLD93[p.kind]);
+  sky.planes = sky.planes.filter(p => p.hp > 0 && p.t < end93(p));
 }
 
 // 偵察（step.ts 的 spotted 開頭）：自己那一方、正在盤旋的偵察機，半徑 6 格內；看不進還站著的建築、小樹林、煙裡（不然直射可以借偵察機打穿煙幕）
@@ -119,16 +123,17 @@ export function airOk(r: Record<string, unknown>): boolean {
   if (r.zombies !== undefined) return false;
   if (typeof sky !== 'object' || sky === null || sky.version !== 1 || !Number.isInteger(sky.next) || (sky.next as number) < 1) return false;
   if (!Array.isArray(sky.ready) || sky.ready.length !== 4 || !sky.ready.every(v => Number.isInteger(v))) return false;
-  if (!Array.isArray(sky.planes) || sky.planes.length > 4) return false;
+  const drop = !!(r.landing as { air?: unknown } | undefined)?.air;   // R1016：海岸防守的空降才有第 3、4 種（敵方的，最多同時 16 架）
+  if (!Array.isArray(sky.planes) || sky.planes.length > (drop ? 4 + 16 : 4)) return false;
   const n = r.n as number, lim = n * SUB - 1, ids = new Set<number>(), slots = new Set<number>();
   for (const p of sky.planes as Record<string, unknown>[]) {
     if (typeof p !== 'object' || p === null || !PLANE_KEYS.every(k => Number.isInteger(p[k]))) return false;
     const q = p as unknown as Plane93;
-    if ((q.side !== 0 && q.side !== 1) || (q.kind !== STRIKE93 && q.kind !== RECON93)) return false;
+    if ((q.side !== 0 && q.side !== 1) || (q.kind !== STRIKE93 && q.kind !== RECON93 && !(drop && (q.kind === DROP16 || q.kind === GLIDER16) && q.side === 1))) return false;
     if (q.id < 1 || q.id >= (sky.next as number) || ids.has(q.id)) return false;
-    if (q.hp < 1 || q.hp > HP93[q.kind] || q.T < MIN_T93 || q.t < -DELAY93[q.kind] || q.t >= 2 * q.T + HOLD93[q.kind]) return false;
+    if (q.hp < 1 || q.hp > HP93[q.kind] || q.T < MIN_T93 || q.t < -DELAY93[q.kind] || q.t >= end93(q)) return false;
     if (![q.x, q.z, q.sx, q.sz, q.tx, q.tz].every(v => v >= 0 && v <= lim)) return false;
-    const s = slotOf(q.side, q.kind);
+    const s = q.kind > RECON93 ? -q.id : slotOf(q.side, q.kind);   // R1016 運輸機、滑翔機不佔位子
     if (slots.has(s)) return false;   // 同一方同一種只有一架
     ids.add(q.id); slots.add(s);
   }

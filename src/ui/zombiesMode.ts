@@ -23,7 +23,7 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
 }
 
 // R1015 狀態列：第幾波（共幾波）、擊沉幾艘
-export const landingLine = (l: Landing15): string => `海岸防守 · 第 ${l.wave}／${WAVES15.length} 波 · 擊沉 ${l.sunk}`;
+export const landingLine = (l: Landing15): string => `海岸防守 · 第 ${l.wave}／${WAVES15.length} 波 · 擊沉 ${l.sunk}${l.air ? ` · 擊落 ${l.air.downed}` : ''}`;   // R1016 有空降才有「擊落」
 
 // save＝false（R047 看重播時）：只讀本機的最佳紀錄，不拿這一局去比、也不寫回去——看別人的重播不能改到自己的紀錄
 export function zombiesBest(wave: number, save = true): number {

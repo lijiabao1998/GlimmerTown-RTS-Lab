@@ -16,7 +16,7 @@ export function initReportView(actions: { again: () => void }): ReportView {
   function show(r: Report) {
     last = r;
     const title = r.zombies ? '防線失守' : r.landing ? (r.winner === 0 ? '守住海岸' : '海岸失守') : r.winner === 0 ? '勝利' : r.winner === 1 ? '戰敗' : '同歸於盡';
-    const survival = r.zombies ? `<p class="survival">撐到第 ${r.zombies.wave} 波 · 擊倒 ${r.zombies.killed} 隻 · 我方損失 ${r.zombies.lost}<br>最佳：第 ${zombiesBest(r.zombies.wave, document.getElementById('replay-bar')?.hidden !== false)} 波</p>` : r.landing ? `<p class="survival">撐到第 ${r.landing.wave}／${r.landing.waves} 波 · 擊沉 ${r.landing.sunk} 艘（連人）· 上岸 ${r.landing.landed} · 擊倒 ${r.landing.killed} · 我方損失 ${r.landing.lost}</p>` : '';   // R1015
+    const survival = r.zombies ? `<p class="survival">撐到第 ${r.zombies.wave} 波 · 擊倒 ${r.zombies.killed} 隻 · 我方損失 ${r.zombies.lost}<br>最佳：第 ${zombiesBest(r.zombies.wave, document.getElementById('replay-bar')?.hidden !== false)} 波</p>` : r.landing ? `<p class="survival">撐到第 ${r.landing.wave}／${r.landing.waves} 波 · 擊沉 ${r.landing.sunk} 艘（連人）${r.landing.downed === undefined ? '' : `· 擊落 ${r.landing.downed} 架 · 空降 ${r.landing.dropped} `}· 上岸 ${r.landing.landed} · 擊倒 ${r.landing.killed} · 我方損失 ${r.landing.lost}</p>` : '';   // R1015
     root.className = r.winner === 0 ? 'win' : r.winner === 1 ? 'lose' : 'draw';
     root.innerHTML = `
       <div class="panel">
