@@ -13,7 +13,7 @@ import { encodeWorld, decodeWorld } from '../src/sim/worldCodec.ts';
 import { isCommand } from '../src/sim/commandCheck.ts';
 import { WAVES15, gone15 } from '../src/sim/landing1015.ts';
 import { left19 } from '../src/sim/evac1019.ts';
-import { evacParam19, toggleEvac19, evacLine19, evacGoal19, evacTitle19, evacSummary19 } from '../src/ui/evac1019.ts';
+import { toggleEvac19, evacLine19, evacGoal19, evacTitle19, evacSummary19 } from '../src/ui/evac1019.ts';
 import { landingLine } from '../src/ui/zombiesMode.ts';
 import { startOrderText } from '../src/ui/startOrder.ts';
 import { modeStep } from '../src/ui/startMenu.ts';
@@ -255,7 +255,6 @@ group('hash', () => {
 // 頁面的純函式：網址、撤退鍵、狀態列、開局說明、戰報、開始選單的換模式
 group('page', () => {
   const q = s => new URLSearchParams(s);
-  assert.deepEqual([evacParam19(q('mode=evac'), true), evacParam19(q('mode=evac'), false), evacParam19(q('mode=landing'), true)], [true, false, false], 'page: mode=evac counts only with the valve on');
   const k = q('map=hythe&mode=landing&stage=2');
   toggleEvac19(k);
   assert.deepEqual([k.get('mode'), k.get('stage')], ['evac', null], 'page: the evac key enters the evacuation and drops the stage');
@@ -286,7 +285,7 @@ group('page', () => {
 // 接線
 group('wiring', () => {
   const main = src('src/main.ts');
-  assert(main.includes('V.r1015 && evacParam19(q, V.r1019)) startLanding(w, 0, V.r1017 ? 1 : 0, 0, undefined, 1); else if'), 'wiring: the page starts an evacuation from mode=evac, only with the R1019 valve');
+  assert(main.includes("V.r1015 && V.r1019 && q.get('mode') === 'evac') startLanding(w, 0, V.r1017 ? 1 : 0, 0, undefined, 1); else if"), 'wiring: the page starts an evacuation from mode=evac, only with the R1019 valve');
   assert(main.includes("else if (w.landing?.evac) issue({ t: 'landing', evac: 1, ...(w.landing.hd ? { hd: 1 } : {}) }); else if (w.landing) issue("), 'wiring: the record says evac');
   assert(main.includes("...(V.r1015 && V.r1019 ? { evac: () => { toggleEvac19(q); reset(); } } : {}),") && main.includes('evac: !!w.landing?.evac,'), 'wiring: the evac key follows the valve and knows the mode');
   assert(main.includes("w.landing?.evac ? 'evac' : w.landing ? (w.landing.stage ? 'campaign' : 'landing') : 'battle'"), 'wiring: the menu sees the evacuation as its own mode');

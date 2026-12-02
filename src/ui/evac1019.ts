@@ -1,10 +1,8 @@
-// R1019 撤退（頁面那一半）：網址的 mode=evac、開始選單與布陣的「撤退」鍵、狀態列、開局說明、戰報的字。
+// R1019 撤退（頁面那一半）：開始選單與布陣的「撤退」鍵、狀態列、開局說明、戰報的字。
 // 模擬只看 landing 指令裡的 evac（重播、存檔都不讀網址）。卡面：docs/tasks/R1019-撤退.md。
 import { GOAL19, SHIPS19, SHIP_FIRST19, SHIP_EVERY19, type Evac19 } from '../sim/evac1019.ts';
 import { TICK_HZ } from '../sim/world.ts';
 
-// 網址的 mode=evac（閥關著就當沒有）
-export const evacParam19 = (q: URLSearchParams, on: boolean): boolean => on && q.get('mode') === 'evac';
 // 撤退鍵：開著就回一般對戰，關著就進撤退（戰役的段一起拿掉）
 export function toggleEvac19(q: URLSearchParams): void {
   if (q.get('mode') === 'evac') q.delete('mode'); else q.set('mode', 'evac');

@@ -34,7 +34,7 @@ import { MAP_LARGE } from './sim/largeMap.ts';
 import { MAP_TOWN } from './sim/expandedMap.ts';
 import { initMapPick, initTownPick, type MapPick } from './ui/mapPick.ts';
 import { startZombies } from './sim/zombies.ts'; import { startLanding } from './sim/landing1015.ts';   // R1015 海岸防守
-import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts'; import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts'; import { evacParam19, toggleEvac19 } from './ui/evac1019.ts';   // R1018 戰役；R1019 撤退
+import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts'; import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts'; import { toggleEvac19 } from './ui/evac1019.ts';   // R1018 戰役；R1019 撤退
 import { BuildPlanner, BUILD_TIP, type PlanCmd } from './ui/buildPlanner.ts';
 import { setDamageDetails, setBuildingDetails, setFacades, setMaterials, setWireDetail, setWalls, setHouseArt, setMoreArt, setWearArt } from './render/buildings.ts';
 import { setVegetation } from './render/vegetation.ts';
@@ -144,7 +144,7 @@ function reset(s = seed, build = V.r006, ai = V.r018, eco = V.r019, map = V.r026
   if (map || vegetation) applyMap(w, mapId, vegetation ? 1 : undefined);
   const rules = !sandbox && (map || vegetation) ? skirmish?.start(w) : undefined;   // R046：一般開局才套（布陣時就看得到）；腳本、重播、沙盒不套
   const zombies = !sandbox && (map || vegetation) && V.r045 && q.get('mode') === 'zombies';
-  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && evacParam19(q, V.r1019)) startLanding(w, 0, V.r1017 ? 1 : 0, 0, undefined, 1); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ...landingArgs18(q, V.r1018));   // R1018 網址的 stage、本機進度裡帶的兵；R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著、有空中支援（R093）才帶空降
+  if (zombies) startZombies(w); else if (!sandbox && (map || vegetation) && V.r1015 && V.r1019 && q.get('mode') === 'evac') startLanding(w, 0, V.r1017 ? 1 : 0, 0, undefined, 1); else if (!sandbox && (map || vegetation) && V.r1015 && q.get('mode') === 'landing') startLanding(w, V.r1016 && V.r093 ? 1 : 0, V.r1017 ? 1 : 0, ...landingArgs18(q, V.r1018));   // R1018 網址的 stage、本機進度裡帶的兵；R1015 海岸防守（只收海斯；別的圖什麼都不做）；R1016 閥開著、有空中支援（R093）才帶空降
   makeView();
   if (w.n > 32) view.target.set(w.n - 9, 0, w.n - 9);   // R043／R130／R090：大地圖開局鏡頭對準我方裝甲連（右下角落；64→55、96→87、128→119，跟 replay.ts 一樣 n−9）
   log = []; pending = []; acc = 0; selected.clear(); fireMode = false; ammo = 'he';

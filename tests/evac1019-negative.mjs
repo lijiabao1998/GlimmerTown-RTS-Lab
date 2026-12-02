@@ -60,7 +60,7 @@ const cases = [
   ['menu_no_evac', 'src/ui/startMenu.ts', [["  if (from !== 'sandbox' && (to === 'evac' || from === 'evac')) return 'evac-pick';", '']], 'page', /^page: the menu enters the evacuation with the evac key/],
   ['report_no_evac', 'src/ui/report.ts', [['    ...(w.landing?.evac ? { evac: {', '    ...(w.landing?.evac && false ? { evac: {']], 'page', /^page: the report carries the evacuation/],
   ['start_text', 'src/ui/startOrder.ts', [["goal: (zombies === 'evac' ? evacGoal19() : stage ?", 'goal: (stage ?']], 'page', /^page: the start order explains the evacuation/],
-  ['valve_ignored', M, [['evacParam19(q, V.r1019)', 'evacParam19(q, true)']], 'wiring', /^wiring: the page starts an evacuation from mode=evac, only with the R1019 valve/],
+  ['valve_ignored', M, [["V.r1015 && V.r1019 && q.get('mode') === 'evac')", "V.r1015 && q.get('mode') === 'evac')"]], 'wiring', /^wiring: the page starts an evacuation from mode=evac, only with the R1019 valve/],
   ['record_drops_evac', M, [["else if (w.landing?.evac) issue({ t: 'landing', evac: 1, ...(w.landing.hd ? { hd: 1 } : {}) }); ", '']], 'wiring', /^wiring: the record says evac/],
   ['report_title', 'src/ui/reportView.ts', [['const title = r.evac ? evacTitle19(r.winner === 0) : st ?', 'const title = st ?']], 'wiring', /^wiring: the report titles the evacuation/],
   ['cdp_default', 'tools/cdp.mjs', [['const full1019 = /(^|&)noR1019=/.test(full1018) ? full1018 :', 'const full1019 = full1018; const unused1019 = /(^|&)noR1019=/.test(full1018) ? full1018 :']], 'wiring', /^wiring: tools\/cdp\.mjs opens pages with noR1019=1/],
