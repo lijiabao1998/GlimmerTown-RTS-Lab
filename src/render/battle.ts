@@ -671,7 +671,7 @@ export class BattleView {
         this.glow!.put(x - Math.cos(yaw) * 0.22, 0.2, z + Math.sin(yaw) * 0.22, 0.2, 0.022, 0.022, yaw, 0xff8a30, 0.7);
         continue;
       }
-      const indirect = s.kind === SHELL_HE || s.kind === SHELL_SMOKE;
+      const indirect = (s.kind === SHELL_HE && !s.he) || s.kind === SHELL_SMOKE;   // R1021：戰車的高爆彈照直射畫
       const y = indirect ? 0.3 + 4 * (d * 0.22) * p * (1 - p) : 0.2;
       m.position.set(x, y, z); m.rotation.set(0, 0, 0); m.scale.setScalar(indirect ? 1.2 : 0.8); m.updateMatrix();
       this.shells.setMatrixAt(ns, m.matrix); this.shells.setColorAt(ns, indirect ? C_HE_SHELL : C_AP_SHELL); ns++;

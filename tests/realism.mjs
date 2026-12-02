@@ -41,7 +41,7 @@ const groups = {
     assert.equal(rules(sk), undefined, 'choice: classic sends no rules command');
     assert.equal(store.saved().rules, undefined, 'choice: starting a battle without touching the choice does not count as choosing');
     sk.choose(true);
-    assert.deepEqual([sk.ap, sk.morale, rules(sk)], [true, true, { t: 'rules', ap: 1, morale: 2, parts: 1 }], 'choice: realistic turns both rules on and sends them');   // R1020：擬真多帶部位損傷（閥開著）
+    assert.deepEqual([sk.ap, sk.morale, rules(sk)], [true, true, { t: 'rules', ap: 1, morale: 2, parts: 1, he: 1 }], 'choice: realistic turns both rules on and sends them');   // R1020：擬真多帶部位損傷；R1021 再帶高爆彈（閥開著）
     assert.deepEqual([store.saved().ap, store.saved().morale, store.saved().rules], [1, 1, 1], 'choice: choosing is remembered as a choice');
     sk.choose(false);
     assert.deepEqual([sk.ap, sk.morale, rules(sk), store.saved().ap, store.saved().morale, store.saved().rules], [false, false, undefined, undefined, undefined, 1], 'choice: classic chosen on purpose is remembered too');

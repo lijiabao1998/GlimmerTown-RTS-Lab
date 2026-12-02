@@ -5,6 +5,7 @@ import { SUB, UNIT_KINDS, UK_ZOMBIE, UK_CREW, TICK_HZ, cellOf, moraleState, type
 import { SIDE_PLAYER } from '../side.ts';   // R085「我方」可以換（連線對戰）
 import { heightAt } from '../sim/terrain.ts';
 import { PART_TRACK, PART_GUN, PART_ENGINE } from '../sim/parts1020.ts';   // R1020
+import { HE21, HE_CLASS21, HE_CALIBER21 } from '../sim/he1021.ts';   // R1021
 
 export const MORALE_NAME = ['穩定', '受壓', '釘住', '潰退'];
 
@@ -36,9 +37,19 @@ export function partsSpec20(sel: readonly Unit[]): string[] {
   return out;
 }
 
+// R1021 彈種：選中的砲車帶哪一級高爆彈（rules.he 開著才叫）；同一級寫半徑，混選照級數寫幾台；都沒有高爆彈：空陣列
+export function heSpec21(sel: readonly Unit[]): string[] {
+  const n = new Map<number, number>();
+  for (const u of sel) { const c = HE21[u.kind]; if (c) n.set(c, (n.get(c) ?? 0) + 1); }
+  if (!n.size) return [];
+  const cs = [...n.keys()].sort((a, b) => b - a);
+  if (cs.length === 1) return [`高爆 ${HE_CALIBER21[cs[0]]} 公釐（半徑 ${Math.round((HE_CLASS21[cs[0]][0] * 100) / SUB) / 100} 格）`];
+  return [`高爆：${cs.map(c => `${HE_CALIBER21[c]} 公釐 ${n.get(c)}`).join('、')}`];
+}
+
 // full＝false（R055）：只寫高度（R075 的閥關著時，高度照樣要有）
 export function unitSpec(w: World, selected: ReadonlySet<number>, enabled = true, lead = '', full = true): string {
-  if (!enabled || (!w.rules?.ap && !w.rules?.morale && !w.rules?.parts && !w.height)) return '';
+  if (!enabled || (!w.rules?.ap && !w.rules?.morale && !w.rules?.parts && !w.rules?.he && !w.height)) return '';
   const sel = w.units.filter(u => selected.has(u.id) && u.alive && u.side === SIDE_PLAYER);
   if (!sel.length) return '';
   const high = heightText(w, sel);
@@ -55,6 +66,7 @@ export function unitSpec(w: World, selected: ReadonlySet<number>, enabled = true
     if (n[0] + n[1] + n[2] + n[3]) parts.push(n[1] + n[2] + n[3] === 0 ? '士氣穩定' : `士氣：${n.map((c, i) => (c ? `${MORALE_NAME[i]} ${c}` : '')).filter(Boolean).join('、')}`);
   }
   if (w.rules?.parts) parts.push(...partsSpec20(sel));   // R1020 壞了哪裡、乘員幾個人
+  if (w.rules?.he) parts.push(...heSpec21(sel));   // R1021 帶哪一種高爆彈
   if (high) parts.push(high);   // R055
   return parts.length ? lead + parts.join('；') : '';
 }

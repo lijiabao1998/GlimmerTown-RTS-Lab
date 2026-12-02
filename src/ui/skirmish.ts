@@ -30,6 +30,8 @@ export const rulesCommand = (force: number, supply: number, ap = false, morale =
   force === 2 && supply === 2 && !ap && !morale ? undefined : { t: 'rules', ...(force !== 2 ? { force } : {}), ...(supply !== 2 ? { income: supply } : {}), ...(ap ? { ap: 1 } : {}), ...(morale ? { morale: moraleVersion } : {}) };   // ap（R051）：穿甲與裝甲厚度；morale（R052）：士氣與壓制
 // R1020 車輛部位損傷：開新局的 rules 指令，閥開著、穿甲與士氣都開著（擬真）就多帶 parts＝1；經典、只開一條的舊連結、閥關著原樣
 export const withParts20 = (cmd: RulesCmd | undefined, on: boolean): RulesCmd | undefined => (on && cmd?.ap && cmd.morale ? { ...cmd, parts: 1 } : cmd);
+// R1021 彈種：同一個條件（閥開著、擬真）多帶 he＝1；兩個閥各管各的
+export const withHe21 = (cmd: RulesCmd | undefined, on: boolean): RulesCmd | undefined => (on && cmd?.ap && cmd.morale ? { ...cmd, he: 1 } : cmd);
 // merged（R076）：設定頁是「擬真／經典」一個選擇的時候，兩條都開寫「擬真」、都不開寫「經典」；只開一條照舊寫那一條
 export const setupSummary = (force: number, supply: number, seed: number, ap = false, morale = false, merged = false): string =>
   `兵力 ${FORCE_TEXT[force]} · 補給 ${SUPPLY_TEXT[supply]} · 種子 ${seed}${merged && ap === morale ? (ap ? ' · 擬真' : ' · 經典') : `${ap ? ' · 穿甲' : ''}${morale ? ' · 士氣' : ''}`}`;
@@ -157,7 +159,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
     },
     start: w => {
       if (!w.sandbox && w.tick === 0 && valves(q).r087) applyMoreHouses(w);   // R087 更多房屋：新開的局套完地圖就多放房子（規則之前，跟第 0 步的順序一樣；main.ts 的 issue() 看到世界有 more 就在 map 指令帶 more＝1）
-      const cmd = withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020);   // R1020：擬真（穿甲開著）的新局多帶 parts
+      const cmd = withHe21(withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020), valves(q).r1021);   // R1020：擬真（穿甲開著）的新局多帶 parts；R1021 再帶 he
       if (cmd) applyRules(w, cmd);
       if (w.sandbox) return cmd;   // 沙盒不記（main.ts 本來就不會拿沙盒世界來，這裡再擋一次）
       // 地圖、種子從世界讀；模式跟 main.ts 的 reset() 用同一個條件（喪屍要等這裡回去之後才開始，世界上還看不到）

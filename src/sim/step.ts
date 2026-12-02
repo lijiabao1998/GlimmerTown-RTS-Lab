@@ -3,7 +3,8 @@ import { isqrt, dist } from './math.ts';
 import { fireDisciplineEligible } from './fireDiscipline.ts';
 import { armorPct } from './armor.ts';
 import { apHit } from './ballistics.ts';
-import { move20, gunOut20, hit20, parts20Step, PART_TRACK } from './parts1020.ts';   // R1020 車輛部位損傷
+import { move20, gunOut20, hit20, parts20Step, PART_TRACK } from './parts1020.ts';
+import { heClass21, heSpec21 } from './he1021.ts';   // R1020 車輛部位損傷
 import { ridgeBlocks, highSight } from './terrain.ts';
 import { suppress, suppressBlast, suppressHouse, suppressZone, moraleStep, reloads, canFire, movePct, SUP_SMALL, SUP_DIRECT } from './morale.ts';
 import { findPath } from './path.ts';
@@ -395,6 +396,8 @@ function fireUnit(w: World, u: Unit): void {
   if (u.order === ORD_FIRE_AT && !aim.bld) u.target--;
   w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z });
   const sh: Shell = { id: w.nextShell++, side: u.side, kind: smoke ? SHELL_SMOKE : k.indirect ? SHELL_HE : k.mgun ? SHELL_SMALL : k.men && !k.hollow ? SHELL_SMALL : SHELL_AP, shooter: u.id, sx: u.x, sz: u.z, ex: aim.x, ez: aim.z, t: 0, T: 2, target: aim.unit ? aim.unit.id : 0, hitBld: 0 };
+  const hc = sh.kind === SHELL_AP ? heClass21(w, u, aim.unit ?? null) : 0;
+  if (hc) { sh.kind = SHELL_HE; sh.he = hc; }   // R1021：打沒有裝甲的、房子、地面換高爆彈（照樣直射：下面照舊算擋住的房子與飛行時間）
   if (!k.indirect) {
     const blockCell = firstBlock(w, u.x, u.z, aim.x, aim.z, homeOf(w, u));   // R021：從自己待的房子往外打
     if (blockCell >= 0 && !(k.flame && burns1002(w, blockCell, aim.unit))) { sh.hitBld = w.occ[blockCell]; sh.ex = center(blockCell % w.n); sh.ez = center((blockCell - (blockCell % w.n)) / w.n); sh.target = 0; }
@@ -445,7 +448,7 @@ function damageBld(w: World, b: Building, dmg: number): void {
 
 function land(w: World, s: Shell): void {
   if (s.kind === SHELL_SMOKE) { spawnSmoke(w, s); return; }
-  const k = s.shooter ? UNIT_KINDS[w.units[s.shooter - 1].kind] : BOMB93;   // R093 炸彈沒有射手
+  const k = s.he ? heSpec21(w, s) : s.shooter ? UNIT_KINDS[w.units[s.shooter - 1].kind] : BOMB93;   // R093 炸彈沒有射手
   if (k.flame && s.kind === SHELL_SMALL && !s.hitBld) { const t0 = unitById(w, s.target), t = t0 && t0.alive && !t0.ride && dist(t0.x, t0.z, s.ex, s.ez) <= AP_HIT_RADIUS ? t0 : null; if (t) { damageUnit(w, t, pierced(k, t, k.dmgUnit), false, true); if (w.rules?.morale) suppress(w, t, SUP_SMALL); } w.events.push({ e: 'impact', kind: s.kind, x: s.ex, z: s.ez, bld: 0 }); return; }   // R1002 火焰：燒到的不吃掩護（房子、碉堡、壕溝、樹林、彈坑都一樣）
   if (s.kind === SHELL_AP || s.kind === SHELL_SMALL) {
     let bounce = false;
