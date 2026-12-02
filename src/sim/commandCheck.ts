@@ -31,7 +31,7 @@ export function isCommand(x: unknown): x is Command {
     case 'map': return int(c.id) && optInt(c.vegetation) && optInt(c.more) && optInt(c.sym);   // R087 more 排在 sym 前面（R084 的守衛錨著這一行的結尾）
     case 'eco': return optInt(c.hq11) && optInt(c.bag) && optInt(c.mine) && optInt(c.br) && optInt(c.tech) && optInt(c.inf) && optInt(c.guns) && optInt(c.tanks) && optInt(c.armor2) && optInt(c.soviet) && optInt(c.international) && optInt(c.end) && optInt(c.mg) && optInt(c.air) && optInt(c.tp) && optInt(c.sw) && optInt(c.pla);   // R1011 hq11 排在最前面（R095 的守衛錨著這一行的結尾）
     case 'produce': return side(c.side) && int(c.kind);
-    case 'rules': return optInt(c.force) && optInt(c.income) && optInt(c.ap) && optInt(c.morale);
+    case 'rules': return optInt(c.force) && optInt(c.income) && optInt(c.ap) && optInt(c.morale) && optInt(c.parts);   // R1020 parts
     case 'bridgehead': case 'zombies': case 'sandboxReset': return true;
     case 'landing': return optInt(c.drop) && optInt(c.hd);   // R1015 landing；R1016 drop；R1017 hd
     case 'sandboxRun': return typeof c.running === 'boolean';

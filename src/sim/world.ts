@@ -72,6 +72,7 @@ export const UK_AA = 46;   // R093 防空砲（只打飛機；eco 帶 air 才能
 export const UK_ENGINEER = 47, UK_FLAME = 48;   // R1002 工兵（挨著建築放炸藥、剪鐵絲網）、火焰噴射器（燒得進房子和碉堡、不吃掩護）；eco 帶 sw＝2 才能出
 export const UK_BARGE = 49;   // R1015 登陸駁船：只在海岸防守出現、不能生產；只走海（landing1015.ts）
 export const UK_HG = 50, UK_CARRIER = 51;   // R1017 本土防衛隊、布倫機槍車：只在帶 hd 的海岸防守造得出（eco.ts）
+export const UK_CREW = 52;   // R1020 乘員：棄車時從車裡爬出來的那一組（rules.parts）；不能生產（parts1020.ts）
 export const UK_ZOMBIE = 11;   // R045：六隻一群，只在可選防守模式出現，不能生產
 
 export interface UnitKind {
@@ -193,6 +194,8 @@ UNIT_KINDS.push({ name: '登陸駁船', hp: 120, speed: 8, range: 0, minRange: 0
 //   布倫機槍車（履帶小車）：薄鐵板、開頂、快；一挺輕機槍打得快、每發輕
 UNIT_KINDS.push({ name: '本土防衛隊', hp: 40, speed: 11, range: 5 * SUB, minRange: 0, reload: 30, indirect: false, dmgUnit: 9, dmgBld: 2, splash: 0, sight: 8 * SUB, armor: 100, radius: 0, cost: 12, buildTicks: 90, garrison: true, armored: false, pierce: 10, men: 4, soft: 100, setup: false },
   { name: '布倫機槍車', hp: 45, speed: 30, range: 7 * SUB, minRange: 0, reload: 14, indirect: false, dmgUnit: 7, dmgBld: 1, splash: 0, sight: 11 * SUB, armor: 100, radius: 60, cost: 18, buildTicks: 130, garrison: false, armored: true, pierce: 10, men: 0, soft: 100, setup: false, openTop: true, mgun: true });
+// R1020 乘員（52），只往後加；只在 rules.parts 的棄車時出現、不能生產。最多五個人、每人 10 血；手槍與衝鋒槍：射程 4 格、每發輕、打不動裝甲（pierce 0）；跑得比步兵班快一點；能進房子。數字暫定，見 docs/tasks/R1020-車輛部位損傷.md
+UNIT_KINDS.push({ name: '乘員', hp: 50, speed: 14, range: 4 * SUB, minRange: 0, reload: 30, indirect: false, dmgUnit: 4, dmgBld: 1, splash: 0, sight: 7 * SUB, armor: 100, radius: 0, cost: 0, buildTicks: 0, garrison: true, armored: false, pierce: 0, men: 5, soft: 100, setup: false });
 
 export const ORD_IDLE = 0;
 export const ORD_MOVE = 1;
@@ -237,6 +240,8 @@ export interface Unit {
   rout?: 1;             // R052 潰退中：照自己的路往後退，不收指令
   pl?: number;          // R095 排號（同一排的三班都是第一班的 id；只有 eco.pla 的局、只有步兵班）
   ride?: number;        // R092 坐在哪一台車上（車的 id；看不見、打不到、不開火、不看）
+  pd?: number;          // R1020 壞了的部位（位元：1 履帶、2 主砲、4 引擎；rules.parts 開著、被打壞過才有）
+  fix?: number;         // R1020 履帶還要幾步修好（履帶斷著才有）
   towBy?: number;       // R092 被哪一台車拖著（車的 id；跟車在同一點、不開火）
   aimX: number; aimZ: number; // 最後一次開火的方向（位置單位的向量；渲染轉砲塔用）
 }
@@ -277,7 +282,10 @@ export type SimEvent =
   | { e: 'spawn'; unit: number; x: number; z: number } // R045：新群的畫面從實際出生位置開始
   | { e: 'hq11'; bld: number }   // R1011：指揮部升好一級（畫面重建城鎮網格）
   | { e: 'bridge'; span: number }                      // R1010：那一座橋斷了或修好了（畫面重建城鎮網格、小地圖重畫）
-  | { e: 'morale'; unit: number; state: number };       // R052：壓制狀態變了（0 正常、1 受壓、2 釘住、3 潰退）
+  | { e: 'morale'; unit: number; state: number }        // R052：壓制狀態變了（0 正常、1 受壓、2 釘住、3 潰退）
+  | { e: 'part'; unit: number; part: number }           // R1020：那一台車壞了一個部位（1 履帶、2 主砲、4 引擎）
+  | { e: 'bail'; unit: number; crew: number }           // R1020：那一台車的乘員棄車（crew＝新那一組乘員的 id；同一步先有那台車的 kill）
+  | { e: 'home'; unit: number };                       // R1020：那一組乘員走回指揮部歸建（離開戰場、不算倒下）
 
 // R018 電腦對手的記憶：只有開了電腦的那一方才有（沒有電腦的世界雜湊不變）
 // R019 補給與生產：只有送過 eco 指令的世界才有（沒有的世界雜湊不變）
@@ -319,7 +327,7 @@ export interface World extends RngState {
   more?: 1;              // R087 更多房屋：新開的局的 map 指令帶 more＝1 才有（第 0 步套完地圖之後多放幾棟房子，見 moreHouses.ts）
   height?: Uint8Array;    // R055 每格的高度（0–3 階）；只有帶高度的地圖（丘陵）才有，規則在 terrain.ts
   map?: number;           // R026：套過哪一張手排地圖（map 指令；沒有＝亂數村莊）
-  rules?: { force?: number; income?: number; ap?: number; morale?: number };   // R046 遭遇戰設定（rules 指令；只存不是標準值的欄位，全是標準就沒有這一欄）
+  rules?: { force?: number; income?: number; ap?: number; morale?: number; parts?: number };   // R046 遭遇戰設定（rules 指令；只存不是標準值的欄位，全是標準就沒有這一欄）
   smoke?: { windX: number; windZ: number; clouds: SmokeCloud[] }; // R107 首次落地才初始化，風向整局保留
   counterbattery?: CounterbatteryReport[]; // R115 首次真實間接開火才初始化，舊世界可缺省
   sandbox?: { version: 1; running: boolean; frame: number }; // R128：frame 是指令步序，tick 仍只計戰鬥時間
@@ -525,6 +533,7 @@ export function hashWorld(w: World): string {
     if (u.rout === 1) f.int(0x524f).int(1);
     if (u.pl) f.int(0x504c).int(u.pl);           // R095：只在有時折
     if (u.ride) f.int(0x5244).int(u.ride); if (u.towBy) f.int(0x5457).int(u.towBy);   // R092：只在有時折
+    if (u.pd) f.int(0x5044).int(u.pd).int(u.fix ?? 0);   // R1020：只在有時折
   }
   if (w.vegetation) {
     f.int(0x5647).int(w.vegetation.version).int(w.vegetation.cells.length);
@@ -546,7 +555,7 @@ export function hashWorld(w: World): string {
   if (w.map) f.int(0x4d50).int(w.map);   // R026 只在有時折
   if (w.sym) f.int(0x5359).int(w.sym);   // R084 只在有時折
   if (w.more) f.int(0x4d48).int(w.more);   // R087 只在有時折
-  if (w.rules) { f.int(0x5255); if (w.rules.force) f.int(0x5246).int(w.rules.force); if (w.rules.income) f.int(0x5249).int(w.rules.income); if (w.rules.ap) f.int(0x5241).int(w.rules.ap); if (w.rules.morale) f.int(0x524d).int(w.rules.morale); }   // R046：只在有時折，各欄位各自帶標記（之後加欄位不動舊雜湊）
+  if (w.rules) { f.int(0x5255); if (w.rules.force) f.int(0x5246).int(w.rules.force); if (w.rules.income) f.int(0x5249).int(w.rules.income); if (w.rules.ap) f.int(0x5241).int(w.rules.ap); if (w.rules.morale) f.int(0x524d).int(w.rules.morale); if (w.rules.parts) f.int(0x5250).int(w.rules.parts); }   // R046：只在有時折，各欄位各自帶標記（之後加欄位不動舊雜湊）
   if (w.eco) { const e = w.eco; for (let s = 0; s < 2; s++) { f.int(e.supply[s]).int(e.hq[s]).int(e.prog[s]).int(e.queue[s].length); for (const k of e.queue[s]) f.int(k); } if (e.inf) f.int(e.inf); if (e.guns) f.int(0x4755).int(e.guns); if (e.tanks) f.int(0x544b).int(e.tanks); if (e.armor2) f.int(0x4132).int(e.armor2); if (e.soviet) f.int(0x5356).int(e.soviet); if (e.international) f.int(0x494e).int(e.international); if (e.pop) f.int(0x504f).int(e.pop); if (e.end) f.int(0x454e).int(e.end); if (e.mg) f.int(0x4d47).int(e.mg); if (e.pla) f.int(0x5041).int(e.pla); if (e.sw) f.int(0x5357).int(e.sw); if (e.tp) f.int(0x5450).int(e.tp); if (e.air) f.int(0x4152).int(e.air); if (e.tech) f.int(0x5445).int(e.tech); if (e.hq11) f.int(0x4851).int(e.hq11); if (e.bag) f.int(0x4247).int(e.bag); }   // R019（R021 步兵旗、R022 砲旗只在有時折；砲旗前面加標記，跟步兵旗分得開）
   if (w.ai) for (const a of w.ai) { f.int(a.side).int(a.level).int(a.next).int(a.ox).int(a.oz).int(a.seen).int(a.wp); if (a.armor !== undefined) f.int(0x4153).int(a.armor); if (a.v) f.int(0x4156).int(a.v); if (a.four) f.int(0x4146).int(a.four); if (a.five) f.int(0x4135).int(a.five); if (a.air !== undefined) f.int(0x4161).int(a.air); if (a.gather !== undefined) f.int(0x4147).int(a.gather); if (a.go !== undefined) f.int(0x4157).int(a.go); if (a.size !== undefined) f.int(0x415a).int(a.size); }   // R018：只有開了電腦才折（R044 裝甲記憶只在有時折）
   f.int(w.shells.length);
