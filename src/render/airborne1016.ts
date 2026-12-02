@@ -1,5 +1,5 @@
 // R1016 空降的畫面（只讀世界）：還在落的傘（一個八角的低圓頂加一個小人，高度照模擬的步數每幀內插）、落在田裡的滑翔機（借 R093 的飛機網格放大 1.3 倍）。
-// 只上陣營顏色，沒有任何徽記。天上的運輸機與滑翔機由 air93.ts 的 Air93View 畫。卡面：docs/tasks/R1016-空降.md
+// 只上陣營顏色，沒有任何徽記。分出勝負後不畫還在落的傘。天上的運輸機與滑翔機由 air93.ts 的 Air93View 畫。卡面：docs/tasks/R1016-空降.md
 import * as THREE from 'three';
 import { Geo } from './geo.ts';
 import { planeGeo } from './air93.ts';
@@ -40,7 +40,7 @@ export class Air16View {
     let n = 0, m = 0;
     if (a) {
       const d = this.dummy;
-      for (const c of a.chutes) {
+      for (const c of w.winner < 0 ? a.chutes : []) {   // 分出勝負之後傘就停了（landing1015.ts 不再走），不畫停在半空的傘
         if (n >= CHUTES) break;
         const y = (DROP_Y * Math.max(0, c.t - alpha)) / DESC16, sway = Math.sin(c.t * 0.15 + c.x) * 0.08;   // 落到地面之前輕輕擺（只是畫面）
         d.position.set(c.x / SUB, y, c.z / SUB); d.rotation.set(0, 0, sway); d.scale.set(1, 1, 1); d.updateMatrix();

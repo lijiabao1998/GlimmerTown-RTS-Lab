@@ -570,7 +570,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.mines) mines1009Step(w, (u, d) => damageUnit(w, u, d, false));   // R1009：戳到、工兵不走進知道的雷、觸雷（移動推擠之後、開火之前；carry92 照舊在後面放人、扣跳車的血）
   for (const u of w.units) if (u.alive && !u.ride && !u.towBy) fireUnit(w, u);
   updateShells(w);
-  if (w.sky) air93Step(w, land, w.landing?.air ? p => drop16(w, p) : undefined);   // R093：放在 carry92 之前，這一步炸死的，跳車照算
+  if (w.sky) air93Step(w, land, w.landing?.air && w.winner < 0 ? p => drop16(w, p) : undefined);   // R093：放在 carry92 之前，這一步炸死的，跳車照算；R1016 分出勝負就不再放人（同駁船）
   if (w.eco?.tp) carry92(w, (u, d) => damageUnit(w, u, d, false));   // R092 放下或跟著車（這一步該死的都死了）
   if (w.rules?.morale) moraleStep(w);   // R052：陣亡的震撼、壓制值照時間退
   if (w.zombies) finishZombiesStep(w);

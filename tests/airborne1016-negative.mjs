@@ -14,6 +14,7 @@ const cases = [
   ['flag_dropped', S, [['startLanding(w, c.drop);', 'startLanding(w);']], 'flag', /^flag: drop 1 gives an empty airborne state/],
   ['no_air_flies', B, [['if (!a || !d || !w.eco?.air) return;', 'if (!a || !d) return;']], 'flag', /^flag: without air no plane takes off/],
   ['gift_without_air', B, [['if (w.tick === 0 && w.eco?.air) {', 'if (w.tick === 0) {']], 'flag', /^flag: without air there is no AA gun/],
+  ['gift_in_house', B, [['at = h ? AROUND16.find(', 'at = h ? [[0, 0] as const].find(']], 'flag', /^flag: a house on that cell moves the AA gun/],   // 審查：布陣蓋在那一格
   ['gift_elsewhere', B, [['if (h) spawn16(w, SIDE_PLAYER, UK_AA, h.x, h.z);', 'if (h) spawn16(w, SIDE_PLAYER, UK_AA, h.x + SUB, h.z);']], 'flag', /^flag: the AA gun stands where the first heavy tank stood/],
   // 表與飛行
   ['hp', A, [['export const HP93 = [0, 100, 60, 60, 40];', 'export const HP93 = [0, 100, 60, 90, 40];']], 'table', /^table: kind 3 comes from the enemy corner/],
@@ -44,6 +45,7 @@ const cases = [
   ['cargo_survives', B, [['  a.lost += a.drops.length - keep.length;', '']], 'aa', /^aa: four AA guns on the route/],
   ['records_stay', B, [['const keep = a.drops.filter(d => planes.some(p => p.id === d.id));', 'const keep = a.drops;']], 'aa', /^aa: four AA guns on the route/],
   // 勝負與守著
+  ['release_after_end', S, [['w.landing?.air && w.winner < 0 ? p =>', 'w.landing?.air ? p =>']], 'win', /^win: after the end no transport releases/],   // 審查：分出勝負之後
   ['win_early', L, [[' && !(s.air && carrying16(s.air))) return SIDE_PLAYER;', ') return SIDE_PLAYER;']], 'win', /^win: transports still carrying keep the game going/],
   ['chutes_ignored', B, [['a.drops.length > 0 || a.chutes.length > 0;', 'a.drops.length > 0;']], 'win', /^win: a stick still falling keeps the game going/],
   ['no_hold', L, [[' || (!!s.air && carrying16(s.air));', ';']], 'win', /^win: while the airborne is still in the air, those ashore hold/],
@@ -55,6 +57,9 @@ const cases = [
   ['plane_cap', A, [['sky.planes.length > (drop ? 4 + 16 : 4)', 'sky.planes.length > 4']], 'save', /^save: a world with airborne in the air reads back/],
   ['end_open', A, [['q.t < -DELAY93[q.kind] || q.t >= end93(q)) return false;', 'q.t < -DELAY93[q.kind] || q.t >= 2 * q.T + HOLD93[q.kind]) return false;']], 'save', /^save: refused — a glider past T/],
   ['drop_past_target', B, [['&& (p.t as number) < (p.T as number));', ');']], 'save', /^save: refused — a drop past its target/],
+  ['cargo_any_plane', B, [['return ((p.kind === DROP16 && chute.has(c)) || (p.kind === GLIDER16 && glide.has(c))) &&', 'return (p.kind === DROP16 || p.kind === GLIDER16) && (chute.has(c) || glide.has(c)) &&']], 'save', /^save: refused — a transport carrying an AT gun/],   // 審查
+  ['id_not_given', B, [['!int(d.id, 1, next - 1)', '!int(d.id, 1, 0x7fffffff)']], 'save', /^save: refused — a drop on a plane number not yet given/],
+  ['state_without_air', B, [['?.air !== 1 && (l.drops.length', '?.air !== 2 && false && (l.drops.length']], 'save', /^save: refused — airborne state without air/],
   ['chute_t_open', B, [['int(c.t, 1, DESC16)', 'int(c.t, 0, DESC16)']], 'save', /^save: refused — a chute at t 0/],
   ['unhashed', W, [['f.int(0x4144).int(a.version).int(a.downed)', 'f.int(0x4144).int(a.version)']], 'hash', /^hash: changing downed changes the hash/],
   ['chutes_unhashed', W, [['for (const c of a.chutes) f.int(c.x).int(c.z).int(c.t).int(c.kind);', '']], 'hash', /^hash: changing chute t changes the hash/],

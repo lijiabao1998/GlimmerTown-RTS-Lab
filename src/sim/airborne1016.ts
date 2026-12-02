@@ -97,9 +97,10 @@ function touchdown(w: World, a: Air16, c: Chute16): void {
 // 每一步（landing1015.ts 的 landingStep，駁船之後、上了岸的敵人想之前）：開局換防空砲、被打下來的貨沒了、傘落地
 export function air16Step(w: World): void {
   const a = w.landing!.air!;
-  if (w.tick === 0 && w.eco?.air) {   // R1015 拿掉的第一輛重坦克，換成一門防空砲（同一個位置）
+  if (w.tick === 0 && w.eco?.air) {   // R1015 拿掉的第一輛重坦克，換成一門防空砲（同一個位置；布陣時在那一格蓋了東西，就挪到旁邊八格第一個空的，同傘）
     const h = w.units.find(u => u.side === SIDE_PLAYER && u.kind === UK_HEAVY && !u.alive && u.id <= w.landing!.from);
-    if (h) spawn16(w, SIDE_PLAYER, UK_AA, h.x, h.z);
+    const x0 = h ? cellOf(h.x) : 0, z0 = h ? cellOf(h.z) : 0, at = h ? AROUND16.find(([dx, dz]) => inGrid(w, x0 + dx, z0 + dz) && !blocks(w, x0 + dx, z0 + dz)) : undefined;
+    if (h && at) spawn16(w, SIDE_PLAYER, UK_AA, at[0] || at[1] ? center(x0 + at[0]) : h.x, at[0] || at[1] ? center(z0 + at[1]) : h.z);
   }
   const planes = w.sky?.planes ?? [];
   const keep = a.drops.filter(d => planes.some(p => p.id === d.id));
@@ -120,14 +121,16 @@ export function air16Ok(a: unknown, r: Record<string, unknown>): boolean {
   const l = a as Record<string, unknown>, lim = (r.n as number) * SUB - 1;
   if (l.version !== 1 || !['downed', 'dropped', 'lost'].every(k => int(l[k], 0, 0x7fffffff))) return false;
   if (!Array.isArray(l.drops) || !Array.isArray(l.chutes) || !Array.isArray(l.parked) || l.parked.length % 2 || !l.parked.every(v => int(v, 0, lim))) return false;
-  const sky = r.sky as { next?: unknown; planes?: unknown } | undefined, planes = (Array.isArray(sky?.planes) ? sky.planes : []) as Record<string, unknown>[];
-  const kinds = new Set(Object.values(DROPS16).flatMap(([, p, g]) => [...p, ...g])), chute = new Set(Object.values(DROPS16).flatMap(([, p]) => p)), ids = new Set<number>();
+  if ((r.eco as { air?: unknown } | undefined)?.air !== 1 && (l.drops.length || l.chutes.length || l.parked.length || l.downed || l.dropped || l.lost)) return false;   // 沒有 air 就什麼都沒飛過
+  const sky = r.sky as { next?: unknown; planes?: unknown } | undefined, planes = (Array.isArray(sky?.planes) ? sky.planes : []) as Record<string, unknown>[], next = Number.isInteger(sky?.next) ? sky!.next as number : 1;
+  const chute = new Set(Object.values(DROPS16).flatMap(([, p]) => p)), glide = new Set(Object.values(DROPS16).flatMap(([, , g]) => g)), ids = new Set<number>();
   const dropsOk = (l.drops as unknown[]).every(x => {
     const d = x as Record<string, unknown>;
-    if (typeof d !== 'object' || d === null || !int(d.id, 1, 0x7fffffff) || ids.has(d.id as number) || !kinds.has(d.cargo as number)) return false;
+    if (typeof d !== 'object' || d === null || !int(d.id, 1, next - 1) || ids.has(d.id as number)) return false;   // 指到天上發過的號碼
     ids.add(d.id as number);
-    const p = planes.find(q => q?.id === d.id);
-    return !p || ((p.kind === DROP16 || p.kind === GLIDER16) && (p.t as number) < (p.T as number));   // 被打下來的那一步還在（下一步才拿掉）
+    const p = planes.find(q => q?.id === d.id), c = d.cargo as number;
+    if (!p) return chute.has(c) || glide.has(c);   // 被打下來、剛拿掉的那一步（下一步才清）
+    return ((p.kind === DROP16 && chute.has(c)) || (p.kind === GLIDER16 && glide.has(c))) && (p.t as number) < (p.T as number);   // 運輸機只載表上跳傘的、滑翔機只載表上滑翔機的
   });
   return dropsOk && (l.chutes as unknown[]).every(x => {
     const c = x as Record<string, unknown>;

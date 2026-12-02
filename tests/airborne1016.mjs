@@ -61,6 +61,13 @@ group('flag', () => {
   assert(heavy && !heavy.alive, 'flag: fixture — the heavy tank is taken away (R1015)');
   assert.equal(aa.length, 1, 'flag: one AA gun at the start');
   assert.deepEqual([aa[0].x, aa[0].z, aa[0].hp], [heavy.x, heavy.z, UNIT_KINDS[UK_AA].hp], 'flag: the AA gun stands where the first heavy tank stood');
+  { // 審查：布陣時在那一格蓋了房子（第 0 步，先於 landingStep），防空砲挪到旁邊八格第一個空的，不卡在房子裡
+    const [hx, hz] = [cellOf(heavy.x), cellOf(heavy.z)], b = createWorld(1944);
+    step(b, [MAP, { t: 'landing', drop: 1 }, ECO1014, { t: 'build', side: ME, kind: 1, x: hx, z: hz }]);
+    const g = b.units.filter(u => u.alive && u.side === ME && u.kind === UK_AA);
+    assert(blocks(b, hx, hz), 'flag: fixture — a house stands where the heavy tank stood');
+    assert(g.length === 1 && !blocks(b, cellOf(g[0].x), cellOf(g[0].z)) && Math.abs(cellOf(g[0].x) - hx) <= 1 && Math.abs(cellOf(g[0].z) - hz) <= 1 && g[0].x === center(cellOf(g[0].x)), `flag: a house on that cell moves the AA gun to the first free cell beside it (${g.map(u => [cellOf(u.x), cellOf(u.z)])})`);
+  }
   const a = open(1944, 1, ECO_NOAIR), b = open(1944, 0, ECO_NOAIR);
   assert(a.landing.air && !a.eco.air, 'flag: fixture — drop without air');
   assert(!a.units.some(u => u.kind === UK_AA), 'flag: without air there is no AA gun');
@@ -198,6 +205,13 @@ group('win', () => {
   assert.equal(u.order, ORD_FIRE_AT, 'win: once it is all down, they head for the headquarters');
   const o = open(1944); while (o.tick < 40000 && o.winner < 0) step(o, []);
   assert(o.winner === FOE && o.landing.air.dropped === 15, `win: left alone the coast falls, with all 15 airborne down (${o.tick}, ${o.landing.air.dropped})`);
+  { // 審查：分出勝負之後不再放人（同駁船：landing1015.ts 不再走）——指揮部在第 3 波飛來時倒下，運輸機到了也不放
+    const e = to(open(), launchTick(3) + 10), hq = e.blds[e.eco.hq[ME] - 1];
+    hq.hp = 0; step(e, []);
+    assert.equal(e.winner, FOE, 'win: fixture — the headquarters falls while the transports are on their way');
+    const n = e.landing.air.drops.length; to(e, launchTick(3) + 200 + 400);
+    assert(n === 3 && e.landing.air.drops.length === 3 && e.landing.air.chutes.length === 0 && e.landing.air.dropped === 0, `win: after the end no transport releases (${e.landing.air.drops.length}, ${e.landing.air.chutes.length})`);
+  }
 });
 
 // 驗收 9：存檔——空降的每一欄、天上的第 3、4 種都檢查；半空中存、讀回接著跑，雜湊一樣
@@ -229,6 +243,9 @@ group('save', () => {
   bad('a transport on the player side', r => { r.sky.planes.find(q => q.kind === DROP16).side = ME; });
   bad('a glider past T', r => { const p = r.sky.planes.find(q => q.kind === GLIDER16); p.t = p.T; r.landing.air.drops = r.landing.air.drops.filter(d => d.id !== p.id); });   // 拿掉它的貨，只剩天上那一關擋
   bad('a transport over 60 hit points', r => { r.sky.planes.find(q => q.kind === DROP16).hp = 61; });
+  bad('a transport carrying an AT gun', r => { const d = r.landing.air.drops.find(x => r.sky.planes.find(q => q.id === x.id)?.kind === DROP16); d.cargo = UK_ATGUN; });   // 審查：反戰車砲只坐滑翔機
+  bad('a drop on a plane number not yet given', r => { r.landing.air.drops[0].id = r.sky.next; });
+  bad('airborne state without air', r => { delete r.eco.air; delete r.sky; for (const u of r.units) if (u.kind === UK_AA) u.kind = UK_INFANTRY; r.eco.queue = r.eco.queue.map(q => q.filter(k => k !== UK_AA)); r.landing.air.drops = []; r.landing.air.chutes = []; r.landing.air.parked = []; });   // 還剩 dropped
   { const r = structuredClone(snap); r.landing.air.drops = []; r.landing.air.chutes = []; assert(decodeWorld(r), 'save: fixture — an empty airborne state reads back'); }
   const flat = JSON.parse(JSON.stringify(encodeWorld(open(1944, null))));
   assert(decodeWorld(structuredClone(flat)), 'save: fixture — coastal defence without drop reads back');
@@ -249,7 +266,8 @@ group('hash', () => {
 // 驗收 8 的接線（頁面的守衛在 airborne1016-browser）：閥、開局指令、狀態列、戰報、開局說明、cdp 的預設
 group('wiring', () => {
   const src = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  assert(src('src/main.ts').includes("startLanding(w, V.r1016 ? 1 : 0);"), 'wiring: the page starts coastal defence with drop only when the R1016 valve is on');
+  assert(src('src/main.ts').includes("startLanding(w, V.r1016 && V.r093 ? 1 : 0);"), 'wiring: the page starts coastal defence with drop only when the R1016 valve and air support (R093) are on');
+  assert(src('src/render/airborne1016.ts').includes('for (const c of w.winner < 0 ? a.chutes : [])'), 'wiring: no chute is drawn hanging in the air after the end');
   assert(src('src/main.ts').includes("issue({ t: 'landing', ...(w.landing.air ? { drop: 1 } : {}) });"), 'wiring: the record says drop when the game has it');
   assert(src('src/valves.ts').includes("get r1016() { return on('1016'); }"), 'wiring: ?noR1016=1 turns it off');
   assert(/const full1016 = \/\(\^\|&\)noR1016=\/\.test\(full1015\) \? full1015 : `\$\{full1015 \? full1015 \+ '&' : ''\}noR1016=1`;/.test(src('tools/cdp.mjs')), 'wiring: tools/cdp.mjs opens pages with noR1016=1 unless a guard says otherwise');
