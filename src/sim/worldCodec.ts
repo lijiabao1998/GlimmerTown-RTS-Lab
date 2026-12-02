@@ -14,6 +14,7 @@ import { brOk1010 } from './bridge1010.ts';   // R1010
 import { validBridgehead } from './bridgehead.ts';
 import { landOk } from './landing1015.ts';   // R1015
 import { partsOk20 } from './parts1020.ts';   // R1020
+import { heOk21 } from './he1021.ts';   // R1021
 import { UNIT_KINDS, type World } from './world.ts';
 import { HEIGHT_MAX } from './terrain.ts';
 
@@ -83,6 +84,7 @@ export function decodeWorld(x: unknown): World | null {
   if (!mineOk(r)) return null;   // R1009：mine 只有 1、要 sw＝2；沒有 mine 就沒有 mines；每一格六個整數在範圍內、同一方同一格不重複、每方不超過 24
   if (!tpOk(r)) return null;   // R092：tp 只有 1、2（R030）；沒有 tp 就沒有 44、45 號單位與 ride／towBy
   if (!landOk(r)) return null;   // R1015：沒有 landing 就沒有 49 號（駁船）；有的話只在海斯、欄位範圍對、每艘船指到駁船
+  if (!heOk21(r)) return null;   // R1021：he 只有 1；直射的高爆彈只在規則開著、級數 1–7
   if (!partsOk20(r)) return null;   // R1020：parts 只有 1；部位只在活著、會壞部位的車上、範圍對；修理倒數只跟著斷著的履帶
   let vegetation: World['vegetation'];
   if (r.vegetation !== undefined) {

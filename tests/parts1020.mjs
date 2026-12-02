@@ -315,9 +315,9 @@ group('wiring', () => {
   assert(src('src/render/section89.ts').includes('CROWD89[UK_CREW] = { men: 5, lay: LAYOUTS89 };'), 'wiring: crews are drawn as men');
   assert(src('src/ui/unitSpec.ts').includes('if (w.rules?.parts) parts.push(...partsSpec20(sel));'), 'wiring: the unit line asks for the damage');
   assert(src('src/main.ts').includes('crew: sel.filter(u => u.kind === UK_CREW).length,') && src('src/ui/hud.ts').includes("${s.crew ? ` 乘員 ${s.crew}` : ''}"), 'wiring: the hint counts selected crews');
-  assert(src('src/ui/skirmish.ts').includes('const cmd = withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020);'), 'wiring: the setup sends parts behind the valve');
+  assert(src('src/ui/skirmish.ts').includes('withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020)'), 'wiring: the setup sends parts behind the valve');
   assert(/get r1020\(\) \{ return on\('1020'\); \}/.test(src('src/valves.ts')), 'wiring: the valve exists');
-  assert(cdp.includes("const full1020 = /(^|&)noR1020=/.test(full1019) ? full1019 : `${full1019 ? full1019 + '&' : ''}noR1020=1`;") && /url87 = [^\n]*full1020/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1020=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1020 = /(^|&)noR1020=/.test(full1019) ? full1019 : `${full1019 ? full1019 + '&' : ''}noR1020=1`;") && /const full1021 = [^\n]*full1020/.test(cdp) && /url87 = [^\n]*full1021/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1020=1 unless a guard says otherwise');
 });
 
 assert(groups > 0, `no group named ${only}`);

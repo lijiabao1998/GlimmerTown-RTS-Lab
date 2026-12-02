@@ -56,8 +56,8 @@ const cases = [
   ['codec_clock', P, [['return Number.isInteger(fix) && (fix as number) >= 1 && (fix as number) <= TRACK_FIX20;', 'return Number.isInteger(fix);']], 'save', /^save: the repair clock is at most 40 seconds/],
   ['hash_clock', W, [['if (u.pd) f.int(0x5044).int(u.pd).int(u.fix ?? 0);', 'if (u.pd) f.int(0x5044).int(u.pd);']], 'save', /^hash: the repair clock is in the hash/],
   // 頁面
-  ['page_one_rule', K, [['(on && cmd?.ap && cmd.morale ? ', '(on && cmd?.ap ? ']], 'page', /^page: an old link with only armour on starts exactly that/],
-  ['page_no_valve', K, [['(on && cmd?.ap && cmd.morale ? ', '(cmd?.ap && cmd.morale ? ']], 'page', /^page: without the valve no parts/],
+  ['page_one_rule', K, [['(on && cmd?.ap && cmd.morale ? { ...cmd, parts: 1 }', '(on && cmd?.ap ? { ...cmd, parts: 1 }']], 'page', /^page: an old link with only armour on starts exactly that/],
+  ['page_no_valve', K, [['(on && cmd?.ap && cmd.morale ? { ...cmd, parts: 1 }', '(cmd?.ap && cmd.morale ? { ...cmd, parts: 1 }']], 'page', /^page: without the valve no parts/],
   ['spec_floor', U, [['const s = Math.ceil(ticks / TICK_HZ);', 'const s = Math.floor(ticks / TICK_HZ);']], 'page', /^page: one tank — the track and the time left/],
   ['spec_off', U, [['  if (w.rules?.parts) parts.push(...partsSpec20(sel));', '']], 'page', /^page: the unit line carries the damage/],
   // 接線

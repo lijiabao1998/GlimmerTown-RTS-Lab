@@ -292,7 +292,7 @@ group('wiring', () => {
   assert(main.includes("(w.landing ? (w.landing.evac ? 'evac' : w.landing.air ? 'drop' : 'landing') : false)"), 'wiring: the start text knows the evacuation');
   assert(src('src/valves.ts').includes("get r1019() { return on('1019'); }"), 'wiring: ?noR1019=1 turns it off');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1019 = /(^|&)noR1019=/.test(full1018) ? full1018 : `${full1018 ? full1018 + '&' : ''}noR1019=1`;") && /const full1020 = [^\n]*full1019/.test(cdp) && /url87 = [^\n]*full1020/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1019=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1019 = /(^|&)noR1019=/.test(full1018) ? full1018 : `${full1018 ? full1018 + '&' : ''}noR1019=1`;") && /const full1020 = [^\n]*full1019/.test(cdp) && /const full1021 = [^\n]*full1020/.test(cdp) && /url87 = [^\n]*full1021/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1019=1 unless a guard says otherwise');
   assert(src('src/sim/step.ts').includes('startLanding(w, c.drop, c.hd, c.stage, c.carry, c.evac);'), 'wiring: step passes evac on');
   const menu = src('src/ui/startMenu.ts');
   assert(menu.includes("...(el('evac-pick') && sk?.hythe && s.map === 'rye' ? ['evac' as const] : [])") && menu.includes('body.r069 #evac-pick { display: none; }'), 'wiring: the menu lists 撤退 on Hythe and hides the old key');

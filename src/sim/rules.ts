@@ -6,7 +6,7 @@ import {
   SUB, cellIdx, inGrid, center, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, ORD_IDLE, SIDE_PLAYER, SIDE_ENEMY, TER_MUD, type World,
 } from './world.ts';
 
-export interface RulesCmd { t: 'rules'; force?: number; income?: number; ap?: number; morale?: number; parts?: number }   // ap＝1：R051 穿甲與裝甲厚度（見 ballistics.ts）；morale＝1：R052 士氣與壓制（見 morale.ts）；morale＝2：R075 士氣第二版（潰退真的會發生）
+export interface RulesCmd { t: 'rules'; force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number }   // ap＝1：R051 穿甲與裝甲厚度（見 ballistics.ts）；morale＝1：R052 士氣與壓制（見 morale.ts）；morale＝2：R075 士氣第二版（潰退真的會發生）
 
 export const FORCE_LEAN = 1;      // 精簡：起手留一半左右
 export const FORCE_DOUBLE = 3;    // 加倍：標準那一批原地不動，再加同樣的一批
@@ -49,13 +49,14 @@ function deploy(w: World, force: number): void {
 }
 
 // rules 指令：只在第 0 步、還沒有指揮部、還沒進喪屍模式、不是沙盒時套，而且只套一次
-export function applyRules(w: World, cmd: { force?: number; income?: number; ap?: number; morale?: number; parts?: number }): void {
+export function applyRules(w: World, cmd: { force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number }): void {
   if (w.tick !== 0 || w.rules || w.sandbox || w.eco || w.zombies) return;
   const force = cmd.force === FORCE_LEAN || cmd.force === FORCE_DOUBLE ? cmd.force : 0;
   const income = cmd.income === INCOME_SLOW || cmd.income === INCOME_FAST ? cmd.income : 0;
   const ap = cmd.ap === 1 ? 1 : 0, morale = cmd.morale === 1 || cmd.morale === 2 ? cmd.morale : 0;   // 其他值＝沒開
   const parts = cmd.parts === 1 ? 1 : 0;   // R1020 車輛部位損傷（parts1020.ts）：只收 1
-  if (!force && !income && !ap && !morale && !parts) return;
-  w.rules = { ...(force ? { force } : {}), ...(income ? { income } : {}), ...(ap ? { ap } : {}), ...(morale ? { morale } : {}), ...(parts ? { parts } : {}) };
+  const he = cmd.he === 1 ? 1 : 0;   // R1021 彈種（he1021.ts）：只收 1
+  if (!force && !income && !ap && !morale && !parts && !he) return;
+  w.rules = { ...(force ? { force } : {}), ...(income ? { income } : {}), ...(ap ? { ap } : {}), ...(morale ? { morale } : {}), ...(parts ? { parts } : {}), ...(he ? { he } : {}) };
   if (force) deploy(w, force);
 }

@@ -34,7 +34,7 @@ const cases = [
   ['bomb_peeks', A, [['  if (kind === STRIKE93 && !see(w, side, tx, tz)) return;', '']], [AIR, 'call'], /^call: refused — a strike on a cell nobody sees/],
   ['drop_early', A, [['p.t !== p.T + HOLD93[STRIKE93]) continue;', 'p.t !== p.T + HOLD93[STRIKE93] - 1) continue;']], [AIR, 'flight'], /^flight: kind 1 enters, arrives, drops/],
   ['corner_entry', A, [['center(side === 0 ? w.n - 1 : 0);', '(side === 0 ? w.n - 1 : 0) * SUB;']], [AIR, 'mirror'], /^mirror: x \+ x' = n × 256 every step/],
-  ['land_417', ST, [['const k = s.shooter ? UNIT_KINDS[w.units[s.shooter - 1].kind] : BOMB93;', 'const k = UNIT_KINDS[w.units[s.shooter - 1].kind];']], [AIR, 'bomb'], /Cannot read properties of undefined \(reading 'kind'\)/],
+  ['land_417', ST, [['s.shooter ? UNIT_KINDS[w.units[s.shooter - 1].kind] : BOMB93;', 'UNIT_KINDS[w.units[s.shooter - 1].kind];']], [AIR, 'bomb'], /Cannot read properties of undefined \(reading 'kind'\)/],
   ['bomb_skips_land', A, [['    land(w, { id: 0, side: p.side,', '    if (false) land(w, { id: 0, side: p.side,']], [AIR, 'bomb'], /^bomb: a section dies within 204/],
   ['no_miss', A, [['let miss = Math.trunc((MISS93 * (HP93[STRIKE93] - p.hp)) / HP93[STRIKE93]);', 'let miss = 0;']], [AIR, 'miss'], /^miss: one AA gun: 5 hits before the drop/],
   ['smoke_ignored', A, [['    if (smokeBlocks(w, p.tx, p.tz, p.tx, p.tz)) miss = Math.max(miss, SMOKE_MISS93);\n', '']], [AIR, 'miss'], /^miss: smoke on the target throws it 384 too/],
