@@ -22,7 +22,8 @@ import { startEco, produce, ecoStep, hqAlive } from './eco.ts';
 import { startBridgehead, stepBridgehead } from './bridgehead.ts';
 import { start22, step22 } from './points1022.ts';   // R1022 奪點戰
 import { start24, step24 } from './convoy1024.ts';   // R1024 護送
-import { SHELL_FLARE26, FLARE_ROUNDS26, flares26, flash26, lit26, sight26, spawnFlare26, step26, aiFlare26 } from './night1026.ts';   // R1026 夜戰
+import { SHELL_FLARE26, FLARE_ROUNDS26, flares26, flash26, lit26, sight27, spawnFlare26, step26, aiFlare26 } from './night1026.ts';   // R1026 夜戰
+import { light27 } from './dusk1027.ts';   // R1027 黃昏與拂曉
 import { FORMATION_PLA } from './platoon.ts';
 import { aim91, shotDmg91 } from './support91.ts';   // R091
 import { fireAt1002, reach1002, demo1002, burns1002, burnIn1002, aimFlame } from './engineer1002.ts';   // R1002
@@ -204,10 +205,10 @@ function firstBlockCells(w: World, cells: readonly number[], ignoreBuilding = 0)
 export function spotted(w: World, side: number, x: number, z: number, ignoreSmokeId = 0): boolean {
   if (!inGrid(w, cellOf(x), cellOf(z))) return false;
   if (w.sky && seen93(w, side, x, z)) return true;   // R093 偵察機盤旋：半徑 6 格；看不進還站著的房子、小樹林、煙裡
-  const night = w.rules?.night === 1; let lit: boolean | undefined;   // R1026 夜戰：沒照亮的地方只看得到三分之一（亮不亮用到才算，一次 spotted 最多算一次）
+  const light = light27(w); let lit: boolean | undefined;   // R1026 夜戰：沒照亮的地方只看得到三分之一（亮不亮用到才算，一次 spotted 最多算一次）；R1027 黃昏、拂曉照亮度插
   for (const u of w.units) {
     if (!u.alive || u.ride || u.side !== side || dist(u.x, u.z, x, z) > UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z)) continue;   // R055：站得比那一格高，多看一兩格（沒有高度表＝0）
-    if (night && dist(u.x, u.z, x, z) > sight26(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), true) && !(lit ??= lit26(w, side, x, z))) continue;   // R1026：暗的地方只看三分之一
+    if (light < 100 && dist(u.x, u.z, x, z) > sight27(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), light) && !(lit ??= lit26(w, side, x, z))) continue;   // R1026：暗的地方只看三分之一；R1027 照亮度
     if (smokeBlocks(w, u.x, u.z, x, z, ignoreSmokeId)) continue;
     const cells = lineCells(cellOf(u.x), cellOf(u.z), cellOf(x), cellOf(z), w.n);
     if (w.vegetation && vegetationBlocks(w, cells)) continue;

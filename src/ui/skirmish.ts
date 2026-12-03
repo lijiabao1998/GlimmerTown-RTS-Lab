@@ -9,7 +9,7 @@ import { MAP_HILLS } from '../sim/hillMap.ts';
 import { MAP_HYTHE } from '../sim/hytheMap.ts';
 import { applyMoreHouses } from '../sim/moreHouses.ts';
 import { browserStore, type Store } from './replayStore.ts';
-import { withNight26 } from './night1026.ts';   // R1026 夜戰
+import { withNight26 } from './night1026.ts'; import { time27 } from './dusk1027.ts';   // R1026 夜戰；R1027 黃昏與拂曉
 
 export const FORCE_TEXT = ['', '精簡', '標準', '加倍'];
 export const FORCE_SUB = ['', '約一半', '照原樣', '兩倍'];
@@ -47,7 +47,7 @@ export const SETUP_KEY = 'gtrts.v1.setup';
 export const DEFAULT_SEED = SCRIPT_SEED;
 export const SETUP_PARAMS = ['seed', 'map', 'mode', 'ai', 'force', 'supply', 'ap', 'morale', 'night'];   // night（R1026）   // 網址帶了其中任何一項＝整份照網址，不用存下來的
 export type SetupMap = 'rye' | 'village' | '64' | '96' | 'hills' | 'hythe';   // hills：R055 丘陵；hythe：R090 海斯（128×128）
-export interface SavedSetup { v: 1; map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; ai: number; force: number; supply: number; seed: number; ap?: 1; morale?: 1; rules?: 1; night?: 1 }   // ap（R051）、morale（R052）：開著才有這一欄；rules（R076）：擬真／經典是玩家自己選過的（沒有這一欄、兩條又都沒開＝當時只是預設值）
+export interface SavedSetup { v: 1; map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; ai: number; force: number; supply: number; seed: number; ap?: 1; morale?: 1; rules?: 1; night?: number }   // ap（R051）、morale（R052）：開著才有這一欄；rules（R076）：擬真／經典是玩家自己選過的（沒有這一欄、兩條又都沒開＝當時只是預設值）
 const aiLevel = (v: unknown): number => (v === 1 || v === 3 ? v : 2);
 const three = (v: unknown): number => (v === 1 || v === 3 ? v : 2);
 
@@ -61,7 +61,7 @@ export function loadSetup(store: Store | null): SavedSetup | null {
     const r = x as Record<string, unknown>;
     if (r.v !== 1) return null;
     const seed = typeof r.seed === 'number' && Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= SEED_MAX ? r.seed : DEFAULT_SEED;
-    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}), ...(r.night === 1 ? { night: 1 as const } : {}) };   // R1026 夜戰
+    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}), ...(r.night === 1 || r.night === 2 || r.night === 3 ? { night: r.night } : {}) };   // R1026 夜戰；R1027 黃昏 2、拂曉 3
   } catch { return null; }
 }
 export function saveSetup(store: Store | null, setup: SavedSetup): void {
@@ -94,7 +94,7 @@ export function restoreSetup(q: URLSearchParams, store: Store | null = browserSt
   if (s.seed !== DEFAULT_SEED) q.set('seed', String(s.seed));
   if (s.ap) q.set('ap', '1');
   if (s.morale) q.set('morale', '1');
-  if (s.night && V.r1026) q.set('night', '1');   // R1026 夜戰
+  if (s.night && V.r1026) q.set('night', String(s.night));   // R1026 夜戰（R1027：2、3 要這一頁有那兩顆，initSkirmish 再看）
   if (fresh && !chose) { q.set('ap', '1'); q.set('morale', '1'); }   // R076 之前存的、兩條都沒開：那時候「關」只是預設值，不是選擇
   return q;
 }
@@ -114,9 +114,10 @@ export interface Skirmish {
   readonly merged: boolean;     // R076：設定頁是「擬真／經典」一個選擇（閥開著、兩條規則的閥也都開著）
   choose: (real: boolean | null) => void;   // R076：選擬真（true）、經典（false）；null＝回到預設、當作沒選過
   readonly canMorale: boolean;  // R052：這一頁有這顆開關（閥開著）
-  readonly night: boolean;      // R1026：夜戰
+  readonly night: number;       // R1026：夜戰（1）；R1027：黃昏（2）、拂曉（3）；0＝白天
   readonly canNight: boolean;   // R1026：這一頁有「時間」那一列（閥開著）
-  set: (patch: { force?: number; supply?: number; village?: boolean; hills?: boolean; hythe?: boolean; ai?: number; ap?: boolean; morale?: boolean; night?: boolean }) => void;
+  readonly canDusk: boolean;    // R1027：那一列多「黃昏」「拂曉」兩顆（閥開著）
+  set: (patch: { force?: number; supply?: number; village?: boolean; hills?: boolean; hythe?: boolean; ai?: number; ap?: boolean; morale?: boolean; night?: number }) => void;
   start: (w: World) => RulesCmd | undefined;   // 新的一局：直接套到世界上（布陣時就看得到），回傳要記進紀錄的指令
   adopt: (w: World) => void;                   // R074：接回一局存檔——照那個世界把設定對齊（之後「重新開始」是同一種局），不動世界
 }
@@ -133,19 +134,19 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
   const merged = valves(q).r076 && canAp && canMorale;
   let chosen = merged ? chose : loadSetup(store)?.rules === 1;   // R076：存檔要不要帶「選過」的記號（閥關著的這一頁：原本有就留著，自己不加）
   const s = { force: level(q.get('force')), supply: level(q.get('supply')), village: canVillage && q.get('map') === 'village', hills: canHills && q.get('map') === 'hills', hythe: canHythe && q.get('map') === 'hythe', ai: Math.max(1, Math.min(3, Number(q.get('ai') ?? 2) | 0 || 2)), ap: canAp && q.get('ap') === '1', morale: canMorale && q.get('morale') === '1' };
-  const canNight = valves(q).r1026, keptNight = !canNight && loadSetup(store)?.night === 1; let night = canNight && q.get('night') === '1';   // R1026 夜戰：跟 ap 一樣，閥關著的這一頁不洗掉本機記著的那一項   // 難度的讀法跟 main.ts 一樣
+  const canNight = valves(q).r1026, canDusk = canNight && valves(q).r1027, stored = loadSetup(store)?.night ?? 0; let keptNight = stored && (canNight ? time27(stored, canDusk) : 0) !== stored ? stored : 0; let night = canNight ? time27(q.get('night'), canDusk) : 0;   // R1026 夜戰：跟 ap 一樣，閥關著的這一頁不洗掉本機記著的那一項   // 難度的讀法跟 main.ts 一樣
   // R073：最近開的那一局是哪張圖、哪個模式、哪個種子（start() 從世界讀）；還沒開過局就還沒有東西可存
   let last: { map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; seed: number } | null = null;
   const persist = () => {
     if (!store || !last) return;
     if (keptHills && last.map !== fallback) keptHills = false;   // 玩家在這一頁選了別的地圖：那才是新的選擇
     if (keptHythe && last.map !== fallback) keptHythe = false;
-    const now: SavedSetup = { v: 1, ...last, ...(keptHills ? { map: 'hills' as const } : {}), ...(keptHythe ? { map: 'hythe' as const } : {}), ai: s.ai, force: s.force, supply: s.supply, ...(s.ap || keptAp ? { ap: 1 as const } : {}), ...(s.morale || keptMorale ? { morale: 1 as const } : {}), ...(night || keptNight ? { night: 1 as const } : {}), ...(chosen ? { rules: 1 as const } : {}) }, text = JSON.stringify(now);
+    const now: SavedSetup = { v: 1, ...last, ...(keptHills ? { map: 'hills' as const } : {}), ...(keptHythe ? { map: 'hythe' as const } : {}), ai: s.ai, force: s.force, supply: s.supply, ...(s.ap || keptAp ? { ap: 1 as const } : {}), ...(s.morale || keptMorale ? { morale: 1 as const } : {}), ...(night || keptNight ? { night: night || keptNight } : {}), ...(chosen ? { rules: 1 as const } : {}) }, text = JSON.stringify(now);
     if (!owned) { if (pristine === null) { pristine = text; return; } if (text === pristine) return; owned = true; }
     saveSetup(store, now);
   };
   return {
-    get force() { return s.force; }, get supply() { return s.supply; }, get village() { return s.village; }, get hills() { return s.hills; }, canHills, get hythe() { return s.hythe; }, canHythe, remembers: !!store, get ap() { return s.ap; }, canAp, get morale() { return s.morale; }, get night() { return night; }, canNight, canMorale, help: valves(q).r075, merged,
+    get force() { return s.force; }, get supply() { return s.supply; }, get village() { return s.village; }, get hills() { return s.hills; }, canHills, get hythe() { return s.hythe; }, canHythe, remembers: !!store, get ap() { return s.ap; }, canAp, get morale() { return s.morale; }, get night() { return night; }, canNight, canDusk, canMorale, help: valves(q).r075, merged,
     choose: real => {
       const on = real ?? (DEFAULT_REALISM && merged);
       s.ap = canAp && on; s.morale = canMorale && on; chosen = merged && real !== null;
@@ -160,7 +161,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
       if (p.ai !== undefined) s.ai = aiLevel(p.ai);
       if (p.ap !== undefined) s.ap = canAp && p.ap;
       if (p.morale !== undefined) s.morale = canMorale && p.morale;
-      if (p.night !== undefined) night = canNight && p.night;   // R1026
+      if (p.night !== undefined && canNight) { night = time27(p.night, canDusk); keptNight = 0; }   // R1026；R1027 黃昏、拂曉（這一頁選過了，本機記著的那一項才換掉）
       persist();
     },
     start: w => {
@@ -175,7 +176,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
       return out;
     },
     adopt: w => {
-      night = canNight && w.rules?.night === 1;   // R1026
+      night = canNight ? time27(w.rules?.night, canDusk) : 0;   // R1026；R1027
       s.force = three(w.rules?.force); s.supply = three(w.rules?.income); s.ap = canAp && w.rules?.ap === 1; s.morale = canMorale && !!w.rules?.morale;
       s.village = canVillage && !w.map && w.n === 32; s.hills = canHills && w.map === MAP_HILLS; s.hythe = canHythe && w.map === MAP_HYTHE;
       s.ai = aiLevel(w.ai?.find(a => a.side === 1)?.level ?? s.ai);

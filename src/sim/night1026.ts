@@ -3,6 +3,7 @@
 // 只用整數、不抽亂數。沒有 night 的世界逐位照舊（雜湊只在有 w.flares、u.fl 時多折）。卡面：docs/tasks/R1026-夜戰.md（數字暫定：先內容與模式，平衡之後再量）。
 import { SUB, TICK_HZ, UNIT_KINDS, UK_HOWITZER, UK_MORTAR, ORD_FIRE_AT, cellOf, inGrid, type World, type Unit, type Shell } from './world.ts';
 import { dist } from './math.ts';
+import { light27, AI_LIGHT27 } from './dusk1027.ts';   // R1027 黃昏與拂曉：亮度
 
 export const SIGHT26 = 33;              // 夜裡看得到白天的幾成（百分比）：有月亮的晚上（卡面出處 1、2）
 export const SIGHT_MIN26 = 2 * SUB;     // 再黑也看得到 2 格（200 公尺）以內
@@ -15,7 +16,7 @@ export const FLARE_ROUNDS26 = 1;        // 點一次打一發
 
 export interface Flare26 { id: number; side: number; x: number; z: number; until: number }
 
-export const night26 = (w: World): boolean => w.rules?.night === 1;
+export const night26 = (w: World): boolean => !!w.rules?.night;   // R1027：夜晚（1）、黃昏（2）、拂曉（3）都算有時間的局（亮不亮看 light27）
 // 能打照明彈的：榴彈砲、迫擊砲（夜裡才收）
 export const flares26 = (w: World, kind: number): boolean => night26(w) && (kind === UK_HOWITZER || kind === UK_MORTAR);
 
@@ -29,9 +30,12 @@ export function lit26(w: World, side: number, x: number, z: number): boolean {
 
 // spotted() 用：暗的地方看得到的距離（亮的地方照原樣）
 export const sight26 = (r: number, dark: boolean): number => (dark ? Math.min(r, Math.max(SIGHT_MIN26, Math.floor((r * SIGHT26) / 100))) : r);   // 再怎麼樣不比白天遠
+// R1027：亮度 light（0–100）下看得到的距離——白天的 SIGHT26% ＋ (100 − SIGHT26)% × 亮度／100；最少 2 格、不比白天遠。亮度 0 就是上面那一行（夜晚的局逐位照舊）
+export const sight27 = (r: number, light: number): number =>
+  light <= 0 ? sight26(r, true) : light >= 100 ? r : Math.min(r, Math.max(SIGHT_MIN26, Math.floor((r * (SIGHT26 * 100 + (100 - SIGHT26) * light)) / 10000)));
 
 // 開火：夜裡記下火光亮到哪一步
-export function flash26(w: World, u: Unit): void { if (night26(w)) u.fl = w.tick + FLASH26; }
+export function flash26(w: World, u: Unit): void { if (night26(w) && light27(w) < 100) u.fl = w.tick + FLASH26; }   // R1027：天還亮著（黃昏前、拂曉後）不算
 
 // 照明彈落地（step.ts 的 land）：落在圖外的不算
 export function spawnFlare26(w: World, s: Shell): void {
@@ -47,10 +51,10 @@ export function step26(w: World): void {
   for (const u of w.units) if (u.fl !== undefined && u.fl <= w.tick) delete u.fl;
 }
 
-// 存檔讀回：night 只有 1；沒有 night 就沒有照明彈、火光、照明彈任務；欄位是整數、範圍對
+// 存檔讀回：night 只有 1（R1027 起 1–3）；沒有 night 就沒有照明彈、火光、照明彈任務；欄位是整數、範圍對
 export function ok26(r: Record<string, unknown>): boolean {
   const rules = r.rules as { night?: unknown } | undefined, on = rules?.night !== undefined;
-  if (on && rules!.night !== 1) return false;
+  if (on && rules!.night !== 1 && rules!.night !== 2 && rules!.night !== 3) return false;   // R1027：2 黃昏、3 拂曉
   const tick = r.tick as number, n = r.n as number, limit = n * SUB - 1;
   if (r.flares !== undefined) {
     if (!on || !Array.isArray(r.flares) || r.flares.length > FLARE_CAP26) return false;
@@ -76,6 +80,7 @@ export function ok26(r: Record<string, unknown>): boolean {
 export const AHEAD26 = 3 * SUB;
 export function aiFlare26(w: World, side: number): { t: 'fireAt'; side: number; ids: number[]; x: number; z: number; ammo: 'flare' } | null {
   if (!night26(w) || w.winner >= 0) return null;
+  if (light27(w) > AI_LIGHT27) return null;   // R1027：黃昏要暗過一半才打、拂曉亮過一半就不打
   if (w.flares?.some(f => f.side === side && f.until > w.tick) || w.shells.some(s => s.fl && s.side === side)) return null;
   const id = w.eco?.hq[1 - side] ?? 0, hq = id ? w.blds[id - 1] : null;
   if (!hq || hq.hp <= 0) return null;

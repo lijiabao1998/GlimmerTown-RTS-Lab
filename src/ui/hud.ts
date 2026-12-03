@@ -4,7 +4,8 @@ import type { AmmoMode } from './smoke.ts';
 export interface HudState {
   audio?: { enabled: boolean; state: 'off' | 'on' | 'paused' | 'pending' | 'unavailable' }; // R117：只呈現實際音訊狀態
   ammo?: AmmoMode; howitzers?: number; // R107：只供榴彈砲的煙幕彈
-  night?: boolean;   // R1026 夜戰：彈種鍵的說明多一格照明
+  night?: boolean;   // R1026 夜戰：彈種鍵的說明多一格照明（R1027：黃昏、拂曉的局也是）
+  clock?: string;    // R1027 黃昏與拂曉：狀態列最後寫還要多久天黑／天亮
   tick: number; paused: boolean; speed: number; fireMode: boolean; winner: number;   // winner：照「我方」——0＝我方贏、1＝敵方贏（R085：總機換算好）
   mine: number; theirs: number; tanks: number; guns: number; observers: number; infantry?: number; mg?: number; sniper?: number; at91?: number; eng?: number; flame?: number;   // R091、R1002
   trucks?: number; halftracks?: number; loaded?: number; crew?: number;   // R092；crew：R1020 棄車的乘員
@@ -34,6 +35,8 @@ export interface HudActions {
   toggleAudio?: () => void; // R117：可選，不在 HUD 內建立音訊
 }
 export interface Hud { update: () => void; frame: () => void; vehicleFrame: (info: string) => void; bombardFrame: (info: string) => void }
+// R1027：狀態列的倒數（「全黑還有 1:00」）在窄螢幕不從中間折斷——字之間加不換行的連接符、空白換成不換行空白（前面的全形空白照舊可以換行）
+const whole27 = (s: string): string => [...s.replace(/ /g, '\u00a0')].join('\u2060');
 
 export function initHud(a: HudActions): Hud {
   const root = document.createElement('div');
@@ -98,7 +101,7 @@ export function initHud(a: HudActions): Hud {
     $('b-ammo').setAttribute('aria-pressed', String(smoke || flare));
     $('b-ammo').setAttribute('aria-label', flare ? '彈種：照明；點按切換高爆' : smoke && s.night ? '彈種：煙幕；點按切換照明' : smoke ? '彈種：煙幕；點按切換高爆' : '彈種：高爆；點按切換煙幕');   // R1026：夜裡煙幕之後是照明（src/ui/night1026.ts 的 nextAmmo26）
     ($('b-ammo') as HTMLButtonElement).disabled = !!s.build;
-    $('count').textContent = `我方 ${s.mine}　可見敵 ${s.theirs}${s.mode ? `　${s.mode}` : s.ai ? `　電腦：${s.ai}` : ''}`;
+    $('count').textContent = `我方 ${s.mine}　可見敵 ${s.theirs}${s.mode ? `　${s.mode}` : s.ai ? `　電腦：${s.ai}` : ''}${s.clock ? `　${whole27(s.clock)}` : ''}`;   // R1027：黃昏、拂曉的倒數（窄螢幕折行時整段一起換行）
     const sel = s.tanks + s.guns + s.observers + (s.infantry ?? 0) + (s.mg ?? 0) + (s.sniper ?? 0) + (s.at91 ?? 0) + (s.eng ?? 0) + (s.flame ?? 0) + (s.trucks ?? 0) + (s.halftracks ?? 0) + (s.crew ?? 0);
     $('hint').textContent = s.hint !== undefined ? s.hint : s.fireMode && smoke
       ? `${s.howitzers ? `已選榴彈砲 ${s.howitzers}：點地面、敵人或房子布煙；混選的其他單位不動。` : '煙幕只供榴彈砲：先點我方榴彈砲選取。'}煙幕無傷害，遮住雙方視線；按「砲擊」恢復移動／攻擊。`
