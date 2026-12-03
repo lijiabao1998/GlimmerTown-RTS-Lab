@@ -21,6 +21,7 @@ import { vegetationAt, vegetationBlocks } from './vegetation.ts';
 import { startEco, produce, ecoStep, hqAlive } from './eco.ts';
 import { startBridgehead, stepBridgehead } from './bridgehead.ts';
 import { start22, step22 } from './points1022.ts';   // R1022 奪點戰
+import { start24, step24 } from './convoy1024.ts';   // R1024 護送
 import { FORMATION_PLA } from './platoon.ts';
 import { aim91, shotDmg91 } from './support91.ts';   // R091
 import { fireAt1002, reach1002, demo1002, burns1002, burnIn1002, aimFlame } from './engineer1002.ts';   // R1002
@@ -45,6 +46,7 @@ export type Command =
   | { t: 'landing'; drop?: number; hd?: number; stage?: number; carry?: number[]; evac?: number }   // R1016 drop＝1：第 3、5、7 波有空降；R1017 hd＝1：本土防衛的兵器。R1015 海岸防守：第 0 步、地圖之後、eco 之前套（同 zombies）
   | { t: 'bridgehead' }
   | { t: 'points' }   // R1022 奪點戰
+  | { t: 'convoy' }   // R1024 護送
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
   | { t: 'fireAt'; side: number; ids: number[]; x: number; z: number; ammo?: 'smoke' }
@@ -79,6 +81,8 @@ const unitById = (w: World, id: number): Unit | null => (id >= 1 && id <= w.unit
 
 // 指令只認：屬於下指令那一方、還活著的單位；座標夾進地圖；攻擊目標要是活著的敵人
 export function applyCommand(w: World, cmd: Command): SandboxError | null | void {
+  if ((cmd.t === 'bridgehead' || cmd.t === 'points') && w.convoy) return;   // R1024：護送先到的局不建橋頭、不放據點
+  if (cmd.t === 'convoy') { start24(w); return; }   // R1024
   if (cmd.t === 'bridgehead') { startBridgehead(w); return; }
   if (cmd.t === 'points') { start22(w); return; }   // R1022
   if (cmd.t === 'sandboxPlace' || cmd.t === 'sandboxRun' || cmd.t === 'sandboxReset') return applySandbox(w, cmd);
@@ -589,6 +593,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (!w.sandbox) checkWinner(w);
   if (w.bridgehead) stepBridgehead(w);
   if (w.points) step22(w);   // R1022 奪點戰：佔、補給、扣點、扣光的輸
+  if (w.convoy) step24(w);   // R1024 護送：算送到與被毀、出下一台、定勝負
   w.tick++;
   advanceSmoke(w);
   updateCounterbattery(w);

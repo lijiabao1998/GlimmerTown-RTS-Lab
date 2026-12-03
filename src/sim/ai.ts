@@ -4,8 +4,7 @@ import { queueUnits } from './platoon.ts';
 import { dist } from './math.ts';
 import { hqAlive } from './eco.ts';
 import { armorPct, ARMOR_FRONT } from './armor.ts';
-import { away1014 } from './ai1014.ts';   // R1014 第五版
-import { away22 } from './ai1022.ts';   // R1022 奪點戰
+import { awayFive24 } from './ai1024.ts';   // R1014 第五版搶橋、R1022 奪點戰、R1024 護送：前面的戰術看不到哪些單位
 import {
   SUB, center, cellOf, inGrid, cellIdx, blocks, bldAt, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY,
   UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, ORD_IDLE, ORD_ATTACK, SIDE_PLAYER, type World, type Unit, type AiState,
@@ -71,7 +70,7 @@ function turnStep(w: World, u: Unit, t: Unit): [number, number] | null {
 export function aiThink(w: World, st: AiState, spotted: Spotted): AiCmd[] {
   const out: AiCmd[] = [], side = st.side, lv = st.level;
   const seen = w.units.filter(u => u.alive && !u.ride && u.side !== side && spotted(w, side, u.x, u.z));
-  const away = st.five ? (w.points ? away22(w, st, seen) : away1014(w, st, seen)) : null;   // R1022：奪點戰的據點小隊也看不到   // R1014 第五版：守橋的小隊第一版看不到（不然它常被當成坦克組帶頭的那台，整組被拉向橋邊）
+  const away = st.five ? awayFive24(w, st, seen) : null;   // R1024：護送的小隊與還在路上的卡車也看不到（awayFive24 照模式挑）   // R1022：奪點戰的據點小隊也看不到   // R1014 第五版：守橋的小隊第一版看不到（不然它常被當成坦克組帶頭的那台，整組被拉向橋邊）
   const mine = w.units.filter(u => u.alive && u.side === side && !away?.has(u.id));
   if (seen.length) {   // 記住最後看到敵人的地方（重心），之後朝那裡推進
     let sx = 0, sz = 0;

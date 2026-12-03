@@ -98,7 +98,8 @@ export function tpOk(r: Record<string, unknown>): boolean {
   if (e && e.tp !== undefined && e.tp !== 1 && e.tp !== 2) return false;   // R030：2＝被拒絕的攻擊、射擊不卸砲
   const car = (k: unknown) => k === UK_TRUCK || k === UK_HALFTRACK;
   if (e?.tp !== 1 && e?.tp !== 2) {
-    if (units.some(u => car(u.kind) || u.ride !== undefined || u.towBy !== undefined)) return false;
+    const convoy = new Set(((r.convoy as { trucks?: { id: number }[] } | undefined)?.trucks ?? []).map(t => t.id));   // R1024：護送的卡車不用 tp（ok24 驗它們是卡車）
+    if (units.some(u => (car(u.kind) && !convoy.has(u.id as number)) || u.ride !== undefined || u.towBy !== undefined)) return false;
     return !(e && Array.isArray(e.queue) && e.queue.some(q => Array.isArray(q) && q.some(car)));
   }
   const used = new Set<number>();

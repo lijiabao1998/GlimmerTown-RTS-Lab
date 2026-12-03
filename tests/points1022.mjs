@@ -252,17 +252,17 @@ group('wiring', () => {
   const main = src('src/main.ts');
   assert(main.includes("if (V.r019 && pointsMode22(q, V.r1022, w)) issue({ t: 'points' }); else if (V.r149"), 'wiring: the battle start sends points (after eco) instead of the bridgehead');
   assert(main.includes("...(V.r1022 ? { points: () => { togglePoints22(q); reset(); } } : {})"), 'wiring: the points key resets into the mode');
-  assert(main.includes("mode: pointsMode22(q, V.r1022, w) ? 'points' : w.sandbox ?"), 'wiring: the start menu sees the points mode');
+  assert(main.includes("pointsMode22(q, V.r1022, w) ? 'points' : w.sandbox ?"), 'wiring: the start menu sees the points mode');
   assert(main.includes('w.points ? pointsLine22(w, SIDE_PLAYER) : undefined'), 'wiring: the status line shows the score');
   assert(src('src/valves.ts').includes("get r1022() { return on('1022'); }"), 'wiring: the valve exists');
   assert(src('src/ui/minimap.ts').includes('drawPoints22(ctx, w, SIDE_PLAYER, counterbatteryProject)'), 'wiring: the minimap draws the points');
   const battle = src('src/render/battle.ts');
   assert(battle.includes('readonly pts22 = new Points22View(this.scene);') && battle.includes('this.pts22.paint(w);'), 'wiring: the battle view draws the rings and poles');
   assert(src('src/sim/ai2.ts').includes('if (st.five && w.points) points22(w, st, all, seen, override);'), 'wiring: the fifth AI takes points');
-  assert(src('src/sim/ai.ts').includes('w.points ? away22(w, st, seen) : away1014(w, st, seen)'), 'wiring: the point squads are hidden from the first AI\'s tactics');
+  assert(src('src/sim/ai1024.ts').includes('w.points ? away22(w, st, seen) : away1014(w, st, seen)') && src('src/sim/ai.ts').includes('awayFive24(w, st, seen)') && src('src/sim/ai2.ts').includes('awayFive24(w, st, seen)'), 'wiring: the point squads are hidden from the first AI\'s tactics');
   assert(src('src/ui/startMenu.ts').includes("...(el('points-pick') ? ['points' as const] : [])"), 'wiring: the start menu offers points on every map');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1022 = /(^|&)noR1022=/.test(full1021) ? full1021 : `${full1021 ? full1021 + '&' : ''}noR1022=1`;") && /const full1023 = [^\n]*full1022/.test(cdp) && /url87 = [^\n]*full1023/.test(cdp),'wiring: tools/cdp.mjs opens pages with noR1022=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1022 = /(^|&)noR1022=/.test(full1021) ? full1021 : `${full1021 ? full1021 + '&' : ''}noR1022=1`;") && /const full1023 = [^\n]*full1022/.test(cdp) && /const full1024 = [^\n]*full1023/.test(cdp) && /url87 = [^\n]*full1024/.test(cdp),'wiring: tools/cdp.mjs opens pages with noR1022=1 unless a guard says otherwise');
 });
 
 assert(groups > 0, `no group named ${only}`);
