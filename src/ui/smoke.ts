@@ -8,8 +8,9 @@ import { TECH50 } from '../sim/tech50.ts';   // R1004：自己的工地、兵營
 import { bag1007Route } from './sandbag1007.ts';   // R1007 沙包
 import { route1009 } from './mines1009.ts';   // R1009 地雷
 import { bridge1010Route } from './bridge1010.ts';   // R1010 炸橋與修橋
+import { flareRoute26 } from './night1026.ts';   // R1026 照明彈
 
-export type AmmoMode = 'he' | 'smoke';
+export type AmmoMode = 'he' | 'smoke' | 'flare';   // R1026：照明（夜裡才輪得到）
 export interface OrderHit {
   unit: number;
   building: [number, number] | null;
@@ -24,6 +25,7 @@ const validCell = (w: World, x: number, z: number) => Number.isInteger(x) && Num
 export function routeBattleOrder(w: World, selected: Iterable<number>, fireMode: boolean, ammo: AmmoMode, hit: OrderHit): OrderRoute | null {
   const air = air93Route(w, hit); if (air !== undefined) return air;   // R093 空中鍵：不用先選單位
   const b50 = tech50Route(w, selected, hit); if (b50 !== undefined) return b50;   // R050 建造：選好要蓋的之後，點地圖＝放工地（帶選取裡的工兵）
+  const f26 = flareRoute26(w, selected, fireMode, ammo, hit); if (f26 !== undefined) return f26;   // R1026 照明彈：砲擊模式、彈種是照明
   const m9 = route1009(w, selected, hit, fireMode, ammo); if (m9 !== undefined) return m9;   // R1009 地雷：選好了＝布雷帶；沒選好、點到我方知道的雷＝只有工兵去排（點敵兵、煙幕模式照舊）
   const ids = [...selected].filter(id => w.units[id - 1]?.alive && w.units[id - 1].side === SIDE_PLAYER);
   if (!ids.length) return null;

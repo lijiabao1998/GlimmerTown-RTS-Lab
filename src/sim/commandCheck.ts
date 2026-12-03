@@ -23,7 +23,7 @@ export function isCommand(x: unknown): x is Command {
   switch (c.t) {
     case 'move': return side(c.side) && ids(c.ids) && int(c.x) && int(c.z);
     case 'attack': return side(c.side) && ids(c.ids) && int(c.target);
-    case 'fireAt': return side(c.side) && ids(c.ids) && int(c.x) && int(c.z) && (c.ammo === undefined || c.ammo === 'smoke');
+    case 'fireAt': return side(c.side) && ids(c.ids) && int(c.x) && int(c.z) && (c.ammo === undefined || c.ammo === 'smoke' || c.ammo === 'flare');   // R1026 照明彈（收不收由 step.ts 看 night 與兵種）
     case 'fireDiscipline': return side(c.side) && ids(c.ids) && typeof c.hold === 'boolean';
     case 'stop': return side(c.side) && ids(c.ids);
     case 'build': case 'trench': return side(c.side) && int(c.kind) && int(c.x) && int(c.z) && optInt(c.rot);

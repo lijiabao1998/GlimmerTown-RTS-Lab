@@ -17,6 +17,7 @@ import { partsOk20 } from './parts1020.ts';   // R1020
 import { heOk21 } from './he1021.ts';   // R1021
 import { ok22 } from './points1022.ts';   // R1022
 import { ok24 } from './convoy1024.ts';   // R1024
+import { ok26 } from './night1026.ts';   // R1026
 import { UNIT_KINDS, type World } from './world.ts';
 import { HEIGHT_MAX } from './terrain.ts';
 
@@ -88,6 +89,7 @@ export function decodeWorld(x: unknown): World | null {
   if (!landOk(r)) return null;   // R1015：沒有 landing 就沒有 49 號（駁船）；有的話只在海斯、欄位範圍對、每艘船指到駁船
   if (!ok22(r)) return null;   // R1022：三個據點、點數 0–500、進度與鐘在範圍裡；要 eco、跟沙盒喪屍海岸防守橋頭都不並存
   if (!ok24(r)) return null;   // R1024：要 eco、跟沙盒喪屍海岸防守橋頭據點都不並存；車的編號是玩家的卡車、狀態跟活不活對得上、送到加被毀對得上
+  if (!ok26(r)) return null;   // R1026：night 只有 1；沒有 night 就沒有照明彈、火光、照明彈任務；範圍對
   if (!heOk21(r)) return null;   // R1021：he 只有 1；直射的高爆彈只在規則開著、級數 1–7
   if (!partsOk20(r)) return null;   // R1020：parts 只有 1；部位只在活著、會壞部位的車上、範圍對；修理倒數只跟著斷著的履帶
   let vegetation: World['vegetation'];

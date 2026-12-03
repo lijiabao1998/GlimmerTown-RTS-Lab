@@ -4,6 +4,7 @@
 // R046 遭遇戰設定：多一顆「遭遇戰設定」鍵與設定頁（兵力、補給速度、種子）、地圖多一顆「村莊」；host.skirmish 沒有（?noR046=1）時跟 R069 一模一樣。
 import { FORCE_TEXT, FORCE_SUB, SUPPLY_TEXT, SUPPLY_SUB, DEFAULT_SEED, setupSummary, parseSeed, randomSeed, type Skirmish } from './skirmish.ts';
 import { netAvailable, netVersusAvailable, openNetPanel } from '../net/client.ts';   // R083 連線合作；R085 連線對戰
+import { NIGHT_ROW26, DAY_SUB26, NIGHT_SUB26, nightSummary26 } from './night1026.ts';   // R1026 夜戰
 export type MapChoice = 'rye' | 'village' | 'hills' | 'hythe' | 'large' | 'town';
 export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac' | 'points' | 'convoy';   // R1024 convoy＝護送（每張圖都有）   // R1022 points＝奪點戰（五張圖都有）   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
 export type MenuKind = 'start' | 'pause';
@@ -13,7 +14,7 @@ export interface MenuView {
   maps: MapChoice[]; modes: ModeChoice[];
   aiOn: boolean; rye: boolean; tutorial: boolean; audio: boolean | null;   // audio：null＝沒有音效鍵
   resume: boolean;   // 從「選單」鍵打開（布陣中）：主鍵是「繼續」與「重新開始」，不是「開始」
-  setup?: { force: number; supply: number; seed: number; reset?: boolean; ap?: boolean; morale?: boolean; help?: boolean; merged?: boolean };   // merged（R076）：兩條規則收成「擬真／經典」一個選擇   // ap（R051）、morale（R052）：有哪一欄，「擬真規則」那一列就有哪一顆   // R046：有才顯示「遭遇戰設定」；reset（R073）：設定頁有「恢復預設」
+  setup?: { force: number; supply: number; seed: number; reset?: boolean; ap?: boolean; morale?: boolean; help?: boolean; merged?: boolean; night?: boolean };   // night（R1026）：有這一欄才有「時間」那一列   // merged（R076）：兩條規則收成「擬真／經典」一個選擇   // ap（R051）、morale（R052）：有哪一欄，「擬真規則」那一列就有哪一顆   // R046：有才顯示「遭遇戰設定」；reset（R073）：設定頁有「恢復預設」
   page?: 'setup';                                              // R046：現在看的是設定頁
   replays?: boolean;                                           // R047：有重播面板可開
   saved?: string;                                              // R074：有可以接的存檔（這行字是鍵下面的小字）
@@ -58,6 +59,10 @@ export function menuLayout(v: MenuView): MenuLayout {
         ...(s.ap === undefined ? [] : [{ id: 'sm-ap', label: '穿甲與裝甲厚度', sub: s.ap ? '開：穿不透就彈開' : '關：打中就有傷害', pressed: s.ap }]),   // R051
         ...(s.morale === undefined ? [] : [{ id: 'sm-morale', label: '士氣與壓制', sub: s.morale ? '開：被壓住會趴下、會退' : '關：只看血量', pressed: s.morale }]),   // R052
       ], ...(s.help ? { note: rulesNote(s.ap !== undefined, s.morale !== undefined) } : {}) }]),   // R075：這一列下面的說明
+      ...(s.night === undefined ? [] : [{ id: 'sm-times', title: NIGHT_ROW26, items: [   // R1026 夜戰
+        { id: 'sm-day', label: '白天', sub: DAY_SUB26, pressed: !s.night },
+        { id: 'sm-night', label: '夜晚', sub: NIGHT_SUB26, pressed: s.night },
+      ] }]),
       { id: 'sm-seeds', title: '種子（同一個種子＝同一張圖、同一局）', items: [{ id: 'sm-seed', label: String(s.seed), input: true }, { id: 'sm-seed-roll', label: '隨機' }] },
     ] };
   }
@@ -68,7 +73,7 @@ export function menuLayout(v: MenuView): MenuLayout {
   }
   if (v.modes.length > 1) rows.push({ id: 'sm-modes', title: '模式', items: v.modes.map(m => ({ id: `sm-mode-${m}`, label: MODE_TEXT[m], pressed: v.mode === m })) });
   if (v.aiOn && v.mode === 'battle') rows.push({ id: 'sm-ais', title: '電腦難度', items: [1, 2, 3].map(n => ({ id: `sm-ai-${n}`, label: AI_TEXT[n], pressed: v.ai === n })) });
-  if (v.setup && v.mode !== 'sandbox') rows.push({ id: 'sm-setups', title: '', items: [{ id: 'sm-setup', label: '遭遇戰設定', sub: setupSummary(v.setup.force, v.setup.supply, v.setup.seed, v.setup.ap, v.setup.morale, v.setup.merged) }] });
+  if (v.setup && v.mode !== 'sandbox') rows.push({ id: 'sm-setups', title: '', items: [{ id: 'sm-setup', label: '遭遇戰設定', sub: setupSummary(v.setup.force, v.setup.supply, v.setup.seed, v.setup.ap, v.setup.morale, v.setup.merged) + nightSummary26(!!v.setup.night) }] });   // R1026：夜晚多寫「 · 夜晚」
   const saved: MenuItem[] = v.saved ? [{ id: 'sm-continue', label: '繼續上一局', sub: v.saved }] : [];   // R074：有存檔才有這顆鍵
   const main: MenuItem[] = v.resume ? [{ id: 'sm-resume', label: '繼續' }, ...saved, { id: 'sm-restart', label: '重新開始' }]   // 布陣中從「選單」鍵叫出來的：「繼續」是回到這一局的布陣，「繼續上一局」是存檔的那一局
     : [...saved, { id: 'sm-start', label: '開始' }];   // 開頁的那一張：有存檔時「繼續上一局」是主鍵
@@ -183,7 +188,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     if (sk?.canHythe) maps.push('hythe');   // R090：海斯（128×128）排在最後
     return { kind, map: sk?.village && s.map === 'rye' ? 'village' : sk?.hills && s.map === 'rye' ? 'hills' : sk?.hythe && s.map === 'rye' ? 'hythe' : s.map, mode: s.mode, ai: host.ai(), maps, modes, aiOn: host.aiOn, rye: s.rye,
       tutorial: !!tut && !tut.hidden, audio: audio && host.audio ? audio.getAttribute('aria-pressed') === 'true' : null, resume: kind === 'start' && resume,
-      ...(sk && host.seed ? { setup: { force: sk.force, supply: sk.supply, seed: host.seed(), ...(sk.remembers ? { reset: true } : {}), ...(sk.canAp ? { ap: sk.ap } : {}), ...(sk.canMorale ? { morale: sk.morale } : {}), ...(sk.help ? { help: true } : {}), ...(sk.merged ? { merged: true } : {}) }, page } : {}), ...(host.replays ? { replays: true } : {}), ...(kind === 'start' && host.saved?.() ? { saved: host.saved()! } : {}), ...(netAvailable() ? { net: true, ...(netVersusAvailable() ? { vs: true } : {}) } : {}) };
+      ...(sk && host.seed ? { setup: { force: sk.force, supply: sk.supply, seed: host.seed(), ...(sk.remembers ? { reset: true } : {}), ...(sk.canAp ? { ap: sk.ap } : {}), ...(sk.canMorale ? { morale: sk.morale } : {}), ...(sk.help ? { help: true } : {}), ...(sk.merged ? { merged: true } : {}), ...(sk.canNight ? { night: sk.night } : {}) }, page } : {}), ...(host.replays ? { replays: true } : {}), ...(kind === 'start' && host.saved?.() ? { saved: host.saved()! } : {}), ...(netAvailable() ? { net: true, ...(netVersusAvailable() ? { vs: true } : {}) } : {}) };
   };
   function render() {
     const m = menuLayout(view()), focused = root.contains(document.activeElement) ? document.activeElement!.id : '';
@@ -233,6 +238,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     const village = id === 'sm-map-village', hills = id === 'sm-map-hills', hythe = id === 'sm-map-hythe';   // R055：丘陵跟村莊一樣，是 32×32 那一格的另一張圖；R090 海斯也掛在這一格
     let fresh = !!sk && id.startsWith('sm-map-') && (sk.village !== village || sk.hills !== hills || sk.hythe !== hythe);
     if (fresh) sk!.set({ village, hills, hythe });
+    if (sk && id === 'sm-setup-reset') sk.set({ night: false });   // R1026：恢復預設也回到白天（下面兩行恢復預設被守衛逐字錨著）
     if (id.startsWith('sm-map-')) for (let i = 0, b; i < 3 && (b = mapStep(host.state().map, village || hills || hythe ? 'rye' : id.slice(7) as MapChoice)); i++) { press(b); fresh = false; }
     else if (id.startsWith('sm-mode-')) for (let i = 0, b; i < 3 && (b = modeStep(host.state().mode, id.slice(8) as ModeChoice)); i++) press(b);
     else if (id.startsWith('sm-ai-')) { host.ai(Number(id.slice(6))); sk?.set({ ai: Number(id.slice(6)) }); }   // R073：難度也記下來（換難度不會重開一局）
@@ -242,6 +248,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     else if (sk?.merged && id === 'sm-setup-reset') { sk.set({ force: 2, supply: 2 }); sk.choose(null); host.seed?.(DEFAULT_SEED); fresh = true; }   // R076：規則回到預設、當作沒選過
     else if (sk?.merged && (id === 'sm-real' || id === 'sm-classic')) { sk.choose(id === 'sm-real'); fresh = true; }   // R076 擬真／經典
     else if (sk && id === 'sm-setup-reset') { sk.set({ force: 2, supply: 2, ap: false, morale: false }); host.seed?.(DEFAULT_SEED); fresh = true; }
+    else if (sk && (id === 'sm-day' || id === 'sm-night')) { sk.set({ night: id === 'sm-night' }); fresh = true; }   // R1026 白天／夜晚
     else if (sk && id === 'sm-morale') { sk.set({ morale: !sk.morale }); fresh = true; }   // R052 擬真規則的開關
     else if (sk && id === 'sm-ap') { sk.set({ ap: !sk.ap }); fresh = true; }   // R051 擬真規則的開關   // R073 恢復預設：兵力、補給、種子
     if (fresh) host.reset?.();
