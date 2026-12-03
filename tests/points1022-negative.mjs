@@ -71,7 +71,7 @@ const cases = [
   ['valve_gone', 'src/valves.ts', [["get r1022() { return on('1022'); }", 'get r1022() { return true; }']], 'wiring', /^wiring: the valve exists/],
   ['minimap_off', 'src/ui/minimap.ts', [[' drawPoints22(ctx, w, SIDE_PLAYER, counterbatteryProject);', '']], 'wiring', /^wiring: the minimap draws the points/],
   ['render_off', 'src/render/battle.ts', [[' this.pts22.paint(w);', '']], 'wiring', /^wiring: the battle view draws/],
-  ['ai_hidden', 'src/sim/ai.ts', [['(w.points ? away22(w, st, seen) : away1014(w, st, seen))', 'away1014(w, st, seen)']], 'wiring', /^wiring: the point squads are hidden/],
+  ['ai_hidden', 'src/sim/ai1024.ts', [['w.points ? away22(w, st, seen) : away1014(w, st, seen)', 'away1014(w, st, seen)']], 'wiring', /^wiring: the point squads are hidden/],
   ['menu_offer', 'src/ui/startMenu.ts', [["...(el('points-pick') ? ['points' as const] : []), ", '']], 'wiring', /^wiring: the start menu offers points/],
   ['cdp_default', 'tools/cdp.mjs', [['const full1022 = /(^|&)noR1022=/.test(full1021) ? full1021 :', 'const full1022 = full1021; const unused1022 = /(^|&)noR1022=/.test(full1021) ? full1021 :']], 'wiring', /^wiring: tools\/cdp\.mjs opens pages with noR1022=1/],
 ];
