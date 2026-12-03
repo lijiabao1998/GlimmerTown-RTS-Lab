@@ -7,6 +7,7 @@ import { reloads, canFire } from './morale.ts';
 import { hqAlive } from './eco.ts';
 import { smokeBlocks } from './smoke.ts';
 import { vegetationAt, VEG_WOOD } from './vegetation.ts';
+import { fog56 } from './weather056.ts';   // R056 天候
 
 export const STRIKE93 = 1, RECON93 = 2, DROP16 = 3, GLIDER16 = 4;   // R1016：3 運輸機、4 滑翔機（海岸防守的空降才有，airborne1016.ts 放上天；不能叫）
 // 照種類編號查：[0, 轟炸, 偵察, 運輸機, 滑翔機]（數字與出處在卡面「數字」；都是暫定；R1016 的兩種見 R1016 卡面）
@@ -37,6 +38,7 @@ export const end93 = (p: Plane93): number => (p.kind === GLIDER16 ? p.T : 2 * p.
 export function call93(w: World, side: number, kind: number, x: number, z: number, see: Spot): void {
   const e = w.eco;
   if (!e?.air || w.zombies || w.winner >= 0) return;
+  if (fog56(w)) return;   // R056：霧裡飛機不飛（不扣補給、不動冷卻）
   if ((side !== 0 && side !== 1) || (kind !== STRIKE93 && kind !== RECON93) || !hqAlive(w, side)) return;
   const gx = Math.max(0, Math.min(w.n - 1, x)), gz = Math.max(0, Math.min(w.n - 1, z)), slot = slotOf(side, kind);
   if (w.sky && (w.sky.ready[slot] > w.tick || w.sky.planes.some(p => p.side === side && p.kind === kind))) return;   // 冷卻中；這一方這一種已經有一架

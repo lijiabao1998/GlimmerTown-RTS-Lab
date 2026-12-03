@@ -34,7 +34,7 @@ assert.equal(SETUP_KEY.startsWith('gtrts.v1.'), true, 'format: the key starts wi
 }
 
 // ---- 驗收 2：填進網址參數的規則 ----
-assert.deepEqual(SETUP_PARAMS, ['seed', 'map', 'mode', 'ai', 'force', 'supply', 'ap', 'morale', 'night'], 'fixture: the setup items (R051 added ap, R052 added morale, R1026 added night)');
+assert.deepEqual(SETUP_PARAMS, ['seed', 'map', 'mode', 'ai', 'force', 'supply', 'ap', 'morale', 'night', 'weather'], 'fixture: the setup items (R051 added ap, R052 added morale, R1026 added night, R056 added weather)');
 assert.equal(fill('', mem(SAVED)), 'map=64&mode=zombies&ai=3&force=3&supply=1&seed=77', 'restore: an address with no setup item takes all six from storage');
 assert.equal(fill('', mem(STANDARD)), '', 'restore: standard values are not written');
 assert.equal(fill('', mem({ ...STANDARD, map: 'village', seed: 5 })), 'map=village&seed=5', 'restore: only the non-standard items are written');

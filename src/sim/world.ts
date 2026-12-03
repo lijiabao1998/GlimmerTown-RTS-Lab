@@ -337,7 +337,7 @@ export interface World extends RngState {
   more?: 1;              // R087 更多房屋：新開的局的 map 指令帶 more＝1 才有（第 0 步套完地圖之後多放幾棟房子，見 moreHouses.ts）
   height?: Uint8Array;    // R055 每格的高度（0–3 階）；只有帶高度的地圖（丘陵）才有，規則在 terrain.ts
   map?: number;           // R026：套過哪一張手排地圖（map 指令；沒有＝亂數村莊）
-  rules?: { force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number; night?: number };   // R046 遭遇戰設定（rules 指令；只存不是標準值的欄位，全是標準就沒有這一欄）
+  rules?: { force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number; night?: number; weather?: number };   // R046 遭遇戰設定（rules 指令；只存不是標準值的欄位，全是標準就沒有這一欄）
   smoke?: { windX: number; windZ: number; clouds: SmokeCloud[] }; // R107 首次落地才初始化，風向整局保留
   flares?: Flare26[];   // R1026 夜戰：還亮著的照明彈（第一發落地才有）
   counterbattery?: CounterbatteryReport[]; // R115 首次真實間接開火才初始化，舊世界可缺省
@@ -410,12 +410,16 @@ export const sea15 = (w: World, x: number, z: number): boolean => !!w.landing &&
 // R1010 水格：河道遮罩是 1、而且 w.ter 是泥（完好的橋、木橋是路；斷橋是泥）。沒有 w.br 的世界永遠是 false
 export const waterAt = (w: World, x: number, z: number): boolean => !!w.br && Number.isInteger(x) && Number.isInteger(z) && inGrid(w, x, z) && w.br.wet[z * w.n + x] === 1 && w.ter[z * w.n + x] === TER_MUD;
 
+// R056 雨（rules.weather＝2）：路與瓦礫以外的地面（草地、田、泥灘、路外的彈坑）速度倍率再乘這麼多（%）。放在這裡：speedPct 在這個檔，weather056.ts 轉出
+export const RAIN_MUD56 = 75;
+
 // 地形速度倍率（百分比）：路最快，瓦礫、彈坑最慢
 export function speedPct(w: World, x: number, z: number): number {
   const i = cellIdx(w, x, z);
   let p = w.ter[i] === TER_ROAD ? 100 : w.ter[i] === TER_FIELD ? 70 : w.ter[i] === TER_MUD ? 40 : 85;
   if (w.occ[i]) p = 45;                      // 走得進來的建築格一定是瓦礫
   if (w.crater[i]) p = Math.min(p, 75 - w.crater[i] * 10);
+  if (w.rules?.weather === 2 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);   // R056 雨：路外踩成泥
   return p;
 }
 
@@ -579,6 +583,7 @@ export function hashWorld(w: World): string {
   if (w.more) f.int(0x4d48).int(w.more);   // R087 只在有時折
   if (w.rules) { f.int(0x5255); if (w.rules.force) f.int(0x5246).int(w.rules.force); if (w.rules.income) f.int(0x5249).int(w.rules.income); if (w.rules.ap) f.int(0x5241).int(w.rules.ap); if (w.rules.morale) f.int(0x524d).int(w.rules.morale); if (w.rules.parts) f.int(0x5250).int(w.rules.parts); if (w.rules.he) f.int(0x4845).int(w.rules.he); }   // R046：只在有時折，各欄位各自帶標記（之後加欄位不動舊雜湊）
   if (w.rules?.night) f.int(0x4e54).int(w.rules.night);   // R1026 夜戰：只在有時折
+  if (w.rules?.weather) f.int(0x5758).int(w.rules.weather);   // R056 天候：只在有時折
   if (w.eco) { const e = w.eco; for (let s = 0; s < 2; s++) { f.int(e.supply[s]).int(e.hq[s]).int(e.prog[s]).int(e.queue[s].length); for (const k of e.queue[s]) f.int(k); } if (e.inf) f.int(e.inf); if (e.guns) f.int(0x4755).int(e.guns); if (e.tanks) f.int(0x544b).int(e.tanks); if (e.armor2) f.int(0x4132).int(e.armor2); if (e.soviet) f.int(0x5356).int(e.soviet); if (e.international) f.int(0x494e).int(e.international); if (e.pop) f.int(0x504f).int(e.pop); if (e.end) f.int(0x454e).int(e.end); if (e.mg) f.int(0x4d47).int(e.mg); if (e.pla) f.int(0x5041).int(e.pla); if (e.sw) f.int(0x5357).int(e.sw); if (e.tp) f.int(0x5450).int(e.tp); if (e.air) f.int(0x4152).int(e.air); if (e.tech) f.int(0x5445).int(e.tech); if (e.hq11) f.int(0x4851).int(e.hq11); if (e.bag) f.int(0x4247).int(e.bag); }   // R019（R021 步兵旗、R022 砲旗只在有時折；砲旗前面加標記，跟步兵旗分得開）
   if (w.ai) for (const a of w.ai) { f.int(a.side).int(a.level).int(a.next).int(a.ox).int(a.oz).int(a.seen).int(a.wp); if (a.armor !== undefined) f.int(0x4153).int(a.armor); if (a.v) f.int(0x4156).int(a.v); if (a.four) f.int(0x4146).int(a.four); if (a.five) f.int(0x4135).int(a.five); if (a.air !== undefined) f.int(0x4161).int(a.air); if (a.gather !== undefined) f.int(0x4147).int(a.gather); if (a.go !== undefined) f.int(0x4157).int(a.go); if (a.size !== undefined) f.int(0x415a).int(a.size); }   // R018：只有開了電腦才折（R044 裝甲記憶只在有時折）
   f.int(w.shells.length);

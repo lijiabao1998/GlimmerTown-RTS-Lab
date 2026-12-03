@@ -5,6 +5,7 @@
 import { FORCE_TEXT, FORCE_SUB, SUPPLY_TEXT, SUPPLY_SUB, DEFAULT_SEED, setupSummary, parseSeed, randomSeed, type Skirmish } from './skirmish.ts';
 import { netAvailable, netVersusAvailable, openNetPanel } from '../net/client.ts';   // R083 連線合作；R085 連線對戰
 import { NIGHT_ROW26, DAY_SUB26, NIGHT_SUB26, nightSummary26 } from './night1026.ts'; import { DUSK_SUB27, DAWN_SUB27, NIGHT_SUB27 } from './dusk1027.ts';   // R1026 夜戰；R1027 黃昏與拂曉
+import { WX_ROW56, CLEAR_SUB56, FOG_SUB56, RAIN_SUB56, wxSummary56 } from './weather056.ts';   // R056 天候
 export type MapChoice = 'rye' | 'village' | 'hills' | 'hythe' | 'large' | 'town';
 export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac' | 'points' | 'convoy';   // R1024 convoy＝護送（每張圖都有）   // R1022 points＝奪點戰（五張圖都有）   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
 export type MenuKind = 'start' | 'pause';
@@ -14,7 +15,7 @@ export interface MenuView {
   maps: MapChoice[]; modes: ModeChoice[];
   aiOn: boolean; rye: boolean; tutorial: boolean; audio: boolean | null;   // audio：null＝沒有音效鍵
   resume: boolean;   // 從「選單」鍵打開（布陣中）：主鍵是「繼續」與「重新開始」，不是「開始」
-  setup?: { force: number; supply: number; seed: number; reset?: boolean; ap?: boolean; morale?: boolean; help?: boolean; merged?: boolean; night?: number; dusk?: boolean };   // night：0 白天、1 夜晚（R1026）、2 黃昏、3 拂曉（R1027；dusk 有才有那兩顆）   // night（R1026）：有這一欄才有「時間」那一列   // merged（R076）：兩條規則收成「擬真／經典」一個選擇   // ap（R051）、morale（R052）：有哪一欄，「擬真規則」那一列就有哪一顆   // R046：有才顯示「遭遇戰設定」；reset（R073）：設定頁有「恢復預設」
+  setup?: { force: number; supply: number; seed: number; reset?: boolean; ap?: boolean; morale?: boolean; help?: boolean; merged?: boolean; night?: number; dusk?: boolean; weather?: number };   // weather（R056）：有這一欄才有「天候」那一列，0 晴、1 霧、2 雨   // night：0 白天、1 夜晚（R1026）、2 黃昏、3 拂曉（R1027；dusk 有才有那兩顆）   // night（R1026）：有這一欄才有「時間」那一列   // merged（R076）：兩條規則收成「擬真／經典」一個選擇   // ap（R051）、morale（R052）：有哪一欄，「擬真規則」那一列就有哪一顆   // R046：有才顯示「遭遇戰設定」；reset（R073）：設定頁有「恢復預設」
   page?: 'setup';                                              // R046：現在看的是設定頁
   replays?: boolean;                                           // R047：有重播面板可開
   saved?: string;                                              // R074：有可以接的存檔（這行字是鍵下面的小字）
@@ -64,6 +65,11 @@ export function menuLayout(v: MenuView): MenuLayout {
         ...(s.dusk ? [{ id: 'sm-dusk', label: '黃昏', sub: DUSK_SUB27, pressed: s.night === 2 }, { id: 'sm-dawn', label: '拂曉', sub: DAWN_SUB27, pressed: s.night === 3 }] : []),   // R1027 黃昏與拂曉
         { id: 'sm-night', label: '夜晚', sub: s.dusk ? NIGHT_SUB27 : NIGHT_SUB26, pressed: s.night === 1 },   // R1027：四顆並排時用短的
       ] }]),
+      ...(s.weather === undefined ? [] : [{ id: 'sm-wx', title: WX_ROW56, items: [   // R056 天候
+        { id: 'sm-clear', label: '晴', sub: CLEAR_SUB56, pressed: !s.weather },
+        { id: 'sm-fog', label: '霧', sub: FOG_SUB56, pressed: s.weather === 1 },
+        { id: 'sm-rain', label: '雨', sub: RAIN_SUB56, pressed: s.weather === 2 },
+      ] }]),
       { id: 'sm-seeds', title: '種子（同一個種子＝同一張圖、同一局）', items: [{ id: 'sm-seed', label: String(s.seed), input: true }, { id: 'sm-seed-roll', label: '隨機' }] },
     ] };
   }
@@ -74,7 +80,7 @@ export function menuLayout(v: MenuView): MenuLayout {
   }
   if (v.modes.length > 1) rows.push({ id: 'sm-modes', title: '模式', items: v.modes.map(m => ({ id: `sm-mode-${m}`, label: MODE_TEXT[m], pressed: v.mode === m })) });
   if (v.aiOn && v.mode === 'battle') rows.push({ id: 'sm-ais', title: '電腦難度', items: [1, 2, 3].map(n => ({ id: `sm-ai-${n}`, label: AI_TEXT[n], pressed: v.ai === n })) });
-  if (v.setup && v.mode !== 'sandbox') rows.push({ id: 'sm-setups', title: '', items: [{ id: 'sm-setup', label: '遭遇戰設定', sub: setupSummary(v.setup.force, v.setup.supply, v.setup.seed, v.setup.ap, v.setup.morale, v.setup.merged) + nightSummary26(v.setup.night ?? 0) }] });   // R1026：夜晚多寫「 · 夜晚」
+  if (v.setup && v.mode !== 'sandbox') rows.push({ id: 'sm-setups', title: '', items: [{ id: 'sm-setup', label: '遭遇戰設定', sub: setupSummary(v.setup.force, v.setup.supply, v.setup.seed, v.setup.ap, v.setup.morale, v.setup.merged) + nightSummary26(v.setup.night ?? 0) + wxSummary56(v.setup.weather ?? 0) }] });   // R1026：夜晚多寫「 · 夜晚」；R056「 · 霧」「 · 雨」
   const saved: MenuItem[] = v.saved ? [{ id: 'sm-continue', label: '繼續上一局', sub: v.saved }] : [];   // R074：有存檔才有這顆鍵
   const main: MenuItem[] = v.resume ? [{ id: 'sm-resume', label: '繼續' }, ...saved, { id: 'sm-restart', label: '重新開始' }]   // 布陣中從「選單」鍵叫出來的：「繼續」是回到這一局的布陣，「繼續上一局」是存檔的那一局
     : [...saved, { id: 'sm-start', label: '開始' }];   // 開頁的那一張：有存檔時「繼續上一局」是主鍵
@@ -142,6 +148,15 @@ body.r069 #convoy-pick { display: none; } /* R1024 護送鍵 */
 #start-menu .sm-seg button small { display: block; color: #d9dcc6; font-size: 11px; }
 #start-menu button[aria-pressed="true"] { background: #2f5f9a; border-color: #9cc6ff; }
 #start-menu .sm-main { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+/* R056：直式的矮螢幕（360×780）多了「天候」那一列放不下（恢復預設掉出畫面）：有那一列時收緊間距、時間鍵的小字不折行；沒有那一列的頁照舊 */
+@media (orientation: portrait) and (max-height: 820px) {
+  #start-menu .sm-panel:has(#sm-wx) { padding: 12px 14px 10px; }
+  #start-menu .sm-panel:has(#sm-wx) .sm-sub { margin-bottom: 8px; }
+  #start-menu .sm-panel:has(#sm-wx) .sm-row { margin-bottom: 8px; }
+  #start-menu .sm-panel:has(#sm-wx) .sm-row h2 { margin-bottom: 4px; }
+  #start-menu .sm-panel:has(#sm-wx) #sm-times button { padding: 6px 3px; }
+  #start-menu .sm-panel:has(#sm-wx) #sm-times small { white-space: nowrap; }
+}
 #start-menu .sm-main button { min-height: 48px; font-size: 17px; }
 #start-menu .sm-main button.sm-primary { min-height: 54px; background: #9a4a2e; border-color: #e3a07c; font-size: 19px; font-weight: 700; }
 #start-menu button:focus-visible, #start-menu input:focus-visible { outline: 2px solid #ffd36a; outline-offset: 2px; }
@@ -161,6 +176,10 @@ body.r069 #convoy-pick { display: none; } /* R1024 護送鍵 */
   #start-menu .sm-panel:has(#sm-times) .sm-rows { display: contents; }
   #start-menu .sm-panel:has(#sm-times) .sm-row { grid-column: 1; }
   #start-menu .sm-panel:has(#sm-times) #sm-times { grid-column: 2; grid-row: 3 / span 2; }
+  /* R056：「天候」那一列也搬到右欄，接在「時間」下面 */
+  #start-menu .sm-panel:has(#sm-wx) .sm-rows { display: contents; }
+  #start-menu .sm-panel:has(#sm-wx) .sm-row { grid-column: 1; }
+  #start-menu .sm-panel:has(#sm-wx) #sm-wx { grid-column: 2; grid-row: 5 / span 2; }
 }
 `;
 
@@ -193,7 +212,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     if (sk?.canHythe) maps.push('hythe');   // R090：海斯（128×128）排在最後
     return { kind, map: sk?.village && s.map === 'rye' ? 'village' : sk?.hills && s.map === 'rye' ? 'hills' : sk?.hythe && s.map === 'rye' ? 'hythe' : s.map, mode: s.mode, ai: host.ai(), maps, modes, aiOn: host.aiOn, rye: s.rye,
       tutorial: !!tut && !tut.hidden, audio: audio && host.audio ? audio.getAttribute('aria-pressed') === 'true' : null, resume: kind === 'start' && resume,
-      ...(sk && host.seed ? { setup: { force: sk.force, supply: sk.supply, seed: host.seed(), ...(sk.remembers ? { reset: true } : {}), ...(sk.canAp ? { ap: sk.ap } : {}), ...(sk.canMorale ? { morale: sk.morale } : {}), ...(sk.help ? { help: true } : {}), ...(sk.merged ? { merged: true } : {}), ...(sk.canNight ? { night: sk.night, ...(sk.canDusk ? { dusk: true } : {}) } : {}) }, page } : {}), ...(host.replays ? { replays: true } : {}), ...(kind === 'start' && host.saved?.() ? { saved: host.saved()! } : {}), ...(netAvailable() ? { net: true, ...(netVersusAvailable() ? { vs: true } : {}) } : {}) };
+      ...(sk && host.seed ? { setup: { force: sk.force, supply: sk.supply, seed: host.seed(), ...(sk.remembers ? { reset: true } : {}), ...(sk.canAp ? { ap: sk.ap } : {}), ...(sk.canMorale ? { morale: sk.morale } : {}), ...(sk.help ? { help: true } : {}), ...(sk.merged ? { merged: true } : {}), ...(sk.canNight ? { night: sk.night, ...(sk.canDusk ? { dusk: true } : {}) } : {}), ...(sk.canWeather ? { weather: sk.weather } : {}) }, page } : {}), ...(host.replays ? { replays: true } : {}), ...(kind === 'start' && host.saved?.() ? { saved: host.saved()! } : {}), ...(netAvailable() ? { net: true, ...(netVersusAvailable() ? { vs: true } : {}) } : {}) };
   };
   function render() {
     const m = menuLayout(view()), focused = root.contains(document.activeElement) ? document.activeElement!.id : '';
@@ -244,6 +263,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     let fresh = !!sk && id.startsWith('sm-map-') && (sk.village !== village || sk.hills !== hills || sk.hythe !== hythe);
     if (fresh) sk!.set({ village, hills, hythe });
     if (sk && id === 'sm-setup-reset') sk.set({ night: 0 });   // R1026：恢復預設也回到白天（下面兩行恢復預設被守衛逐字錨著）
+    if (sk && id === 'sm-setup-reset') sk.set({ weather: 0 });   // R056：恢復預設也回到晴
     if (id.startsWith('sm-map-')) for (let i = 0, b; i < 3 && (b = mapStep(host.state().map, village || hills || hythe ? 'rye' : id.slice(7) as MapChoice)); i++) { press(b); fresh = false; }
     else if (id.startsWith('sm-mode-')) for (let i = 0, b; i < 3 && (b = modeStep(host.state().mode, id.slice(8) as ModeChoice)); i++) press(b);
     else if (id.startsWith('sm-ai-')) { host.ai(Number(id.slice(6))); sk?.set({ ai: Number(id.slice(6)) }); }   // R073：難度也記下來（換難度不會重開一局）
@@ -254,6 +274,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     else if (sk?.merged && (id === 'sm-real' || id === 'sm-classic')) { sk.choose(id === 'sm-real'); fresh = true; }   // R076 擬真／經典
     else if (sk && id === 'sm-setup-reset') { sk.set({ force: 2, supply: 2, ap: false, morale: false }); host.seed?.(DEFAULT_SEED); fresh = true; }
     else if (sk && (id === 'sm-day' || id === 'sm-night' || id === 'sm-dusk' || id === 'sm-dawn')) { sk.set({ night: id === 'sm-night' ? 1 : id === 'sm-dusk' ? 2 : id === 'sm-dawn' ? 3 : 0 }); fresh = true; }   // R1026 白天／夜晚；R1027 黃昏、拂曉
+    else if (sk && (id === 'sm-clear' || id === 'sm-fog' || id === 'sm-rain')) { sk.set({ weather: id === 'sm-fog' ? 1 : id === 'sm-rain' ? 2 : 0 }); fresh = true; }   // R056 晴／霧／雨
     else if (sk && id === 'sm-morale') { sk.set({ morale: !sk.morale }); fresh = true; }   // R052 擬真規則的開關
     else if (sk && id === 'sm-ap') { sk.set({ ap: !sk.ap }); fresh = true; }   // R051 擬真規則的開關   // R073 恢復預設：兵力、補給、種子
     if (fresh) host.reset?.();

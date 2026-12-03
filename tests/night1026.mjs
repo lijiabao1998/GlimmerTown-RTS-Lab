@@ -317,11 +317,11 @@ group('wiring', () => {
   assert(step.includes('if (w.rules?.night) step26(w);'), 'wiring: flares and flashes expire each step');
   assert(step.includes("if (s.kind === SHELL_SMOKE) { if (s.fl) spawnFlare26(w, s); else spawnSmoke(w, s); return; }"), 'wiring: a flare shell lands as light');
   assert(src('src/ui/smoke.ts').includes('const f26 = flareRoute26('), 'wiring: the order route asks the flare route first');
-  assert(src('src/ui/tech50.ts').includes('if (!armed) return hint1010(w) ?? note26(w);'), 'wiring: the hint line ends with the night note');
-  assert(src('src/ui/skirmish.ts').includes('const out = withNight26(cmd, night, canNight);') && src('src/ui/skirmish.ts').includes('if (out) applyRules(w, out);'), 'wiring: the new game carries night');
+  assert(src('src/ui/tech50.ts').includes('if (!armed) return hint1010(w) ?? note26(w)'), 'wiring: the hint line ends with the night note');   // R056 天候那一句接在後面
+  assert(src('src/ui/skirmish.ts').includes('const out = withWeather56(withNight26(cmd, night, canNight), ') && src('src/ui/skirmish.ts').includes('if (out) applyRules(w, out);'), 'wiring: the new game carries night');
   assert(src('src/sim/worldCodec.ts').includes('if (!ok26(r)) return null;'), 'wiring: saves are checked');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;") && /const full1027 = [^\n]*full1026/.test(cdp) && /const url87 = [^\n]*full1027/.test(cdp), 'wiring: the cdp valve chain adds noR1026=1');   // R1027 接在後面
+  assert(cdp.includes("const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;") && /const full1027 = [^\n]*full1026/.test(cdp) && /const full056 = [^\n]*full1027/.test(cdp) && /const url87 = [^\n]*full056/.test(cdp), 'wiring: the cdp valve chain adds noR1026=1');   // R1027 接在後面
   assert(!/import [^;]*from/.test(src('src/ui/hud.ts').replace(/import type [^;]*;/g, '')), 'wiring: hud.ts keeps type-only imports');
 });
 
