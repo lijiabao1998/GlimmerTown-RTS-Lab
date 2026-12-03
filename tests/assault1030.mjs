@@ -269,7 +269,7 @@ group('wiring', () => {
   assert(src('src/ui/startMenu.ts').includes("...(el('assault-pick') ? ['assault' as const] : [])"), 'wiring: the start menu offers assault on every map');
   assert(src('src/ui/reportView.ts').includes('r.assault ? assaultTitle30(r.winner === 0)'), 'wiring: the report title says assault');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1030 = /(^|&)noR1030=/.test(full1029) ? full1029 : `${full1029 ? full1029 + '&' : ''}noR1030=1`;") && /const full1031 = [^\n]*full1030/.test(cdp) && /const full1032 = [^\n]*full1031/.test(cdp) && /const url87 = [^\n]*full1032/.test(cdp), 'wiring: the cdp valve chain adds noR1030=1');
+  assert(cdp.includes("const full1030 = /(^|&)noR1030=/.test(full1029) ? full1029 : `${full1029 ? full1029 + '&' : ''}noR1030=1`;") && /const full1031 = [^\n]*full1030/.test(cdp) && /const full1032 = [^\n]*full1031/.test(cdp) && /const full1033 = [^\n]*full1032/.test(cdp) && /const url87 = [^\n]*full1033/.test(cdp), 'wiring: the cdp valve chain adds noR1030=1');
 });
 
 assert(groups > 0, `no group named ${only}`);

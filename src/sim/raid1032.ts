@@ -7,6 +7,7 @@ import { hqAlive } from './eco.ts';
 import { trenchAt } from './trenches.ts';
 import { bagAt1007 } from './sandbag1007.ts';
 import { around30, ring30 } from './assault1030.ts';
+import type { Watch33 } from './watch1033.ts';   // R1033 警報（只用型別）
 import {
   ORD_IDLE, SIDE_ENEMY, SIDE_PLAYER, SUB, TER_MUD, TER_ROAD, TICK_HZ, UK_ENGINEER, UK_HOWITZER, UK_INFANTRY, UK_MG, UK_SNIPER, UNIT_KINDS,
   blocks, cellIdx, cellOf, center, inGrid, wireAt, type Building, type Unit, type World,
@@ -29,6 +30,7 @@ export interface Raid32 {
   team: Post32[];     // 突擊隊（死了也留著）
   guns: Post32[];     // 目標：敵方的砲（打掉了也留著，畫面畫灰圈）
   guards: Guard32[];  // 砲旁邊的守衛
+  watch?: Watch33;    // R1033 警報：巡邏、警報、援兵（raid 指令帶 watch＝1 才有）
 }
 
 const unitOn = (w: World, x: number, z: number): boolean => w.units.some(u => u.alive && !u.ride && !u.towBy && cellOf(u.x) === x && cellOf(u.z) === z);
@@ -145,3 +147,6 @@ export function ok32(r: Record<string, unknown>): boolean {
   return s.team.every(p => one(p, SIDE_PLAYER, TEAM32)) && s.guns.every(p => one(p, SIDE_ENEMY, [UK_HOWITZER]))
     && s.guards.every(p => one(p, SIDE_ENEMY, GUARD32) && int(p.gun, 0, s.guns.length - 1));
 }
+
+// R1033 警報借用的放人規則（同一套空地、遠近、出生）
+export { free as free32, byNear as byNear32, spawn as spawn32 };
