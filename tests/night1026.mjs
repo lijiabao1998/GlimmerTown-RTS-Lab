@@ -60,7 +60,8 @@ group('flag', () => {
   assert(!isCommand({ t: 'fireAt', side: 0, ids: [1], x: 3, z: 4, ammo: 'star' }), 'flag: other ammo is refused');
   const w = createWorld(3); step(w, [{ t: 'rules', night: 1 }]);
   assert.deepEqual(w.rules, { night: 1 }, 'flag: rules night=1 sets w.rules.night');
-  for (const bad of [4, '1', true, 0]) { const v = createWorld(3); step(v, [{ t: 'rules', night: bad }]); assert.equal(v.rules?.night, undefined, `flag: night ${JSON.stringify(bad)} is not night`); }
+  for (const bad of [5, '1', true, 0]) {   // R1028 起 4 是日夜輪替
+  const v = createWorld(3); step(v, [{ t: 'rules', night: bad }]); assert.equal(v.rules?.night, undefined, `flag: night ${JSON.stringify(bad)} is not night`); }
   const d = createWorld(3), n = createWorld(3); step(d, [{ t: 'rules', ap: 1 }]); step(n, [{ t: 'rules', ap: 1, night: 1 }]);
   assert.notEqual(hashWorld(n), hashWorld(d), 'flag: the night rule is in the hash (next to another rule)');
   const late = createWorld(3); step(late, [{ t: 'map', id: 1 }, ECO1014]); step(late, [{ t: 'rules', night: 1 }]);
@@ -210,7 +211,7 @@ group('save', () => {
   const bad = mut => { const o = JSON.parse(JSON.stringify(encodeWorld(w))); mut(o); return decodeWorld(o); };
   while (!(w.flares?.length && w.units.some(u => u.fl)) && w.tick < 9000) step(w, []);
   assert(bad(() => {}), 'save: fixture — the untouched save reads');
-  assert(bad(o => { o.rules.night = 4; }) === null, 'save: night is only 1');   // R1027 起 2、3 是黃昏、拂曉
+  assert(bad(o => { o.rules.night = 5; }) === null, 'save: night is only 1');   // R1027 起 2、3 是黃昏、拂曉；R1028 起 4 是日夜輪替
   const strip = o => { delete o.rules.night; if (!Object.keys(o.rules).length) delete o.rules; for (const u of o.units) { delete u.fl; if (u.fireAmmo === SHELL_FLARE26) delete u.fireAmmo; } for (const s of o.shells) delete s.fl; delete o.flares; };
   assert(bad(strip), 'save: fixture — the same save with everything of the night taken out reads');
   assert(bad(o => { const f = o.flares; strip(o); o.flares = f; }) === null, 'save: no flares without night');
@@ -321,7 +322,7 @@ group('wiring', () => {
   assert(src('src/ui/skirmish.ts').includes('const out = withWeather56(withNight26(cmd, night, canNight), ') && src('src/ui/skirmish.ts').includes('if (out) applyRules(w, out);'), 'wiring: the new game carries night');
   assert(src('src/sim/worldCodec.ts').includes('if (!ok26(r)) return null;'), 'wiring: saves are checked');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;") && /const full1027 = [^\n]*full1026/.test(cdp) && /const full056 = [^\n]*full1027/.test(cdp) && /const url87 = [^\n]*full056/.test(cdp), 'wiring: the cdp valve chain adds noR1026=1');   // R1027 接在後面
+  assert(cdp.includes("const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;") && /const full1027 = [^\n]*full1026/.test(cdp) && /const full056 = [^\n]*full1027/.test(cdp) && /const full1028 = [^\n]*full056/.test(cdp) && /const url87 = [^\n]*full1028/.test(cdp), 'wiring: the cdp valve chain adds noR1026=1');   // R1027 接在後面
   assert(!/import [^;]*from/.test(src('src/ui/hud.ts').replace(/import type [^;]*;/g, '')), 'wiring: hud.ts keeps type-only imports');
 });
 

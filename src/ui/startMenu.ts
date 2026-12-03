@@ -4,7 +4,7 @@
 // R046 遭遇戰設定：多一顆「遭遇戰設定」鍵與設定頁（兵力、補給速度、種子）、地圖多一顆「村莊」；host.skirmish 沒有（?noR046=1）時跟 R069 一模一樣。
 import { FORCE_TEXT, FORCE_SUB, SUPPLY_TEXT, SUPPLY_SUB, DEFAULT_SEED, setupSummary, parseSeed, randomSeed, type Skirmish } from './skirmish.ts';
 import { netAvailable, netVersusAvailable, openNetPanel } from '../net/client.ts';   // R083 連線合作；R085 連線對戰
-import { NIGHT_ROW26, DAY_SUB26, NIGHT_SUB26, nightSummary26 } from './night1026.ts'; import { DUSK_SUB27, DAWN_SUB27, NIGHT_SUB27 } from './dusk1027.ts';   // R1026 夜戰；R1027 黃昏與拂曉
+import { NIGHT_ROW26, DAY_SUB26, NIGHT_SUB26, nightSummary26 } from './night1026.ts'; import { DUSK_SUB27, DAWN_SUB27, NIGHT_SUB27 } from './dusk1027.ts'; import { CYCLE_SUB28, CYCLE_NAME28 } from './cycle1028.ts';   // R1026 夜戰；R1027 黃昏與拂曉
 import { WX_ROW56, CLEAR_SUB56, FOG_SUB56, RAIN_SUB56, wxSummary56 } from './weather056.ts';   // R056 天候
 export type MapChoice = 'rye' | 'village' | 'hills' | 'hythe' | 'large' | 'town';
 export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac' | 'points' | 'convoy';   // R1024 convoy＝護送（每張圖都有）   // R1022 points＝奪點戰（五張圖都有）   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
@@ -15,7 +15,7 @@ export interface MenuView {
   maps: MapChoice[]; modes: ModeChoice[];
   aiOn: boolean; rye: boolean; tutorial: boolean; audio: boolean | null;   // audio：null＝沒有音效鍵
   resume: boolean;   // 從「選單」鍵打開（布陣中）：主鍵是「繼續」與「重新開始」，不是「開始」
-  setup?: { force: number; supply: number; seed: number; reset?: boolean; ap?: boolean; morale?: boolean; help?: boolean; merged?: boolean; night?: number; dusk?: boolean; weather?: number };   // weather（R056）：有這一欄才有「天候」那一列，0 晴、1 霧、2 雨   // night：0 白天、1 夜晚（R1026）、2 黃昏、3 拂曉（R1027；dusk 有才有那兩顆）   // night（R1026）：有這一欄才有「時間」那一列   // merged（R076）：兩條規則收成「擬真／經典」一個選擇   // ap（R051）、morale（R052）：有哪一欄，「擬真規則」那一列就有哪一顆   // R046：有才顯示「遭遇戰設定」；reset（R073）：設定頁有「恢復預設」
+  setup?: { force: number; supply: number; seed: number; reset?: boolean; ap?: boolean; morale?: boolean; help?: boolean; merged?: boolean; night?: number; dusk?: boolean; cycle?: boolean; weather?: number };   // weather（R056）：有這一欄才有「天候」那一列，0 晴、1 霧、2 雨   // night：0 白天、1 夜晚（R1026）、2 黃昏、3 拂曉（R1027；dusk 有才有那兩顆）   // night（R1026）：有這一欄才有「時間」那一列   // merged（R076）：兩條規則收成「擬真／經典」一個選擇   // ap（R051）、morale（R052）：有哪一欄，「擬真規則」那一列就有哪一顆   // R046：有才顯示「遭遇戰設定」；reset（R073）：設定頁有「恢復預設」
   page?: 'setup';                                              // R046：現在看的是設定頁
   replays?: boolean;                                           // R047：有重播面板可開
   saved?: string;                                              // R074：有可以接的存檔（這行字是鍵下面的小字）
@@ -64,6 +64,7 @@ export function menuLayout(v: MenuView): MenuLayout {
         { id: 'sm-day', label: '白天', sub: DAY_SUB26, pressed: !s.night },
         ...(s.dusk ? [{ id: 'sm-dusk', label: '黃昏', sub: DUSK_SUB27, pressed: s.night === 2 }, { id: 'sm-dawn', label: '拂曉', sub: DAWN_SUB27, pressed: s.night === 3 }] : []),   // R1027 黃昏與拂曉
         { id: 'sm-night', label: '夜晚', sub: s.dusk ? NIGHT_SUB27 : NIGHT_SUB26, pressed: s.night === 1 },   // R1027：四顆並排時用短的
+        ...(s.cycle ? [{ id: 'sm-cycle', label: CYCLE_NAME28, sub: CYCLE_SUB28, pressed: s.night === 4 }] : []),   // R1028 日夜輪替
       ] }]),
       ...(s.weather === undefined ? [] : [{ id: 'sm-wx', title: WX_ROW56, items: [   // R056 天候
         { id: 'sm-clear', label: '晴', sub: CLEAR_SUB56, pressed: !s.weather },
@@ -212,7 +213,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     if (sk?.canHythe) maps.push('hythe');   // R090：海斯（128×128）排在最後
     return { kind, map: sk?.village && s.map === 'rye' ? 'village' : sk?.hills && s.map === 'rye' ? 'hills' : sk?.hythe && s.map === 'rye' ? 'hythe' : s.map, mode: s.mode, ai: host.ai(), maps, modes, aiOn: host.aiOn, rye: s.rye,
       tutorial: !!tut && !tut.hidden, audio: audio && host.audio ? audio.getAttribute('aria-pressed') === 'true' : null, resume: kind === 'start' && resume,
-      ...(sk && host.seed ? { setup: { force: sk.force, supply: sk.supply, seed: host.seed(), ...(sk.remembers ? { reset: true } : {}), ...(sk.canAp ? { ap: sk.ap } : {}), ...(sk.canMorale ? { morale: sk.morale } : {}), ...(sk.help ? { help: true } : {}), ...(sk.merged ? { merged: true } : {}), ...(sk.canNight ? { night: sk.night, ...(sk.canDusk ? { dusk: true } : {}) } : {}), ...(sk.canWeather ? { weather: sk.weather } : {}) }, page } : {}), ...(host.replays ? { replays: true } : {}), ...(kind === 'start' && host.saved?.() ? { saved: host.saved()! } : {}), ...(netAvailable() ? { net: true, ...(netVersusAvailable() ? { vs: true } : {}) } : {}) };
+      ...(sk && host.seed ? { setup: { force: sk.force, supply: sk.supply, seed: host.seed(), ...(sk.remembers ? { reset: true } : {}), ...(sk.canAp ? { ap: sk.ap } : {}), ...(sk.canMorale ? { morale: sk.morale } : {}), ...(sk.help ? { help: true } : {}), ...(sk.merged ? { merged: true } : {}), ...(sk.canNight ? { night: sk.night, ...(sk.canDusk ? { dusk: true } : {}), ...(sk.canCycle ? { cycle: true } : {}) } : {}), ...(sk.canWeather ? { weather: sk.weather } : {}) }, page } : {}), ...(host.replays ? { replays: true } : {}), ...(kind === 'start' && host.saved?.() ? { saved: host.saved()! } : {}), ...(netAvailable() ? { net: true, ...(netVersusAvailable() ? { vs: true } : {}) } : {}) };
   };
   function render() {
     const m = menuLayout(view()), focused = root.contains(document.activeElement) ? document.activeElement!.id : '';
@@ -274,6 +275,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
     else if (sk?.merged && (id === 'sm-real' || id === 'sm-classic')) { sk.choose(id === 'sm-real'); fresh = true; }   // R076 擬真／經典
     else if (sk && id === 'sm-setup-reset') { sk.set({ force: 2, supply: 2, ap: false, morale: false }); host.seed?.(DEFAULT_SEED); fresh = true; }
     else if (sk && (id === 'sm-day' || id === 'sm-night' || id === 'sm-dusk' || id === 'sm-dawn')) { sk.set({ night: id === 'sm-night' ? 1 : id === 'sm-dusk' ? 2 : id === 'sm-dawn' ? 3 : 0 }); fresh = true; }   // R1026 白天／夜晚；R1027 黃昏、拂曉
+    else if (sk && id === 'sm-cycle') { sk.set({ night: 4 }); fresh = true; }   // R1028 日夜輪替
     else if (sk && (id === 'sm-clear' || id === 'sm-fog' || id === 'sm-rain')) { sk.set({ weather: id === 'sm-fog' ? 1 : id === 'sm-rain' ? 2 : 0 }); fresh = true; }   // R056 晴／霧／雨
     else if (sk && id === 'sm-morale') { sk.set({ morale: !sk.morale }); fresh = true; }   // R052 擬真規則的開關
     else if (sk && id === 'sm-ap') { sk.set({ ap: !sk.ap }); fresh = true; }   // R051 擬真規則的開關   // R073 恢復預設：兵力、補給、種子

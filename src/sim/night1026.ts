@@ -54,7 +54,7 @@ export function step26(w: World): void {
 // 存檔讀回：night 只有 1（R1027 起 1–3）；沒有 night 就沒有照明彈、火光、照明彈任務；欄位是整數、範圍對
 export function ok26(r: Record<string, unknown>): boolean {
   const rules = r.rules as { night?: unknown } | undefined, on = rules?.night !== undefined;
-  if (on && rules!.night !== 1 && rules!.night !== 2 && rules!.night !== 3) return false;   // R1027：2 黃昏、3 拂曉
+  if (on && rules!.night !== 1 && rules!.night !== 2 && rules!.night !== 3 && rules!.night !== 4) return false;   // R1027：2 黃昏、3 拂曉；R1028：4 日夜輪替
   const tick = r.tick as number, n = r.n as number, limit = n * SUB - 1;
   if (r.flares !== undefined) {
     if (!on || !Array.isArray(r.flares) || r.flares.length > FLARE_CAP26) return false;
