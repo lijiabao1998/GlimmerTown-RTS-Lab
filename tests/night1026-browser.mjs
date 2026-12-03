@@ -80,8 +80,8 @@ await runOrSkip('night1026', async () => {
       const g = guns[0], n = await E('__rts.mapSize()');
       const cx = Math.max(0, Math.min(n - 1, Math.floor(g.x / SUB) + (g.x / SUB < n / 2 ? 10 : -10))), cz = Math.floor(g.z / SUB);
       await E(`__rts.focus(${cx + 0.5}, ${cz + 0.5}, 1)`); await frames();
-      const p = await E(`__rts.screenOfCell(${cx}, ${cz})`);
-      await tap(p.x, p.y);
+      const [px, py] = await E(`__rts.screenOfCell(${cx}, ${cz})`);   // [x, y]（CSS 像素）
+      await tap(px, py);
       const sent = (await E('__rts.log()')).filter(c => c.cmd.t === 'fireAt' && c.cmd.ammo === 'flare');
       assert(sent.length === 1 && sent[0].cmd.x === cx && sent[0].cmd.z === cz, `order: tapping the ground sends one flare fireAt at that cell (${JSON.stringify(sent)})`);
       for (let i = 0; i < 40 && !(await night()).flares.some(f => f.side === 0); i++) await E('__rts.stepN(10)');

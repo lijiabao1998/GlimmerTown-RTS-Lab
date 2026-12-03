@@ -156,6 +156,10 @@ body.r069 #convoy-pick { display: none; } /* R1024 護送鍵 */
   #start-menu .sm-sub { margin-bottom: 8px; }
   #start-menu .sm-row { margin-bottom: 8px; }
   #start-menu .sm-note { display: none; }   /* R075：矮螢幕（橫放的手機）放不下說明，種子那一列會被擠出畫面 */
+  /* R1026：有「時間」那一列時左欄放不下（860×412 多 89 像素），那一列搬到右欄「完成／恢復預設」下面；沒有那一列的頁照舊 */
+  #start-menu .sm-panel:has(#sm-times) .sm-rows { display: contents; }
+  #start-menu .sm-panel:has(#sm-times) .sm-row { grid-column: 1; }
+  #start-menu .sm-panel:has(#sm-times) #sm-times { grid-column: 2; grid-row: 3 / span 2; }
 }
 `;
 

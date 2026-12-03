@@ -206,9 +206,8 @@ export function spotted(w: World, side: number, x: number, z: number, ignoreSmok
   if (w.sky && seen93(w, side, x, z)) return true;   // R093 偵察機盤旋：半徑 6 格；看不進還站著的房子、小樹林、煙裡
   const night = w.rules?.night === 1; let lit: boolean | undefined;   // R1026 夜戰：沒照亮的地方只看得到三分之一（亮不亮用到才算，一次 spotted 最多算一次）
   for (const u of w.units) {
-    if (!u.alive || u.ride || u.side !== side) continue;
-    const r = UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), d = dist(u.x, u.z, x, z);   // R055：站得比那一格高，多看一兩格（沒有高度表＝0）
-    if (d > r || (night && d > sight26(r, true) && !(lit ??= lit26(w, side, x, z)))) continue;
+    if (!u.alive || u.ride || u.side !== side || dist(u.x, u.z, x, z) > UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z)) continue;   // R055：站得比那一格高，多看一兩格（沒有高度表＝0）
+    if (night && dist(u.x, u.z, x, z) > sight26(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), true) && !(lit ??= lit26(w, side, x, z))) continue;   // R1026：暗的地方只看三分之一
     if (smokeBlocks(w, u.x, u.z, x, z, ignoreSmokeId)) continue;
     const cells = lineCells(cellOf(u.x), cellOf(u.z), cellOf(x), cellOf(z), w.n);
     if (w.vegetation && vegetationBlocks(w, cells)) continue;

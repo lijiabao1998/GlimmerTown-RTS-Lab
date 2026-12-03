@@ -26,7 +26,7 @@ const cases = [
   ['sight_half', N, [['export const SIGHT26 = 33;', 'export const SIGHT26 = 50;']], 'sight', /^sight: the card number/],
   ['sight_min', N, [['export const SIGHT_MIN26 = 2 * SUB;', 'export const SIGHT_MIN26 = 1 * SUB;']], 'sight', /^sight: at least 2 cells/],
   ['sight_uncapped', N, [['(dark ? Math.min(r, Math.max(SIGHT_MIN26,', '(dark ? (Math.max(SIGHT_MIN26,']], 'sight', /^sight: never farther than by day/],
-  ['sight_off', S, [['(night && d > sight26(r, true) && !(lit ??= lit26(w, side, x, z)))', '(false && d > sight26(r, true) && !(lit ??= lit26(w, side, x, z)))']], 'sight', /^sight: \d+ cells away is seen by day, not at night/],
+  ['sight_off', S, [['if (night && dist(u.x, u.z, x, z) > sight26(', 'if (false && dist(u.x, u.z, x, z) > sight26(']], 'sight', /^sight: \d+ cells away is seen by day, not at night/],
   ['flare_ignored', N, [['if (w.flares) for (const f of w.flares) if (f.until > w.tick && dist(f.x, f.z, x, z) <= FLARE_R26) return true;', '']], 'sight', /^sight: inside a flare \(either side's\) the cell is seen at day range/],
   ['flare_wide', N, [['export const FLARE_R26 = 3 * SUB;', 'export const FLARE_R26 = 4 * SUB;']], 'sight', /^sight: just outside the 3-cell radius it is dark/],
   ['flare_burnt', N, [['for (const f of w.flares) if (f.until > w.tick && dist(', 'for (const f of w.flares) if (dist(']], 'sight', /^sight: a burnt-out flare lights nothing/],
