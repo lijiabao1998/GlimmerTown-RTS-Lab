@@ -619,7 +619,7 @@ const rts = {
   holes: () => ({ count: view.holeCount, instances: view.holeInstances }),
   eco: () => (w.eco ? { supply: [...w.eco.supply], queue: w.eco.queue.map(q => [...q]), hq: [...w.eco.hq], guns: w.eco.guns ?? 0, tanks: w.eco.tanks ?? 0, armor2: w.eco.armor2 ?? 0 } : null),
   men: () => ({ alive: view.menDbg.alive, bodies: view.bodies.n, prone: view.menDbg.prone, crew: view.menDbg.crew, sec: { ...view.sec89.dbg } }),
-  map: () => w.map ?? 0, night: () => ({ rules: w.rules?.night ?? 0, dark: view.nt26.night, level: view.nt26.dark, dots: view.nt26.dots.filter(d => d.visible).length, lights: view.nt26.lights.filter(l => l.intensity > 0).length, flares: (w.flares ?? []).map(f => ({ ...f })), ammo, fireMode }),   // R1026 夜戰（守衛用）
+  map: () => w.map ?? 0, night: () => ({ rules: w.rules?.night ?? 0, dark: view.nt26.night, level: view.nt26.dark, dots: view.nt26.dots.filter(d => d.visible).length, lights: view.nt26.lights.filter(l => l.intensity > 0).length, flares: (w.flares ?? []).map(f => ({ ...f })), ammo, fireMode }), weather: () => ({ rules: w.rules?.weather ?? 0, wx: view.wx56.wx, far: view.wx56.fog.far, color: view.wx56.fog.color.getHex() }),   // R1026 夜戰（守衛用）；R056 天候
   mapSize: () => w.n, seen: () => w.units.filter(u => u.alive && view.visibleUnit(u)).map(u => u.id),   // R043：地圖邊長（萊伊 32、鄉間大地圖 64）
   vegetation: () => ({ version: w.vegetation?.version ?? 0, cells: w.vegetation ? [...w.vegetation.cells] : [],
     shown: !!view.vegetation116.mesh, count: view.vegetation116.cells, triangles: view.vegetation116.triangles, builds: view.vegetation116.builds }),

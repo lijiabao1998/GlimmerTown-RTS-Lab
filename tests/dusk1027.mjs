@@ -244,7 +244,7 @@ group('wiring', () => {
   assert(src('src/render/night1026.ts').includes('const dark = 100 - light27(w)'), 'wiring: the look follows the light');
   assert(src('src/ui/night1026.ts').includes('NIGHT_NOTE26 : note27(w))'), 'wiring: the hint line gets the dusk and dawn notes');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;") && /const url87 = [^\n]*full1027/.test(cdp), 'wiring: the cdp valve chain adds noR1027=1');
+  assert(cdp.includes("const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;") && /const full056 = [^\n]*full1027/.test(cdp) && /const url87 = [^\n]*full056/.test(cdp), 'wiring: the cdp valve chain adds noR1027=1');
 });
 
 console.log(`dusk1027: ${groups} groups ok`);

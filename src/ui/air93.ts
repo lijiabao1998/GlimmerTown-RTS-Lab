@@ -7,6 +7,7 @@ import { STRIKE93, RECON93, COST93, end93 } from '../sim/air93.ts';
 import { hqAlive } from '../sim/eco.ts';
 import { spotted } from '../sim/step.ts';
 import type { OrderHit, OrderRoute } from './smoke.ts';
+import { fog56 } from '../sim/weather056.ts'; import { NO_FLY56 } from './weather056.ts';   // R056 天候
 import { arm50 } from './tech50.ts';   // R1004：空中鍵跟建造模式互斥（tech50.ts 也 import 這一支；只在按鍵時呼叫，循環沒有關係）
 
 export const aa93Items = () => [
@@ -20,6 +21,7 @@ const NAME = ['', '轟炸', '偵察'];
 // 這一方這一種現在叫不叫得出來：'' 可以；不然回原因（介面跟模擬的門一樣，只差「看不看得到」在點地圖時才查）
 export function why93(w: World, side: number, kind: number): string {
   if (!w.eco?.air || w.zombies || w.sandbox || w.winner >= 0) return '不開放';
+  if (fog56(w)) return NO_FLY56;   // R056：霧裡飛機不飛（模擬的 call93 也不收）
   if (!hqAlive(w, side)) return '指揮部倒了';
   const slot = side * 2 + kind - 1, ready = w.sky?.ready[slot] ?? 0;
   if (w.sky?.planes.some(p => p.side === side && p.kind === kind)) return '天上有一架';

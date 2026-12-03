@@ -10,6 +10,7 @@ import { MAP_HYTHE } from '../sim/hytheMap.ts';
 import { applyMoreHouses } from '../sim/moreHouses.ts';
 import { browserStore, type Store } from './replayStore.ts';
 import { withNight26 } from './night1026.ts'; import { time27 } from './dusk1027.ts';   // R1026 夜戰；R1027 黃昏與拂曉
+import { wx56, withWeather56 } from './weather056.ts';   // R056 天候
 
 export const FORCE_TEXT = ['', '精簡', '標準', '加倍'];
 export const FORCE_SUB = ['', '約一半', '照原樣', '兩倍'];
@@ -45,9 +46,9 @@ export const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1
 // ---- R073 記住上次的設定：存本機，下次開頁（網址沒帶任何設定時）照舊 ----
 export const SETUP_KEY = 'gtrts.v1.setup';
 export const DEFAULT_SEED = SCRIPT_SEED;
-export const SETUP_PARAMS = ['seed', 'map', 'mode', 'ai', 'force', 'supply', 'ap', 'morale', 'night'];   // night（R1026）   // 網址帶了其中任何一項＝整份照網址，不用存下來的
+export const SETUP_PARAMS = ['seed', 'map', 'mode', 'ai', 'force', 'supply', 'ap', 'morale', 'night', 'weather'];   // night（R1026）、weather（R056）   // 網址帶了其中任何一項＝整份照網址，不用存下來的
 export type SetupMap = 'rye' | 'village' | '64' | '96' | 'hills' | 'hythe';   // hills：R055 丘陵；hythe：R090 海斯（128×128）
-export interface SavedSetup { v: 1; map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; ai: number; force: number; supply: number; seed: number; ap?: 1; morale?: 1; rules?: 1; night?: number }   // ap（R051）、morale（R052）：開著才有這一欄；rules（R076）：擬真／經典是玩家自己選過的（沒有這一欄、兩條又都沒開＝當時只是預設值）
+export interface SavedSetup { v: 1; map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; ai: number; force: number; supply: number; seed: number; ap?: 1; morale?: 1; rules?: 1; night?: number; weather?: number }   // ap（R051）、morale（R052）：開著才有這一欄；rules（R076）：擬真／經典是玩家自己選過的（沒有這一欄、兩條又都沒開＝當時只是預設值）
 const aiLevel = (v: unknown): number => (v === 1 || v === 3 ? v : 2);
 const three = (v: unknown): number => (v === 1 || v === 3 ? v : 2);
 
@@ -61,7 +62,7 @@ export function loadSetup(store: Store | null): SavedSetup | null {
     const r = x as Record<string, unknown>;
     if (r.v !== 1) return null;
     const seed = typeof r.seed === 'number' && Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= SEED_MAX ? r.seed : DEFAULT_SEED;
-    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}), ...(r.night === 1 || r.night === 2 || r.night === 3 ? { night: r.night } : {}) };   // R1026 夜戰；R1027 黃昏 2、拂曉 3
+    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}), ...(r.night === 1 || r.night === 2 || r.night === 3 ? { night: r.night } : {}), ...(r.weather === 1 || r.weather === 2 ? { weather: r.weather } : {}) };   // R1026 夜戰；R1027 黃昏 2、拂曉 3；R056 霧 1、雨 2
   } catch { return null; }
 }
 export function saveSetup(store: Store | null, setup: SavedSetup): void {
@@ -79,7 +80,7 @@ export function restoreSetup(q: URLSearchParams, store: Store | null = browserSt
   const fresh = realism && V.r069 && V.r046 && V.r076 && V.r051 && V.r052;   // 新預設是擬真，而且這一頁有設定頁、是一個選擇（玩家看得到、換得掉）
   chose = false;
   memory = V.r069 && V.r046 && V.r073 ? store : null;
-  linked = SETUP_PARAMS.some(k => q.has(k) && !(k === 'ap' && !V.r051) && !(k === 'morale' && !V.r052) && !(k === 'night' && !V.r1026));   // R051、R052 的閥關著時，網址上的 ap、morale 不算帶了設定
+  linked = SETUP_PARAMS.some(k => q.has(k) && !(k === 'ap' && !V.r051) && !(k === 'morale' && !V.r052) && !(k === 'night' && !V.r1026) && !(k === 'weather' && !V.r056));   // R051、R052 的閥關著時，網址上的 ap、morale 不算帶了設定
   if (fresh && !linked && !(memory && loadSetup(memory))) { q.set('ap', '1'); q.set('morale', '1'); }   // R076 沒有任何依據（網址沒帶設定、本機也沒存過）：新預設。網址帶了任何一項就整份照網址，跟以前一樣
   if (!memory || linked) return q;
   const s = loadSetup(memory);
@@ -95,6 +96,7 @@ export function restoreSetup(q: URLSearchParams, store: Store | null = browserSt
   if (s.ap) q.set('ap', '1');
   if (s.morale) q.set('morale', '1');
   if (s.night && V.r1026) q.set('night', String(s.night));   // R1026 夜戰（R1027：2、3 要這一頁有那兩顆，initSkirmish 再看）
+  if (s.weather && V.r056) q.set('weather', String(s.weather));   // R056 天候
   if (fresh && !chose) { q.set('ap', '1'); q.set('morale', '1'); }   // R076 之前存的、兩條都沒開：那時候「關」只是預設值，不是選擇
   return q;
 }
@@ -117,7 +119,9 @@ export interface Skirmish {
   readonly night: number;       // R1026：夜戰（1）；R1027：黃昏（2）、拂曉（3）；0＝白天
   readonly canNight: boolean;   // R1026：這一頁有「時間」那一列（閥開著）
   readonly canDusk: boolean;    // R1027：那一列多「黃昏」「拂曉」兩顆（閥開著）
-  set: (patch: { force?: number; supply?: number; village?: boolean; hills?: boolean; hythe?: boolean; ai?: number; ap?: boolean; morale?: boolean; night?: number }) => void;
+  readonly weather: number;     // R056：霧（1）、雨（2）；0＝晴
+  readonly canWeather: boolean; // R056：這一頁有「天候」那一列（閥開著）
+  set: (patch: { force?: number; supply?: number; village?: boolean; hills?: boolean; hythe?: boolean; ai?: number; ap?: boolean; morale?: boolean; night?: number; weather?: number }) => void;
   start: (w: World) => RulesCmd | undefined;   // 新的一局：直接套到世界上（布陣時就看得到），回傳要記進紀錄的指令
   adopt: (w: World) => void;                   // R074：接回一局存檔——照那個世界把設定對齊（之後「重新開始」是同一種局），不動世界
 }
@@ -135,18 +139,19 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
   let chosen = merged ? chose : loadSetup(store)?.rules === 1;   // R076：存檔要不要帶「選過」的記號（閥關著的這一頁：原本有就留著，自己不加）
   const s = { force: level(q.get('force')), supply: level(q.get('supply')), village: canVillage && q.get('map') === 'village', hills: canHills && q.get('map') === 'hills', hythe: canHythe && q.get('map') === 'hythe', ai: Math.max(1, Math.min(3, Number(q.get('ai') ?? 2) | 0 || 2)), ap: canAp && q.get('ap') === '1', morale: canMorale && q.get('morale') === '1' };
   const canNight = valves(q).r1026, canDusk = canNight && valves(q).r1027, stored = loadSetup(store)?.night ?? 0; let keptNight = stored && (canNight ? time27(stored, canDusk) : 0) !== stored ? stored : 0; let night = canNight ? time27(q.get('night'), canDusk) : 0;   // R1026 夜戰：跟 ap 一樣，閥關著的這一頁不洗掉本機記著的那一項   // 難度的讀法跟 main.ts 一樣
+  const canWeather = valves(q).r056, storedWx = loadSetup(store)?.weather ?? 0; let keptWx = !canWeather && storedWx ? storedWx : 0; let weather = canWeather ? wx56(q.get('weather')) : 0;   // R056 天候：照 R1026 的規矩，閥關著的這一頁不洗掉本機記著的
   // R073：最近開的那一局是哪張圖、哪個模式、哪個種子（start() 從世界讀）；還沒開過局就還沒有東西可存
   let last: { map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; seed: number } | null = null;
   const persist = () => {
     if (!store || !last) return;
     if (keptHills && last.map !== fallback) keptHills = false;   // 玩家在這一頁選了別的地圖：那才是新的選擇
     if (keptHythe && last.map !== fallback) keptHythe = false;
-    const now: SavedSetup = { v: 1, ...last, ...(keptHills ? { map: 'hills' as const } : {}), ...(keptHythe ? { map: 'hythe' as const } : {}), ai: s.ai, force: s.force, supply: s.supply, ...(s.ap || keptAp ? { ap: 1 as const } : {}), ...(s.morale || keptMorale ? { morale: 1 as const } : {}), ...(night || keptNight ? { night: night || keptNight } : {}), ...(chosen ? { rules: 1 as const } : {}) }, text = JSON.stringify(now);
+    const now: SavedSetup = { v: 1, ...last, ...(keptHills ? { map: 'hills' as const } : {}), ...(keptHythe ? { map: 'hythe' as const } : {}), ai: s.ai, force: s.force, supply: s.supply, ...(s.ap || keptAp ? { ap: 1 as const } : {}), ...(s.morale || keptMorale ? { morale: 1 as const } : {}), ...(night || keptNight ? { night: night || keptNight } : {}), ...(weather || keptWx ? { weather: weather || keptWx } : {}), ...(chosen ? { rules: 1 as const } : {}) }, text = JSON.stringify(now);
     if (!owned) { if (pristine === null) { pristine = text; return; } if (text === pristine) return; owned = true; }
     saveSetup(store, now);
   };
   return {
-    get force() { return s.force; }, get supply() { return s.supply; }, get village() { return s.village; }, get hills() { return s.hills; }, canHills, get hythe() { return s.hythe; }, canHythe, remembers: !!store, get ap() { return s.ap; }, canAp, get morale() { return s.morale; }, get night() { return night; }, canNight, canDusk, canMorale, help: valves(q).r075, merged,
+    get force() { return s.force; }, get supply() { return s.supply; }, get village() { return s.village; }, get hills() { return s.hills; }, canHills, get hythe() { return s.hythe; }, canHythe, remembers: !!store, get ap() { return s.ap; }, canAp, get morale() { return s.morale; }, get night() { return night; }, canNight, canDusk, get weather() { return weather; }, canWeather, canMorale, help: valves(q).r075, merged,
     choose: real => {
       const on = real ?? (DEFAULT_REALISM && merged);
       s.ap = canAp && on; s.morale = canMorale && on; chosen = merged && real !== null;
@@ -162,12 +167,13 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
       if (p.ap !== undefined) s.ap = canAp && p.ap;
       if (p.morale !== undefined) s.morale = canMorale && p.morale;
       if (p.night !== undefined && canNight) { night = time27(p.night, canDusk); keptNight = 0; }   // R1026；R1027 黃昏、拂曉（這一頁選過了，本機記著的那一項才換掉）
+      if (p.weather !== undefined && canWeather) { weather = wx56(p.weather); keptWx = 0; }   // R056
       persist();
     },
     start: w => {
       if (!w.sandbox && w.tick === 0 && valves(q).r087) applyMoreHouses(w);   // R087 更多房屋：新開的局套完地圖就多放房子（規則之前，跟第 0 步的順序一樣；main.ts 的 issue() 看到世界有 more 就在 map 指令帶 more＝1）
       const cmd = withHe21(withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020), valves(q).r1021);   // R1020：擬真（穿甲開著）的新局多帶 parts；R1021 再帶 he
-      const out = withNight26(cmd, night, canNight);   // R1026：選了夜晚多帶 night（上一行被 he1021 的守衛逐字錨著）
+      const out = withWeather56(withNight26(cmd, night, canNight), weather, canWeather);   // R1026：選了夜晚多帶 night（上一行被 he1021 的守衛逐字錨著）；R056 選了霧、雨多帶 weather
       if (out) applyRules(w, out);
       if (w.sandbox) return out;   // 沙盒不記（main.ts 本來就不會拿沙盒世界來，這裡再擋一次）
       // 地圖、種子從世界讀；模式跟 main.ts 的 reset() 用同一個條件（喪屍要等這裡回去之後才開始，世界上還看不到）
@@ -177,6 +183,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
     },
     adopt: w => {
       night = canNight ? time27(w.rules?.night, canDusk) : 0;   // R1026；R1027
+      weather = canWeather ? wx56(w.rules?.weather) : 0;   // R056
       s.force = three(w.rules?.force); s.supply = three(w.rules?.income); s.ap = canAp && w.rules?.ap === 1; s.morale = canMorale && !!w.rules?.morale;
       s.village = canVillage && !w.map && w.n === 32; s.hills = canHills && w.map === MAP_HILLS; s.hythe = canHythe && w.map === MAP_HYTHE;
       s.ai = aiLevel(w.ai?.find(a => a.side === 1)?.level ?? s.ai);

@@ -1,7 +1,7 @@
 // 戰場畫面：只讀世界、不改世界（AGENTS.md 規則 2）。兩個 tick 之間用 alpha 插值，畫面 60fps、模擬 20 步／秒。
 import * as THREE from 'three';
 import { reliefShade } from './relief.ts';
-import { INTERNATIONAL_ART, INTERNATIONAL_GUN_ART } from './internationalArt.ts'; import { SOVIET_ART, SOVIET_GUNS } from './sovietArt.ts'; import { TRANSPORT_ART } from './transportArt.ts'; import { Air93View, AA93_GUN } from './air93.ts'; import { Points22View } from './points1022.ts'; import { Convoy24View } from './convoy1024.ts'; import { Night26View } from './night1026.ts'; import { seaPx } from './landing1015.ts'; import { Air16View } from './airborne1016.ts'; import { sea15, gone15 } from '../sim/landing1015.ts'; import { home20 } from '../sim/parts1020.ts'; import { partsFx20 } from './parts1020.ts';   // R1015；R1020
+import { INTERNATIONAL_ART, INTERNATIONAL_GUN_ART } from './internationalArt.ts'; import { SOVIET_ART, SOVIET_GUNS } from './sovietArt.ts'; import { TRANSPORT_ART } from './transportArt.ts'; import { Air93View, AA93_GUN } from './air93.ts'; import { Points22View } from './points1022.ts'; import { Convoy24View } from './convoy1024.ts'; import { Night26View } from './night1026.ts'; import { seaPx } from './landing1015.ts'; import { Air16View } from './airborne1016.ts'; import { sea15, gone15 } from '../sim/landing1015.ts'; import { home20 } from '../sim/parts1020.ts'; import { partsFx20 } from './parts1020.ts'; import { Weather56View } from './weather056.ts';   // R1015；R1020；R056
 import { hash2 } from '../sim/rng.ts';
 import {
   SUB, cellIdx, inGrid, TER_ROAD, TER_FIELD, TER_MUD, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_HG, UK_CARRIER, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_ZOMBIE, UK_SNIPER, UK_AT91, UK_ENGINEER, UK_FLAME, SHELL_HE, SHELL_AP, SHELL_SMALL, SHELL_SMOKE, SHELL_MELEE, stageOf, STAGE_RUBBLE, STAGE_ROOFLESS, STAGE_INTACT,
@@ -217,7 +217,7 @@ export class BattleView {
   readonly trench118: TrenchRaster;
   readonly vegetation116: VegetationView;
   get vegetationInfo(): string { return this.vegetation116.hint; }
-  readonly multi122 = new MultiRangePreview(); readonly air93 = new Air93View(this.scene, this.ramp); readonly air16 = new Air16View(this.scene, this.ramp); readonly pts22 = new Points22View(this.scene); readonly cv24 = new Convoy24View(this.scene); readonly nt26 = new Night26View(this.scene);   /* R1026 夜戰 */   // R1016 傘與落地的滑翔機
+  readonly multi122 = new MultiRangePreview(); readonly air93 = new Air93View(this.scene, this.ramp); readonly air16 = new Air16View(this.scene, this.ramp); readonly pts22 = new Points22View(this.scene); readonly cv24 = new Convoy24View(this.scene); readonly nt26 = new Night26View(this.scene); readonly wx56 = new Weather56View(this.scene);   /* R1026 夜戰；R056 天候 */   // R1016 傘與落地的滑翔機
   multiRangeEnabled = true;
   readonly range113: RangePreview | null;
   get rangeInfo(): string { return this.multi122.solution.legend || this.range113?.solution.legend || ''; }
@@ -687,7 +687,7 @@ export class BattleView {
     this.fx = this.fx.filter(f => simT < f.t0 + f.life);
     // R107：先保留最多 8×5 個必要煙幕實例，再讓短命爆炸粒子使用餘額。
     // 世界是唯一來源，剛載入的畫面與一直更新的畫面都能看到仍存活的煙團。
-    this.smoke107.update(w, this.fxOn && this.r107, this.fogOn, this.puff, this.fxMesh); this.air93.paint(w, simT, alpha, this, id => this.fire44[id], this.r4 && this.fxOn ? this.glow! : null, this.r4 && this.fxOn ? this.puff! : null); this.air16.paint(w, alpha); this.pts22.paint(w); this.cv24.paint(w); this.nt26.paint(w);
+    this.smoke107.update(w, this.fxOn && this.r107, this.fogOn, this.puff, this.fxMesh); this.air93.paint(w, simT, alpha, this, id => this.fire44[id], this.r4 && this.fxOn ? this.glow! : null, this.r4 && this.fxOn ? this.puff! : null); this.air16.paint(w, alpha); this.pts22.paint(w); this.cv24.paint(w); this.nt26.paint(w); this.wx56.paint(w);
     let nf = this.r4 ? 0 : this.smoke107.puffs;
     const c = new THREE.Color();
     for (const f of this.fx) {

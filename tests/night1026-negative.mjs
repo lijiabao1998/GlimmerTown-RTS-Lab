@@ -16,7 +16,7 @@ const cases = [
   ['always_dark', S, [['const light = light27(w); let lit', 'const light = 0; let lit']], 'same', /^same: a Rye AI duel without night hashes as before/],
   // 開關、連線檢查、雜湊
   ['night_any', R, [["const night = cmd.night === 1 || cmd.night === 2 || cmd.night === 3 ? cmd.night : 0;", 'const night = cmd.night ? cmd.night : 0;']], 'flag', /^flag: night 4 is not night/],   // R1027：2、3 是黃昏、拂曉
-  ['night_dropped', R, [['...(he ? { he } : {}), ...(night ? { night } : {}) };', '...(he ? { he } : {}) };']], 'flag', /^flag: rules night=1 sets w\.rules\.night/],
+  ['night_dropped', R, [['...(he ? { he } : {}), ...(night ? { night } : {}), ', '...(he ? { he } : {}), ']], 'flag', /^flag: rules night=1 sets w\.rules\.night/],
   ['net_closed', 'src/sim/commandCheck.ts', [["|| c.ammo === 'smoke' || c.ammo === 'flare');", "|| c.ammo === 'smoke');"]], 'flag', /^flag: the net check takes fireAt ammo flare/],
   ['hash_night', W, [['if (w.rules?.night) f.int(0x4e54).int(w.rules.night);', '']], 'flag', /^flag: the night rule is in the hash/],
   ['hash_flares', W, [['if (w.flares) { f.int(0x464c52).int(w.flares.length); for (const l of w.flares) f.int(l.id).int(l.side).int(l.x).int(l.z).int(l.until); }', '']], 'flag', /^hash: the flares are in the hash/],
@@ -97,7 +97,7 @@ const cases = [
   ['main_hud', M, [['fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock:', 'fireMode, ammo, clock:']], 'wiring', /^wiring: the HUD knows it is night/],
   ['battle_off', 'src/render/battle.ts', [[' this.nt26.paint(w);', '']], 'wiring', /^wiring: the battle view paints the night/],
   ['route_off', 'src/ui/smoke.ts', [['  const f26 = flareRoute26(w, selected, fireMode, ammo, hit); if (f26 !== undefined) return f26;', '']], 'wiring', /^wiring: the order route asks the flare route first/],
-  ['note_off', 'src/ui/tech50.ts', [['return hint1010(w) ?? note26(w);', 'return hint1010(w);']], 'wiring', /^wiring: the hint line ends with the night note/],
+  ['note_off', 'src/ui/tech50.ts', [['return hint1010(w) ?? note26(w) ?? note56(w);', 'return hint1010(w) ?? note56(w);']], 'wiring', /^wiring: the hint line ends with the night note/],
   ['cdp_default', 'tools/cdp.mjs', [['const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 :', 'const full1026 = full1025; const unused1026 = /(^|&)noR1026=/.test(full1025) ? full1025 :']], 'wiring', /^wiring: the cdp valve chain adds noR1026=1/],
 ];
 try {
