@@ -23,6 +23,7 @@ import { startBridgehead, stepBridgehead } from './bridgehead.ts';
 import { start22, step22 } from './points1022.ts';   // R1022 奪點戰
 import { start24, step24 } from './convoy1024.ts';   // R1024 護送
 import { start30, step30 } from './assault1030.ts';   // R1030 攻堅
+import { start32, step32 } from './raid1032.ts';   // R1032 突襲
 import { SHELL_FLARE26, FLARE_ROUNDS26, flares26, flash26, lit26, sight27, spawnFlare26, step26, aiFlare26 } from './night1026.ts';   // R1026 夜戰
 import { light27 } from './dusk1027.ts';   // R1027 黃昏與拂曉
 import { weather56, sight56 } from './weather056.ts';   // R056 天候
@@ -52,6 +53,7 @@ export type Command =
   | { t: 'points' }   // R1022 奪點戰
   | { t: 'convoy' }   // R1024 護送
   | { t: 'assault' }   // R1030 攻堅
+  | { t: 'raid' }   // R1032 突襲
   | { t: 'hold' }   // R1031 堅守
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
@@ -87,6 +89,8 @@ const unitById = (w: World, id: number): Unit | null => (id >= 1 && id <= w.unit
 
 // 指令只認：屬於下指令那一方、還活著的單位；座標夾進地圖；攻擊目標要是活著的敵人
 export function applyCommand(w: World, cmd: Command): SandboxError | null | void {
+  if ((cmd.t === 'assault' || cmd.t === 'hold' || cmd.t === 'bridgehead' || cmd.t === 'points' || cmd.t === 'convoy') && w.raid) return;   // R1032：突襲先到的局不挖陣地、不建橋頭、不放據點、不出車
+  if (cmd.t === 'raid') { start32(w); return; }   // R1032
   if ((cmd.t === 'bridgehead' || cmd.t === 'points' || cmd.t === 'convoy') && w.assault) return;   // R1030：攻堅先到的局不建橋頭、不放據點、不出車
   if (cmd.t === 'assault') { start30(w); return; }   // R1030
   if (cmd.t === 'hold') { start30(w, true); return; }   // R1031 堅守：同一套陣地圍著玩家的指揮部
@@ -535,6 +539,7 @@ export const END_WAIT_CELLS = 3;   // R077：落點離剩下那棟指揮部的�
 const nearBld = (b: { x: number; z: number; w: number; d: number }, x: number, z: number, r: number): boolean =>
   Math.max(b.x * SUB - x, x - (b.x + b.w) * SUB, 0) <= r && Math.max(b.z * SUB - z, z - (b.z + b.d) * SUB, 0) <= r;
 function checkWinner(w: World): void {
+  if (w.raid) return;   // R1032 突襲：勝負只看 step32（敵方指揮部倒了不算贏）
   if (w.zombies) {
     const hq = w.eco?.hq[SIDE_PLAYER] ?? 0;
     if (w.winner < 0 && (hq ? !hqAlive(w, SIDE_PLAYER) : !w.units.some(u => u.alive && u.side === SIDE_PLAYER))) w.winner = SIDE_ENEMY;
@@ -611,6 +616,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.points) step22(w);   // R1022 奪點戰：佔、補給、扣點、扣光的輸
   if (w.convoy) step24(w);   // R1024 護送：算送到與被毀、出下一台、定勝負
   if (w.assault) step30(w);   // R1030 攻堅：時間到、敵方指揮部還在，敵方贏（R1031 堅守：玩家贏）
+  if (w.raid) step32(w);   // R1032 突襲：突擊隊全倒、時間到敵方贏；砲打完、活著的全回來玩家贏
   w.tick++;
   advanceSmoke(w);
   if (w.rules?.night) step26(w);   // R1026：熄掉的照明彈、過了的火光拿掉

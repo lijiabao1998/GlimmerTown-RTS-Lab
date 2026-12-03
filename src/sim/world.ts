@@ -4,6 +4,7 @@ import type { Bridgehead } from './bridgehead.ts';
 import type { Points22 } from './points1022.ts';   // R1022 奪點戰
 import type { Convoy24 } from './convoy1024.ts';   // R1024 護送
 import type { Assault30 } from './assault1030.ts';   // R1030 攻堅（只用型別）
+import type { Raid32 } from './raid1032.ts';   // R1032 突襲（只用型別）
 import type { Landing15 } from './landing1015.ts';   // R1015：只用型別（landing1015.ts 從這裡拿常數，執行期不互相引用）
 import type { Flare26 } from './night1026.ts';   // R1026 夜戰（只用型別）
 
@@ -318,6 +319,7 @@ export interface World extends RngState {
   points?: Points22;   // R1022 奪點戰（points 指令才有）
   convoy?: Convoy24;   // R1024 護送（convoy 指令才有）
   assault?: Assault30;   // R1030 攻堅（assault 指令才有）
+  raid?: Raid32;   // R1032 突襲（raid 指令才有）
   seed: number;
   tick: number;
   n: number;
@@ -588,6 +590,12 @@ export function hashWorld(w: World): string {
     f.int(0x41533330).int(s.until).int(s.mines).int(s.guards.length);
     for (const g of s.guards) f.int(g.id).int(g.x).int(g.z);
     if (s.hold) f.int(0x484f4c44).int(s.hold);   // R1031 堅守：只在有時折
+  }
+  if (w.raid) {   // R1032 只在有時折
+    const s = w.raid;
+    f.int(0x52414944).int(s.until).int(s.team.length).int(s.guns.length).int(s.guards.length);
+    for (const p of [...s.team, ...s.guns]) f.int(p.id).int(p.x).int(p.z);
+    for (const g of s.guards) f.int(g.id).int(g.x).int(g.z).int(g.gun);
   }
   if (w.map) f.int(0x4d50).int(w.map);   // R026 只在有時折
   if (w.sym) f.int(0x5359).int(w.sym);   // R084 只在有時折
