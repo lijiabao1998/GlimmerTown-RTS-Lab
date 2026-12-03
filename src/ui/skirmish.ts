@@ -165,13 +165,14 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
     },
     start: w => {
       if (!w.sandbox && w.tick === 0 && valves(q).r087) applyMoreHouses(w);   // R087 更多房屋：新開的局套完地圖就多放房子（規則之前，跟第 0 步的順序一樣；main.ts 的 issue() 看到世界有 more 就在 map 指令帶 more＝1）
-      const cmd = withNight26(withHe21(withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020), valves(q).r1021), night, canNight);   // R1026：選了夜晚多帶 night   // R1020：擬真（穿甲開著）的新局多帶 parts；R1021 再帶 he
-      if (cmd) applyRules(w, cmd);
-      if (w.sandbox) return cmd;   // 沙盒不記（main.ts 本來就不會拿沙盒世界來，這裡再擋一次）
+      const cmd = withHe21(withParts20(rulesCommand(s.force, s.supply, s.ap, s.morale, valves(q).r075 ? 2 : 1), valves(q).r1020), valves(q).r1021);   // R1020：擬真（穿甲開著）的新局多帶 parts；R1021 再帶 he
+      const out = withNight26(cmd, night, canNight);   // R1026：選了夜晚多帶 night（上一行被 he1021 的守衛逐字錨著）
+      if (out) applyRules(w, out);
+      if (w.sandbox) return out;   // 沙盒不記（main.ts 本來就不會拿沙盒世界來，這裡再擋一次）
       // 地圖、種子從世界讀；模式跟 main.ts 的 reset() 用同一個條件（喪屍要等這裡回去之後才開始，世界上還看不到）
       last = { map: w.map === 2 ? '64' : w.map === 3 ? '96' : w.map === MAP_HYTHE ? 'hythe' : w.map === MAP_HILLS ? 'hills' : w.map === 1 ? 'rye' : 'village', mode: valves(q).r045 && q.get('mode') === 'zombies' && w.map !== MAP_HYTHE ? 'zombies' : valves(q).r1015 && q.get('mode') === 'landing' && w.map === MAP_HYTHE ? 'landing' : 'battle', seed: w.seed };
       persist();
-      return cmd;
+      return out;
     },
     adopt: w => {
       night = canNight && w.rules?.night === 1;   // R1026
