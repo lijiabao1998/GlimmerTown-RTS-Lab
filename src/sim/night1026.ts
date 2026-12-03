@@ -28,7 +28,7 @@ export function lit26(w: World, side: number, x: number, z: number): boolean {
 }
 
 // spotted() 用：暗的地方看得到的距離（亮的地方照原樣）
-export const sight26 = (r: number, dark: boolean): number => (dark ? Math.max(SIGHT_MIN26, Math.floor((r * SIGHT26) / 100)) : r);
+export const sight26 = (r: number, dark: boolean): number => (dark ? Math.min(r, Math.max(SIGHT_MIN26, Math.floor((r * SIGHT26) / 100))) : r);   // 再怎麼樣不比白天遠
 
 // 開火：夜裡記下火光亮到哪一步
 export function flash26(w: World, u: Unit): void { if (night26(w)) u.fl = w.tick + FLASH26; }
@@ -94,4 +94,4 @@ export function aiFlare26(w: World, side: number): { t: 'fireAt'; side: number; 
 }
 
 // 給畫面與說明用
-export const SIGHT_TEXT26 = (kind: number): number => Math.max(SIGHT_MIN26, Math.floor((UNIT_KINDS[kind].sight * SIGHT26) / 100));
+export const SIGHT_TEXT26 = (kind: number): number => sight26(UNIT_KINDS[kind].sight, true);
