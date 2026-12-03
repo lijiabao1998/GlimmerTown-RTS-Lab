@@ -2,6 +2,7 @@
 // 一組（簡單 1、普通 2、困難 3 個）跟著一個「焦點」：
 //   敵方（攔截）：看得到的、還在路上的卡車裡離自己指揮部最近的那台；看不到就到下一台的進場點等（還有車要來時），不然到最早那台的進場點。
 //   玩家那一方（電腦對電腦時護送）：最早進場、還在路上的那台；沒有車在路上就到下一台的進場點接。
+//   R1034 伏擊：兩邊對調——卡車是敵方的，敵方護送、玩家那一方（電腦對電腦時）攔截（own24）。
 // 小隊＝離焦點最近的那幾個能打的單位（每次想都重挑；人到了焦點旁邊自然就是最近的）。焦點附近看得到敵人就打（攔截的先打卡車），不然走到焦點旁邊。
 // 自己家被打時先回防（同 R1014、R1022）。卡車不在 PICK 裡，前面的戰術本來就不會叫它（tests/convoy1024.mjs 的 ai 群看著：電腦不改車的路）。
 // 整數、決定性、不抽 World.rng。卡面：docs/tasks/R1024-護送.md。
@@ -10,10 +11,10 @@ import { hqAlive } from './eco.ts';
 import type { AiCmd } from './ai.ts';
 import { PICK, FIGHT_CELLS, HOME_CELLS, away1014 } from './ai1014.ts';
 import { away22 } from './ai1022.ts';
-import { TRUCKS24, FIRST24, ON24, onRoad24 } from './convoy1024.ts';
+import { TRUCKS24, FIRST24, ON24, onRoad24, own24 } from './convoy1024.ts';
 import { away32 } from './ai1032.ts';   // R1032 突襲：突擊隊、砲與守衛不跟著前面的戰術
 import { away30 } from './ai1030.ts';   // R1030 攻堅：守軍不跟著前面的戰術
-import { SUB, center, ORD_MOVE, ORD_ATTACK, SIDE_PLAYER, UK_TRUCK, type World, type Unit, type AiState } from './world.ts';
+import { SUB, center, ORD_MOVE, ORD_ATTACK, UK_TRUCK, type World, type Unit, type AiState } from './world.ts';
 
 export const START24 = FIRST24;          // 第一台進場才開始管
 export const SQUAD24 = [0, 1, 2, 3];     // 難度 1／2／3：一組幾個
@@ -30,7 +31,7 @@ export function focus24(w: World, st: AiState, seen: Unit[]): [number, number] |
   if (seen.some(t => dist(t.x, t.z, hx, hz) <= HOME_CELLS * SUB)) return null;
   const road = onRoad24(w), next = s.trucks.length < TRUCKS24 ? s.gates[s.trucks.length % 2] : null;
   const cell = (u: Unit): [number, number] => [Math.floor(u.x / SUB), Math.floor(u.z / SUB)];
-  if (st.side === SIDE_PLAYER) return road.length ? cell(road[0]) : next;
+  if (st.side === own24(w)) return road.length ? cell(road[0]) : next;   // 護送的那一方（R1034 伏擊是敵方）
   const ids = new Set(seen.map(t => t.id)), spotted = road.filter(u => ids.has(u.id));
   if (spotted.length) return cell(spotted.slice().sort((a, b) => dist(a.x, a.z, hx, hz) - dist(b.x, b.z, hx, hz) || a.id - b.id)[0]);
   if (next) return next;
@@ -59,7 +60,7 @@ export function convoy24(w: World, st: AiState, mine: Unit[], seen: Unit[], over
   const f = focus24(w, st, seen);
   if (!f) return;
   const side = st.side, fx = center(f[0]), fz = center(f[1]);
-  const near = seen.filter(t => dist(t.x, t.z, fx, fz) <= FIGHT_CELLS * SUB), truck = (t: Unit) => (side !== SIDE_PLAYER && t.kind === UK_TRUCK ? 0 : 1);
+  const near = seen.filter(t => dist(t.x, t.z, fx, fz) <= FIGHT_CELLS * SUB), truck = (t: Unit) => (side !== own24(w) && t.kind === UK_TRUCK ? 0 : 1);
   const go: number[] = [];
   for (const u of squad24(w, st, mine, f)) {
     const t = near.slice().sort((a, b) => truck(a) - truck(b) || dist(u.x, u.z, a.x, a.z) - dist(u.x, u.z, b.x, b.z) || a.id - b.id)[0];

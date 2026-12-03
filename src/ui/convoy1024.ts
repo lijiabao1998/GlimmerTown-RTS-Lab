@@ -24,7 +24,7 @@ export const convoyGoal24 = (): string =>
 
 // 戰報（reportView.ts）：標題與那一行
 export const convoyTitle24 = (win: boolean): string => (win ? '護送成功' : '護送失敗');
-export interface ConvoyReport24 { delivered: number; lost: number; road: number; sent: number }   // 戰報那一份由 report.ts 自己算（那裡只 import 型別）
+export interface ConvoyReport24 { delivered: number; lost: number; road: number; sent: number; ambush?: 1 }   // R1034 ambush＝伏擊（卡車是敵方的）   // 戰報那一份由 report.ts 自己算（那裡只 import 型別）
 export const convoySummary24 = (r: ConvoyReport24): string =>
   `送到 ${r.delivered}／${GOAL24} · 被毀 ${r.lost}／${LOSE24} · 路上 ${r.road} · 出車 ${r.sent}／${TRUCKS24}`;
 

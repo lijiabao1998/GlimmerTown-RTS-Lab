@@ -584,6 +584,7 @@ export function hashWorld(w: World): string {
     const s = w.convoy;
     f.int(0x43563234).int(s.next).int(s.delivered).int(s.lost).int(s.goal[0]).int(s.goal[1]).int(s.gates[0][0]).int(s.gates[0][1]).int(s.gates[1][0]).int(s.gates[1][1]).int(s.trucks.length);
     for (const t of s.trucks) f.int(t.id).int(t.gate).int(t.st);
+    if (s.ambush) f.int(0x414d4253).int(s.ambush);   // R1034 伏擊：只在有時折
   }
   if (w.assault) {   // R1030 只在有時折
     const s = w.assault;
