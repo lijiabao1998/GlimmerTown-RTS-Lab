@@ -52,6 +52,7 @@ export type Command =
   | { t: 'points' }   // R1022 奪點戰
   | { t: 'convoy' }   // R1024 護送
   | { t: 'assault' }   // R1030 攻堅
+  | { t: 'hold' }   // R1031 堅守
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
   | { t: 'fireAt'; side: number; ids: number[]; x: number; z: number; ammo?: 'smoke' | 'flare' }
@@ -88,6 +89,7 @@ const unitById = (w: World, id: number): Unit | null => (id >= 1 && id <= w.unit
 export function applyCommand(w: World, cmd: Command): SandboxError | null | void {
   if ((cmd.t === 'bridgehead' || cmd.t === 'points' || cmd.t === 'convoy') && w.assault) return;   // R1030：攻堅先到的局不建橋頭、不放據點、不出車
   if (cmd.t === 'assault') { start30(w); return; }   // R1030
+  if (cmd.t === 'hold') { start30(w, true); return; }   // R1031 堅守：同一套陣地圍著玩家的指揮部
   if ((cmd.t === 'bridgehead' || cmd.t === 'points') && w.convoy) return;   // R1024：護送先到的局不建橋頭、不放據點
   if (cmd.t === 'convoy') { start24(w); return; }   // R1024
   if (cmd.t === 'bridgehead') { startBridgehead(w); return; }
@@ -608,7 +610,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.bridgehead) stepBridgehead(w);
   if (w.points) step22(w);   // R1022 奪點戰：佔、補給、扣點、扣光的輸
   if (w.convoy) step24(w);   // R1024 護送：算送到與被毀、出下一台、定勝負
-  if (w.assault) step30(w);   // R1030 攻堅：時間到、敵方指揮部還在，敵方贏
+  if (w.assault) step30(w);   // R1030 攻堅：時間到、敵方指揮部還在，敵方贏（R1031 堅守：玩家贏）
   w.tick++;
   advanceSmoke(w);
   if (w.rules?.night) step26(w);   // R1026：熄掉的照明彈、過了的火光拿掉

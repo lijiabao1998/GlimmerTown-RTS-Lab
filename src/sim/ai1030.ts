@@ -3,22 +3,23 @@
 //   攻方的人進了戰壕那一圈以內（離指揮部佔地不到 TRENCH30 格）、看得到：打最近的那個（反擊）；
 //   不然離崗位超過 POST30 格就走回去；在崗位上就停著——看得到、打得到的照樣自己開火（step.ts 的 fireUnit 每一步替每個單位挑目標）。
 // 其他兵照第五版該怎麼打就怎麼打。玩家那一方（電腦對電腦時攻的那一方）照第五版，不歸這裡管。
-// 整數、決定性、不抽 World.rng。卡面：docs/tasks/R1030-攻堅.md。
+// R1031 堅守：守方是玩家（def30），電腦對電腦時玩家那一方的守軍照一樣的守法；敵方那一方不歸這裡管。
+// 整數、決定性、不抽 World.rng。卡面：docs/tasks/R1030-攻堅.md、docs/tasks/R1031-堅守.md。
 import { dist } from './math.ts';
 import { hqAlive } from './eco.ts';
 import type { AiCmd } from './ai.ts';
-import { TRENCH30, ring30 } from './assault1030.ts';
-import { ORD_ATTACK, ORD_IDLE, ORD_MOVE, SIDE_ENEMY, cellOf, type AiState, type Unit, type World } from './world.ts';
+import { TRENCH30, def30, ring30 } from './assault1030.ts';
+import { ORD_ATTACK, ORD_IDLE, ORD_MOVE, cellOf, type AiState, type Unit, type World } from './world.ts';
 
 export const POST30 = 1;   // 離崗位超過幾格（八方向）就走回去
 
 // 前面的戰術看不到的：守軍（死了的也在裡面，本來就不會被挑）。不是攻堅、不是守方＝null（照第五版原本的）
-export const away30 = (w: World, st: AiState): Set<number> | null => (w.assault && st.side === SIDE_ENEMY ? new Set(w.assault.guards.map(g => g.id)) : null);
+export const away30 = (w: World, st: AiState): Set<number> | null => (w.assault && st.side === def30(w) ? new Set(w.assault.guards.map(g => g.id)) : null);
 
 // aiThink2 合起來之前呼叫（跟 convoy24、points22 同一個位置）；seen＝這一方看得到的敵人
 export function assault30(w: World, st: AiState, seen: Unit[], override: Map<number, AiCmd | null>): void {
   const s = w.assault, hq = hqAlive(w, st.side);
-  if (!s || st.side !== SIDE_ENEMY || !hq) return;
+  if (!s || st.side !== def30(w) || !hq) return;
   const side = st.side, inside = seen.filter(t => ring30(hq, cellOf(t.x), cellOf(t.z)) < TRENCH30);
   for (const g of s.guards) {
     const u = w.units[g.id - 1];

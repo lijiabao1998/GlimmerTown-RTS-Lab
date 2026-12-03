@@ -202,7 +202,7 @@ group('wiring', () => {
   assert(menu.includes("...(s.cycle ? [{ id: 'sm-cycle', label: CYCLE_NAME28, sub: CYCLE_SUB28, pressed: s.night === 4 }] : [])") && menu.includes('...(sk.canCycle ? { cycle: true } : {})') && menu.includes("else if (sk && id === 'sm-cycle') { sk.set({ night: 4 }); fresh = true; }"), 'wiring: the 日夜 key');
   assert(src('src/valves.ts').includes("get r1028() { return on('1028'); },"), 'wiring: the valve exists');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1028 = /(^|&)noR1028=/.test(full056) ? full056 : `${full056 ? full056 + '&' : ''}noR1028=1`;") && /const full1029 = [^\n]*full1028/.test(cdp) && /const full1030 = [^\n]*full1029/.test(cdp) && /const url87 = [^\n]*full1030/.test(cdp), 'wiring: the cdp valve chain adds noR1028=1');
+  assert(cdp.includes("const full1028 = /(^|&)noR1028=/.test(full056) ? full056 : `${full056 ? full056 + '&' : ''}noR1028=1`;") && /const full1029 = [^\n]*full1028/.test(cdp) && /const full1030 = [^\n]*full1029/.test(cdp) && /const full1031 = [^\n]*full1030/.test(cdp) && /const url87 = [^\n]*full1031/.test(cdp), 'wiring: the cdp valve chain adds noR1028=1');
 });
 
 console.log(`cycle1028: ${groups} groups ok`);

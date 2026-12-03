@@ -23,6 +23,6 @@ export const assaultGoal30 = (): string =>
 
 // 戰報（reportView.ts）：標題與那一行
 export const assaultTitle30 = (win: boolean): string => (win ? '攻下陣地' : '攻勢失敗');
-export interface AssaultReport30 { used: number; guards: number; all: number; mines: number; laid: number }   // 戰報那一份由 report.ts 自己算（那裡只 import 型別）
+export interface AssaultReport30 { used: number; guards: number; all: number; mines: number; laid: number; hold?: 1 }   // hold：R1031 堅守   // 戰報那一份由 report.ts 自己算（那裡只 import 型別）
 export const assaultSummary30 = (r: AssaultReport30): string =>
   `用了 ${mmss(r.used)} · 守軍剩 ${r.guards}／${r.all} · 雷剩 ${r.mines}／${r.laid}`;

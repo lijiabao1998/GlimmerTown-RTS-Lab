@@ -58,7 +58,7 @@ export function makeReport(w: World, st: BattleStats): Report {
   const endTick = st.endTick >= 0 ? st.endTick : w.tick;
   return {
     ...(w.zombies ? { zombies: { wave: w.zombies.wave, killed: w.zombies.killed, lost: w.zombies.lost } } : {}),
-    ...(w.assault ? { assault: { used: endTick, guards: w.assault.guards.filter(g => w.units[g.id - 1]?.alive).length, all: w.assault.guards.length, mines: w.mines?.cells.filter(m => m.side === 1).length ?? 0, laid: w.assault.mines } } : {}),   // R1030：守的一方一定是模擬的 1 號（攻堅只有單人；雷照 R1009 打掉、排掉就從清單拿掉）
+    ...(w.assault ? { assault: { used: endTick, guards: w.assault.guards.filter(g => w.units[g.id - 1]?.alive).length, all: w.assault.guards.length, mines: w.mines?.cells.filter(m => m.side === (w.assault!.hold ? 0 : 1)).length ?? 0, laid: w.assault.mines, ...(w.assault.hold ? { hold: 1 as const } : {}) } } : {}),   // R1030：守的一方攻堅是模擬的 1 號、R1031 堅守是 0 號（都只有單人；雷照 R1009 打掉、排掉就從清單拿掉）
     ...(w.convoy ? { convoy: { delivered: w.convoy.delivered, lost: w.convoy.lost, road: w.convoy.trucks.length - w.convoy.delivered - w.convoy.lost, sent: w.convoy.trucks.length } } : {}),   // R1024：每台車不是在路上就是送到或被毀（ok24 驗過）
     ...(w.points ? { points: { score: [w.points.score[SIDE_PLAYER], w.points.score[1 - SIDE_PLAYER]], held: [SIDE_PLAYER, 1 - SIDE_PLAYER].map(s => w.points!.pts.filter(p => p.owner === s).length), caps: [w.points.caps[SIDE_PLAYER], w.points.caps[1 - SIDE_PLAYER]] } } : {}),   // R1022
     ...(w.landing?.evac ? { evac: { saved: w.landing.evac.saved, sunk: w.landing.evac.sunk, drowned: w.landing.evac.drowned, ashore: w.units.filter(u => u.alive && u.side === SIDE_PLAYER && u.kind !== UK_BARGE).length, killed: w.landing.killed, lost: w.landing.lost } } : {}),   // R1019
