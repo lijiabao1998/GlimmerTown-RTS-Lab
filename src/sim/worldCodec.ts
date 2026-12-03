@@ -18,6 +18,7 @@ import { heOk21 } from './he1021.ts';   // R1021
 import { ok22 } from './points1022.ts';   // R1022
 import { ok24 } from './convoy1024.ts';   // R1024
 import { ok30 } from './assault1030.ts';   // R1030
+import { ok32 } from './raid1032.ts';   // R1032
 import { ok26 } from './night1026.ts';   // R1026
 import { ok56 } from './weather056.ts';   // R056
 import { UNIT_KINDS, type World } from './world.ts';
@@ -90,6 +91,7 @@ export function decodeWorld(x: unknown): World | null {
   if (!tpOk(r)) return null;   // R092：tp 只有 1、2（R030）；沒有 tp 就沒有 44、45 號單位與 ride／towBy
   if (!landOk(r)) return null;   // R1015：沒有 landing 就沒有 49 號（駁船）；有的話只在海斯、欄位範圍對、每艘船指到駁船
   if (!ok22(r)) return null;   // R1022：三個據點、點數 0–500、進度與鐘在範圍裡；要 eco、跟沙盒喪屍海岸防守橋頭都不並存
+  if (!ok32(r)) return null;   // R1032：要 eco、不跟別的模式一起；時限、隊伍、砲、守衛對
   if (!ok30(r)) return null;   // R1030：要 eco、跟沙盒喪屍海岸防守橋頭據點護送都不並存；時限對、守軍不超過 8 個、是敵方那幾種、崗位在圖裡
   if (!ok24(r)) return null;   // R1024：要 eco、跟沙盒喪屍海岸防守橋頭據點都不並存；車的編號是玩家的卡車、狀態跟活不活對得上、送到加被毀對得上
   if (!ok26(r)) return null;   // R1026：night 只有 1；沒有 night 就沒有照明彈、火光、照明彈任務；範圍對

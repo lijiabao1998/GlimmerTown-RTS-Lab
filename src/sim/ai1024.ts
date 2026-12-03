@@ -11,6 +11,7 @@ import type { AiCmd } from './ai.ts';
 import { PICK, FIGHT_CELLS, HOME_CELLS, away1014 } from './ai1014.ts';
 import { away22 } from './ai1022.ts';
 import { TRUCKS24, FIRST24, ON24, onRoad24 } from './convoy1024.ts';
+import { away32 } from './ai1032.ts';   // R1032 突襲：突擊隊、砲與守衛不跟著前面的戰術
 import { away30 } from './ai1030.ts';   // R1030 攻堅：守軍不跟著前面的戰術
 import { SUB, center, ORD_MOVE, ORD_ATTACK, SIDE_PLAYER, UK_TRUCK, type World, type Unit, type AiState } from './world.ts';
 
@@ -51,7 +52,7 @@ export function away24(w: World, st: AiState, seen: Unit[]): Set<number> | null 
 
 // 第五版：前面的戰術看不到哪些單位（護送、奪點、橋頭三種不並存；都沒有時照 R1014）。ai.ts、ai2.ts 都叫這一個
 export const awayFive24 = (w: World, st: AiState, seen: Unit[]): Set<number> | null =>
-  w.assault ? away30(w, st) : w.convoy ? away24(w, st, seen) : w.points ? away22(w, st, seen) : away1014(w, st, seen);   // R1030：攻堅跟護送、奪點、橋頭也不並存
+  w.raid ? away32(w, st) : w.assault ? away30(w, st) : w.convoy ? away24(w, st, seen) : w.points ? away22(w, st, seen) : away1014(w, st, seen);   // R1030：攻堅跟護送、奪點、橋頭也不並存
 
 // aiThink2 合起來之前呼叫（跟 points22 同一個位置）；mine＝這一方所有活著的單位
 export function convoy24(w: World, st: AiState, mine: Unit[], seen: Unit[], override: Map<number, AiCmd | null>): void {

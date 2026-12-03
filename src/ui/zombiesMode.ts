@@ -4,7 +4,7 @@ import { span15, type Landing15 } from '../sim/landing1015.ts';
 import { stageTitle18 } from './campaign1018.ts';   // R1018 戰役
 import { evacLine19 } from './evac1019.ts';   // R1019 撤退
 export interface ZombiesPick { update: () => void }
-export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean; points?: boolean; pts?: boolean; convoy?: boolean; cv?: boolean; assault?: boolean; as?: boolean; hold?: boolean; hd?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void; points?: () => void; convoy?: () => void; assault?: () => void; hold?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
+export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean; points?: boolean; pts?: boolean; convoy?: boolean; cv?: boolean; assault?: boolean; as?: boolean; hold?: boolean; hd?: boolean; raid?: boolean; rd?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void; points?: () => void; convoy?: () => void; assault?: () => void; hold?: () => void; raid?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
   const btn = document.createElement('button'); btn.id = 'zombies-pick';
   btn.title = '切換喪屍防守／一般對戰；回到布陣第 0 步';
   btn.addEventListener('click', e => { e.stopPropagation(); a.toggle(); update(); });
@@ -65,10 +65,19 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
     hd.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
     document.body.appendChild(hd);
   }
+  let rd: HTMLButtonElement | undefined;
+  if (a.raid) {   // R1032：開始選單（R069）按這一顆進出突襲；每張圖都有
+    const go = a.raid;
+    rd = document.createElement('button'); rd.id = 'raid-pick';
+    rd.title = '突襲：不能造兵，帶突擊隊摸到敵方後面打掉三門砲、再全員撤回來，15 分鐘；再按一下回到一般對戰。回到布陣第 0 步';
+    rd.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
+    document.body.appendChild(rd);
+  }
   function update() {
     const s = a.state(); btn.hidden = !s.show; btn.textContent = s.active ? '喪屍：開' : '喪屍'; btn.setAttribute('aria-pressed', String(s.active));
     if (coast) { coast.hidden = !s.coast; coast.textContent = s.landing ? '海岸：開' : '海岸'; coast.setAttribute('aria-pressed', String(!!s.landing)); }
     if (ev) { ev.hidden = !s.coast; ev.textContent = s.evac ? '撤退：開' : '撤退'; ev.setAttribute('aria-pressed', String(!!s.evac)); }   // R1019
+    if (rd) { rd.hidden = !s.raid; rd.textContent = s.rd ? '突襲：開' : '突襲'; rd.setAttribute('aria-pressed', String(!!s.rd)); }   // R1032
     if (hd) { hd.hidden = !s.hold; hd.textContent = s.hd ? '堅守：開' : '堅守'; hd.setAttribute('aria-pressed', String(!!s.hd)); }   // R1031
     if (as) { as.hidden = !s.assault; as.textContent = s.as ? '攻堅：開' : '攻堅'; as.setAttribute('aria-pressed', String(!!s.as)); }   // R1030
     if (cv) { cv.hidden = !s.convoy; cv.textContent = s.cv ? '護送：開' : '護送'; cv.setAttribute('aria-pressed', String(!!s.cv)); }   // R1024
