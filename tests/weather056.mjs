@@ -79,7 +79,7 @@ group('flag', () => {
     assert.deepEqual(w.rules, { weather }, `flag: rules weather=${weather} sets w.rules.weather`);
     assert.equal(weather56(w), weather, 'flag: weather56 reads it');
   }
-  for (const bad of [3, '1', '2', -1, 1.5, 0, true]) { const v = createWorld(3); step(v, [{ t: 'rules', weather: bad }]); assert.equal(v.rules?.weather, undefined, `flag: weather ${JSON.stringify(bad)} is not a weather`); }
+  for (const bad of [5, '1', '2', -1, 1.5, 0, true]) { const v = createWorld(3); step(v, [{ t: 'rules', weather: bad }]); assert.equal(v.rules?.weather, undefined, `flag: weather ${JSON.stringify(bad)} is not a weather`); }
   const h = [0, 1, 2].map(weather => { const w = createWorld(3); step(w, weather ? [{ t: 'rules', weather }] : []); return hashWorld(w); });
   assert(h[0] !== h[1] && h[1] !== h[2] && h[0] !== h[2], `flag: clear, fog and rain hash apart (${h})`);
   const both = createWorld(3); step(both, [{ t: 'rules', ap: 1, morale: 2, night: 3, weather: 1 }]);
@@ -183,7 +183,7 @@ group('save', () => {
   const w = createWorld(3); step(w, [{ t: 'rules', weather: 2 }]);
   const bad = mut => { const o = JSON.parse(JSON.stringify(encodeWorld(w))); mut(o); return decodeWorld(o); };
   assert(bad(o => { o.rules.weather = 1; }), 'save: fog reads');
-  assert(bad(o => { o.rules.weather = 3; }) === null && bad(o => { o.rules.weather = '2'; }) === null && bad(o => { o.rules.weather = 0; }) === null, 'save: weather is only 1 or 2');
+  assert(bad(o => { o.rules.weather = 5; }) === null && bad(o => { o.rules.weather = '2'; }) === null && bad(o => { o.rules.weather = 0; }) === null, 'save: weather is only 1–4');
 });
 
 group('ai', () => {
@@ -268,7 +268,7 @@ group('wiring', () => {
   assert.deepEqual([lines('src/main.ts'), lines('src/render/battle.ts')], [670, 1194], 'wiring: neither hub grew (main.ts 670, battle.ts 1194)');
   assert(src('src/valves.ts').includes("get r056() { return on('056'); },"), 'wiring: the valve exists');
   const step = src('src/sim/step.ts');
-  assert(step.includes('const wx = weather56(w);') && step.includes('if (wx && dist(u.x, u.z, x, z) > sight56(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), wx)) continue;'), 'wiring: spotted() caps sight by the weather');
+  assert(step.includes('const wx = weather56(w);') && step.includes('if (wx && dist(u.x, u.z, x, z) > sight56(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), wx, w.tick)) continue;'), 'wiring: spotted() caps sight by the weather');
   const world = src('src/sim/world.ts');
   assert(world.includes('if (w.rules?.weather === 2 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);'), 'wiring: speedPct slows off-road in rain');
   assert(world.includes('if (w.rules?.weather) f.int(0x5758).int(w.rules.weather);'), 'wiring: the hash folds the weather');
@@ -283,7 +283,7 @@ group('wiring', () => {
   assert(src('src/render/battle.ts').includes('this.nt26.paint(w); this.wx56.paint(w);'), 'wiring: the haze is painted every frame');
   assert(src('src/main.ts').includes('weather: () => ({ rules: w.rules?.weather ?? 0, wx: view.wx56.wx'), 'wiring: the test hook');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full056 = /(^|&)noR056=/.test(full1027) ? full1027 : `${full1027 ? full1027 + '&' : ''}noR056=1`;") && /const full1028 = [^\n]*full056/.test(cdp) && /const url87 = [^\n]*full1028/.test(cdp), 'wiring: the cdp valve chain adds noR056=1');
+  assert(cdp.includes("const full056 = /(^|&)noR056=/.test(full1027) ? full1027 : `${full1027 ? full1027 + '&' : ''}noR056=1`;") && /const full1028 = [^\n]*full056/.test(cdp) && /const full1029 = [^\n]*full1028/.test(cdp) && /const url87 = [^\n]*full1029/.test(cdp), 'wiring: the cdp valve chain adds noR056=1');
   assert(fog56({ rules: { weather: 1 } }) && !fog56({ rules: { weather: 2 } }) && !fog56({}), 'wiring: fog56');
 });
 

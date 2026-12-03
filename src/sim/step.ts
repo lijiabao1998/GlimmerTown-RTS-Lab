@@ -210,7 +210,7 @@ export function spotted(w: World, side: number, x: number, z: number, ignoreSmok
   const light = light27(w); let lit: boolean | undefined;   // R1026 夜戰：沒照亮的地方只看得到三分之一（亮不亮用到才算，一次 spotted 最多算一次）；R1027 黃昏、拂曉照亮度插
   for (const u of w.units) {
     if (!u.alive || u.ride || u.side !== side || dist(u.x, u.z, x, z) > UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z)) continue;   // R055：站得比那一格高，多看一兩格（沒有高度表＝0）
-    if (wx && dist(u.x, u.z, x, z) > sight56(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), wx)) continue;   // R056
+    if (wx && dist(u.x, u.z, x, z) > sight56(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), wx, w.tick)) continue;   // R056；R1029 霧在散照步數
     if (light < 100 && dist(u.x, u.z, x, z) > sight27(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), light) && !(lit ??= lit26(w, side, x, z))) continue;   // R1026：暗的地方只看三分之一；R1027 照亮度
     if (smokeBlocks(w, u.x, u.z, x, z, ignoreSmokeId)) continue;
     const cells = lineCells(cellOf(u.x), cellOf(u.z), cellOf(x), cellOf(z), w.n);

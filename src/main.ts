@@ -23,7 +23,7 @@ import { pickUnitAt } from './ui/pick.ts';
 import { initNet, netFeed, netReady, netLive, netVersus, netVersusNext } from './net/client.ts'; import { SIDE_PLAYER, SIDE_ENEMY, setViewSide } from './side.ts';   // R083 連線合作；R085「我方」可以換（連線對戰）
 import { initHud, type Hud } from './ui/hud.ts';
 import { PLATOON_UI_ITEM, countdown95, reason95, progMax95, initPlatoon95 } from './ui/platoon95.ts';   // R095 步兵排
-import { routeBattleOrder, type AmmoMode } from './ui/smoke.ts'; import { clock27 } from './ui/dusk1027.ts';   // R1027 黃昏與拂曉：狀態列倒數
+import { routeBattleOrder, type AmmoMode } from './ui/smoke.ts'; import { clock27 } from './ui/dusk1027.ts'; import { clock29 } from './ui/weather1029.ts';   // R1027 黃昏與拂曉：狀態列倒數；R1029 天候的倒數
 import { Gestures, inSelectionRect, type SelectionRect } from './ui/gestures.ts';
 import { initMobileChrome, touchBoxArmed } from './ui/mobileChrome.ts';
 import { initCommandMenu, bombardCommand, bombardTarget, type CommandMenu } from './ui/commandMenu.ts';
@@ -423,7 +423,7 @@ hud = initHud({
     const sel = [...selected].map(id => w.units[id - 1]).filter(u => u.alive);
     const vehicleInfo = vehicleDurability(w, selected, phase === 'battle' && V.r135);
     return {
-      tick: w.tick, paused, speed, fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock: V.r1027 && w.rules?.night ? clock27(w) : undefined, howitzers: sel.filter(u => u.kind === UK_HOWITZER).length, winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, report: V.r010,
+      tick: w.tick, paused, speed, fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock: clock29(w, V.r1027 && w.rules?.night ? clock27(w) : undefined, V.r1029), howitzers: sel.filter(u => u.kind === UK_HOWITZER).length, winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, report: V.r010,
       build: phase === 'build', hint: phase === 'build' ? planner.buildHint || BUILD_TIP : (typeof hint50 === 'function' ? hint50(w) : undefined) ?? battleHint,   /* R050：typeof——paused-hint 等守衛把這一段放進 vm 跑，vm 裡沒有 hint50 */
       mine: mine.length, theirs: theirs.length, ai: V.r018 && w.ai?.length ? AI_NAME[aiLevel] : undefined,
       mode: w.zombies ? `喪屍 · 第 ${w.zombies.wave} 波 · 擊倒 ${w.zombies.killed}` : w.landing ? landingLine(w.landing) : w.convoy ? convoyLine24(w) : w.points ? pointsLine22(w, SIDE_PLAYER) : undefined,   // R1015；R1022 奪點戰
