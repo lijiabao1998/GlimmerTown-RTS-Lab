@@ -423,7 +423,7 @@ hud = initHud({
     const sel = [...selected].map(id => w.units[id - 1]).filter(u => u.alive);
     const vehicleInfo = vehicleDurability(w, selected, phase === 'battle' && V.r135);
     return {
-      tick: w.tick, paused, speed, fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock: clock29(w, V.r1027 && w.rules?.night ? clock27(w) : undefined, V.r1029), howitzers: sel.filter(u => u.kind === UK_HOWITZER).length, winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, report: V.r010,
+      tick: w.tick, paused, speed, fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock: (t => (w.rules?.weather ? clock29(w, t, V.r1029) : t))(V.r1027 && w.rules?.night ? clock27(w) : undefined), howitzers: sel.filter(u => u.kind === UK_HOWITZER).length, winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, report: V.r010,
       build: phase === 'build', hint: phase === 'build' ? planner.buildHint || BUILD_TIP : (typeof hint50 === 'function' ? hint50(w) : undefined) ?? battleHint,   /* R050：typeof——paused-hint 等守衛把這一段放進 vm 跑，vm 裡沒有 hint50 */
       mine: mine.length, theirs: theirs.length, ai: V.r018 && w.ai?.length ? AI_NAME[aiLevel] : undefined,
       mode: w.zombies ? `喪屍 · 第 ${w.zombies.wave} 波 · 擊倒 ${w.zombies.killed}` : w.landing ? landingLine(w.landing) : w.convoy ? convoyLine24(w) : w.points ? pointsLine22(w, SIDE_PLAYER) : undefined,   // R1015；R1022 奪點戰

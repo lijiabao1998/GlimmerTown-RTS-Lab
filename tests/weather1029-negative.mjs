@@ -75,7 +75,7 @@ const cases = [
   ['look_cache', V, [['&& light === this.light && far === this.far) return;', '&& light === this.light) return;']], 'look', /^look: and thinner still at the end/],
   // 接線
   ['valve', 'src/valves.ts', [["    get r1029() { return on('1029'); },", "    get r1029x() { return on('1029'); },"]], 'wiring', /^wiring: the valve exists/],
-  ['main_clock', M, [['clock: clock29(w, V.r1027 && w.rules?.night ? clock27(w) : undefined, V.r1029),', 'clock: V.r1027 && w.rules?.night ? clock27(w) : undefined,']], 'wiring', /^wiring: the status line gets the weather countdown/],
+  ['main_clock', M, [['clock: (t => (w.rules?.weather ? clock29(w, t, V.r1029) : t))(V.r1027 && w.rules?.night ? clock27(w) : undefined),', 'clock: V.r1027 && w.rules?.night ? clock27(w) : undefined,']], 'wiring', /^wiring: the status line gets the weather countdown/],
   ['menu_view', SM, [['...(sk.canChange ? { change: true } : {})', '...({})']], 'wiring', /^wiring: the 晨霧 and 陣雨 keys/],
   ['menu_click', SM, [["sk.set({ weather: id === 'sm-morning' ? 3 : 4 })", "sk.set({ weather: id === 'sm-morning' ? 1 : 2 })"]], 'wiring', /^wiring: the 晨霧 and 陣雨 keys/],
   ['cdp_default', 'tools/cdp.mjs', [['const full1029 = /(^|&)noR1029=/.test(full1028) ? full1028 :', 'const full1029 = full1028; const unused1029 = /(^|&)noR1029=/.test(full1028) ? full1028 :']], 'wiring', /^wiring: the cdp valve chain adds noR1029=1/],
