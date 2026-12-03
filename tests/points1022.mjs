@@ -262,7 +262,7 @@ group('wiring', () => {
   assert(src('src/sim/ai1024.ts').includes('w.points ? away22(w, st, seen) : away1014(w, st, seen)') && src('src/sim/ai.ts').includes('awayFive24(w, st, seen)') && src('src/sim/ai2.ts').includes('awayFive24(w, st, seen)'), 'wiring: the point squads are hidden from the first AI\'s tactics');
   assert(src('src/ui/startMenu.ts').includes("...(el('points-pick') ? ['points' as const] : [])"), 'wiring: the start menu offers points on every map');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1022 = /(^|&)noR1022=/.test(full1021) ? full1021 : `${full1021 ? full1021 + '&' : ''}noR1022=1`;") && /const full1023 = [^\n]*full1022/.test(cdp) && /const full1024 = [^\n]*full1023/.test(cdp) && /url87 = [^\n]*full1024/.test(cdp),'wiring: tools/cdp.mjs opens pages with noR1022=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1022 = /(^|&)noR1022=/.test(full1021) ? full1021 : `${full1021 ? full1021 + '&' : ''}noR1022=1`;") && /const full1023 = [^\n]*full1022/.test(cdp) && /const full1024 = [^\n]*full1023/.test(cdp) && /const full1025 = [^\n]*full1024/.test(cdp) && /url87 = [^\n]*full1025/.test(cdp),'wiring: tools/cdp.mjs opens pages with noR1022=1 unless a guard says otherwise');
 });
 
 assert(groups > 0, `no group named ${only}`);
