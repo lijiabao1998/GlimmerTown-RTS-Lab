@@ -24,7 +24,7 @@ function plan(seed) {
   const w = createWorld(seed); step(w, LOG.map(c => c.cmd));
   const all = w.assault.guards.length;
   while (w.tick < 20000 && w.winner < 0 && left30(w) >= all) step(w, []);
-  return w.winner < 0 && left30(w) < all ? { tick: w.tick, line: assaultLine30(w), all, trenches: w.trenches.segments.length, wires: w.buildings.filter(b => b.builtBy === 1 && b.hp > 0).length } : null;
+  return w.winner < 0 && left30(w) < all ? { tick: w.tick, line: assaultLine30(w), all, trenches: w.trenches.segments.length, wires: w.wires?.segments.length ?? 0 } : null;
 }
 
 await runOrSkip('assault1030', async () => {
@@ -49,8 +49,8 @@ await runOrSkip('assault1030', async () => {
       assert.equal(await E(`document.getElementById('sm-mode-assault').textContent`), '攻堅', 'menu: the key reads 攻堅');
       await press('sm-mode-assault');
       assert((await menu()).pressed.includes('sm-mode-assault'), 'menu: 攻堅 is the pressed mode');
-      await press('sm-mode-convoy');
-      assert((await menu()).pressed.includes('sm-mode-convoy'), 'menu: from 攻堅 to 護送');
+      await press('sm-mode-zombies');
+      assert((await menu()).pressed.includes('sm-mode-zombies'), 'menu: from 攻堅 to 喪屍防守');
       await press('sm-mode-assault');
       assert((await menu()).pressed.includes('sm-mode-assault'), 'menu: and back to 攻堅');
       await press('sm-map-hythe');
@@ -89,7 +89,7 @@ await runOrSkip('assault1030', async () => {
       await open(`${off}&seed=1944`, { menu: true });
       assert(!(await menu()).ids.includes('sm-mode-assault'), 'valve: ?noR1030=1 lists no 攻堅');
       assert.equal(page.errors.length, 0, `page: no page errors (${page.errors.join(' | ').slice(0, 300)})`);
-      console.log(`assault1030 browser: menu, url idle ${rep.title} at ${end.tick} (${rep.survival}), replay at ${p.tick} (${p.line}; ${p.trenches} trenches, ${p.wires} enemy works), valve`);
+      console.log(`assault1030 browser: menu, url idle ${rep.title} at ${end.tick} (${rep.survival}), replay at ${p.tick} (${p.line}; ${p.trenches} trench segments, ${p.wires} wire), valve`);
     });
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

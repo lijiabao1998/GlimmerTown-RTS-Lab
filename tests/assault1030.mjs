@@ -75,7 +75,7 @@ group('flag', () => {
   assert(!z.assault, 'flag: not in zombie defence');
   for (const first of ['convoy', 'points']) { const o = createWorld(3); step(o, [MAPS[1][0], ECO1014, { t: first }, { t: 'assault' }]); assert(!o.assault && o[first], `flag: not after ${first}`); }
   for (const after of ['convoy', 'points', 'bridgehead']) { const o = make(3, 1, [{ t: after }]); assert(o.assault && !o[after], `flag: ${after} after assault is ignored`); }
-  const twice = make(3), once = make(3); step(twice, [{ t: 'assault' }]); step(once, []);
+  const twice = make(3, 1, [{ t: 'assault' }]), once = make(3);   // 同一步（第 0 步）送兩次：第二次不再擺
   assert.equal(hex(twice), hex(once), 'flag: a second assault does nothing');
   const h = hex(once); once.assault.guards[0].x++; assert.notEqual(hex(once), h, 'flag: the hash folds the assault'); once.assault.guards[0].x--;
   const again = make(3); assert.equal(hex(again), hex(make(3)), 'flag: the same map and seed dig in the same way (no randomness)');
@@ -214,7 +214,8 @@ group('save', () => {
   assert.equal(hex(back), hex(w), 'save: and runs on the same');
   const bad = mut => { const o = JSON.parse(JSON.stringify(encodeWorld(w))); mut(o); return decodeWorld(o); };
   assert(bad(() => {}), 'save: fixture — the untouched save reads');
-  assert(bad(o => { while (o.assault.guards.length <= CARD.all) o.assault.guards.push({ ...o.assault.guards[0], id: o.units.findIndex((u, i) => u.side === FOE && u.kind === UK_INFANTRY && !o.assault.guards.some(g => g.id === i + 1)) + 1 }); }) === null, 'save: at most eight guards');
+  // 多出來的守軍：複製一個敵方步兵當新單位（存檔裡空著的敵方步兵不一定夠）
+  assert(bad(o => { const inf = o.units.find(u => u.side === FOE && u.kind === UK_INFANTRY); while (o.assault.guards.length <= CARD.all) { o.units.push({ ...inf, id: o.units.length + 1 }); o.assault.guards.push({ ...o.assault.guards[0], id: o.units.length }); } }) === null, 'save: at most eight guards');
   assert(bad(o => { o.assault.guards[0].id = o.units.findIndex(u => u.side === ME && u.kind === UK_INFANTRY) + 1; }) === null, 'save: guards are enemy units');
   assert(bad(o => { o.assault.guards[1].id = o.assault.guards[0].id; }) === null, 'save: each guard once');
   assert(bad(o => { o.assault.until += 1; }) === null, 'save: the time limit is twenty minutes');
