@@ -4,6 +4,7 @@ import type { AmmoMode } from './smoke.ts';
 export interface HudState {
   audio?: { enabled: boolean; state: 'off' | 'on' | 'paused' | 'pending' | 'unavailable' }; // R117：只呈現實際音訊狀態
   ammo?: AmmoMode; howitzers?: number; // R107：只供榴彈砲的煙幕彈
+  night?: boolean;   // R1026 夜戰：彈種鍵的說明多一格照明
   tick: number; paused: boolean; speed: number; fireMode: boolean; winner: number;   // winner：照「我方」——0＝我方贏、1＝敵方贏（R085：總機換算好）
   mine: number; theirs: number; tanks: number; guns: number; observers: number; infantry?: number; mg?: number; sniper?: number; at91?: number; eng?: number; flame?: number;   // R091、R1002
   trucks?: number; halftracks?: number; loaded?: number; crew?: number;   // R092；crew：R1020 棄車的乘員
@@ -91,10 +92,11 @@ export function initHud(a: HudActions): Hud {
     $('b-fire').classList.toggle('on', s.fireMode);
     $('b-fire').setAttribute('aria-pressed', String(s.fireMode));
     const smoke = s.ammo === 'smoke';
-    $('b-ammo').textContent = smoke ? '煙幕' : '高爆';
-    $('b-ammo').classList.toggle('on', smoke);
-    $('b-ammo').setAttribute('aria-pressed', String(smoke));
-    $('b-ammo').setAttribute('aria-label', smoke ? '彈種：煙幕；點按切換高爆' : '彈種：高爆；點按切換煙幕');
+    const flare = s.ammo === 'flare';   // R1026 照明
+    $('b-ammo').textContent = flare ? '照明' : smoke ? '煙幕' : '高爆';
+    $('b-ammo').classList.toggle('on', smoke || flare);
+    $('b-ammo').setAttribute('aria-pressed', String(smoke || flare));
+    $('b-ammo').setAttribute('aria-label', flare ? '彈種：照明；點按切換高爆' : smoke && s.night ? '彈種：煙幕；點按切換照明' : smoke ? '彈種：煙幕；點按切換高爆' : '彈種：高爆；點按切換煙幕');   // R1026：夜裡煙幕之後是照明（src/ui/night1026.ts 的 nextAmmo26）
     ($('b-ammo') as HTMLButtonElement).disabled = !!s.build;
     $('count').textContent = `我方 ${s.mine}　可見敵 ${s.theirs}${s.mode ? `　${s.mode}` : s.ai ? `　電腦：${s.ai}` : ''}`;
     const sel = s.tanks + s.guns + s.observers + (s.infantry ?? 0) + (s.mg ?? 0) + (s.sniper ?? 0) + (s.at91 ?? 0) + (s.eng ?? 0) + (s.flame ?? 0) + (s.trucks ?? 0) + (s.halftracks ?? 0) + (s.crew ?? 0);

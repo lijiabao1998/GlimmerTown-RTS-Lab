@@ -423,7 +423,7 @@ hud = initHud({
     const sel = [...selected].map(id => w.units[id - 1]).filter(u => u.alive);
     const vehicleInfo = vehicleDurability(w, selected, phase === 'battle' && V.r135);
     return {
-      tick: w.tick, paused, speed, fireMode, ammo, howitzers: sel.filter(u => u.kind === UK_HOWITZER).length, winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, report: V.r010,
+      tick: w.tick, paused, speed, fireMode, ammo, night: V.r1026 && w.rules?.night === 1, howitzers: sel.filter(u => u.kind === UK_HOWITZER).length, winner: w.winner === SIDE_ENEMY ? 1 : w.winner === SIDE_PLAYER ? 0 : w.winner, report: V.r010,
       build: phase === 'build', hint: phase === 'build' ? planner.buildHint || BUILD_TIP : (typeof hint50 === 'function' ? hint50(w) : undefined) ?? battleHint,   /* R050：typeof——paused-hint 等守衛把這一段放進 vm 跑，vm 裡沒有 hint50 */
       mine: mine.length, theirs: theirs.length, ai: V.r018 && w.ai?.length ? AI_NAME[aiLevel] : undefined,
       mode: w.zombies ? `喪屍 · 第 ${w.zombies.wave} 波 · 擊倒 ${w.zombies.killed}` : w.landing ? landingLine(w.landing) : w.convoy ? convoyLine24(w) : w.points ? pointsLine22(w, SIDE_PLAYER) : undefined,   // R1015；R1022 奪點戰
@@ -444,7 +444,7 @@ hud = initHud({
   toggleAudio: battleAudio ? () => { syncBattleAudio(); battleAudio.toggleFromGesture(); } : undefined,
   cycleSpeed: () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; },
   toggleFire: () => { fireMode = !fireMode; },
-  toggleAmmo: () => { ammo = ammo === 'he' ? 'smoke' : 'he'; if (ammo === 'smoke') fireMode = true; },
+  toggleAmmo: () => { ammo = ammo === 'he' ? 'smoke' : ammo === 'smoke' && V.r1026 && w.rules?.night === 1 ? 'flare' : 'he'; if (ammo !== 'he') fireMode = true; },   // R1026：夜裡多一格照明（同 ui/night1026.ts 的 nextAmmo26）
   selectAll: () => { selected.clear(); for (const u of w.units) if (u.side === SIDE_PLAYER && u.alive) selected.add(u.id); },
   restart: () => w.sandbox ? sandboxAction({ t: 'sandboxReset' }) : reset(),
   help: () => help.open(),
@@ -619,7 +619,7 @@ const rts = {
   holes: () => ({ count: view.holeCount, instances: view.holeInstances }),
   eco: () => (w.eco ? { supply: [...w.eco.supply], queue: w.eco.queue.map(q => [...q]), hq: [...w.eco.hq], guns: w.eco.guns ?? 0, tanks: w.eco.tanks ?? 0, armor2: w.eco.armor2 ?? 0 } : null),
   men: () => ({ alive: view.menDbg.alive, bodies: view.bodies.n, prone: view.menDbg.prone, crew: view.menDbg.crew, sec: { ...view.sec89.dbg } }),
-  map: () => w.map ?? 0,
+  map: () => w.map ?? 0, night: () => ({ rules: w.rules?.night ?? 0, dark: view.nt26.night, dots: view.nt26.dots.filter(d => d.visible).length, lights: view.nt26.lights.filter(l => l.intensity > 0).length, flares: (w.flares ?? []).map(f => ({ ...f })), ammo, fireMode }),   // R1026 夜戰（守衛用）
   mapSize: () => w.n, seen: () => w.units.filter(u => u.alive && view.visibleUnit(u)).map(u => u.id),   // R043：地圖邊長（萊伊 32、鄉間大地圖 64）
   vegetation: () => ({ version: w.vegetation?.version ?? 0, cells: w.vegetation ? [...w.vegetation.cells] : [],
     shown: !!view.vegetation116.mesh, count: view.vegetation116.cells, triangles: view.vegetation116.triangles, builds: view.vegetation116.builds }),

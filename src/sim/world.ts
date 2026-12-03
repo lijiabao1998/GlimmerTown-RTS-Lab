@@ -4,6 +4,7 @@ import type { Bridgehead } from './bridgehead.ts';
 import type { Points22 } from './points1022.ts';   // R1022 奪點戰
 import type { Convoy24 } from './convoy1024.ts';   // R1024 護送
 import type { Landing15 } from './landing1015.ts';   // R1015：只用型別（landing1015.ts 從這裡拿常數，執行期不互相引用）
+import type { Flare26 } from './night1026.ts';   // R1026 夜戰（只用型別）
 
 export const N = 32;            // 舊的固定地圖邊長（格）；R042 起 src/ 只看 w.n，N／idx／inMap 只留給 32×32 的舊守衛
 export const SUB = 256;         // 1 格＝256 個位置單位
@@ -243,6 +244,7 @@ export interface Unit {
   pl?: number;          // R095 排號（同一排的三班都是第一班的 id；只有 eco.pla 的局、只有步兵班）
   ride?: number;        // R092 坐在哪一台車上（車的 id；看不見、打不到、不開火、不看）
   pd?: number;          // R1020 壞了的部位（位元：1 履帶、2 主砲、4 引擎；rules.parts 開著、被打壞過才有）
+  fl?: number;          // R1026 夜戰：開火的砲口火光亮到哪一步（rules.night 開著、剛開過火才有；night1026.ts）
   fix?: number;         // R1020 履帶還要幾步修好（履帶斷著才有）
   towBy?: number;       // R092 被哪一台車拖著（車的 id；跟車在同一點、不開火）
   aimX: number; aimZ: number; // 最後一次開火的方向（位置單位的向量；渲染轉砲塔用）
@@ -270,6 +272,7 @@ export interface Shell {
   target: number;           // 穿甲彈瞄準的單位 id（0＝沒有）
   rangingEpoch?: number; // identifies the exact stationary firing solution
   he?: number;              // R1021 直射的高爆彈：口徑的級（he1021.ts；只在 rules.he 開著、kind 是 SHELL_HE）
+  fl?: number;              // R1026 照明彈（煙幕彈那一類、不傷人；只在 rules.night 開著、射手是榴彈砲或迫擊砲）
   hitBld: number;           // 穿甲彈會打中的建築 id（0＝沒有）
 }
 
@@ -334,8 +337,9 @@ export interface World extends RngState {
   more?: 1;              // R087 更多房屋：新開的局的 map 指令帶 more＝1 才有（第 0 步套完地圖之後多放幾棟房子，見 moreHouses.ts）
   height?: Uint8Array;    // R055 每格的高度（0–3 階）；只有帶高度的地圖（丘陵）才有，規則在 terrain.ts
   map?: number;           // R026：套過哪一張手排地圖（map 指令；沒有＝亂數村莊）
-  rules?: { force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number };   // R046 遭遇戰設定（rules 指令；只存不是標準值的欄位，全是標準就沒有這一欄）
+  rules?: { force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number; night?: number };   // R046 遭遇戰設定（rules 指令；只存不是標準值的欄位，全是標準就沒有這一欄）
   smoke?: { windX: number; windZ: number; clouds: SmokeCloud[] }; // R107 首次落地才初始化，風向整局保留
+  flares?: Flare26[];   // R1026 夜戰：還亮著的照明彈（第一發落地才有）
   counterbattery?: CounterbatteryReport[]; // R115 首次真實間接開火才初始化，舊世界可缺省
   sandbox?: { version: 1; running: boolean; frame: number }; // R128：frame 是指令步序，tick 仍只計戰鬥時間
   zombies?: { version: 1; wave: number; next: number; pending: number; spawned: number; killed: number; lost: number };
@@ -541,6 +545,7 @@ export function hashWorld(w: World): string {
     if (u.pl) f.int(0x504c).int(u.pl);           // R095：只在有時折
     if (u.ride) f.int(0x5244).int(u.ride); if (u.towBy) f.int(0x5457).int(u.towBy);   // R092：只在有時折
     if (u.pd) f.int(0x5044).int(u.pd).int(u.fix ?? 0);   // R1020：只在有時折
+    if (u.fl) f.int(0x464c).int(u.fl);   // R1026：只在有時折
   }
   if (w.vegetation) {
     f.int(0x5647).int(w.vegetation.version).int(w.vegetation.cells.length);
@@ -573,14 +578,17 @@ export function hashWorld(w: World): string {
   if (w.sym) f.int(0x5359).int(w.sym);   // R084 只在有時折
   if (w.more) f.int(0x4d48).int(w.more);   // R087 只在有時折
   if (w.rules) { f.int(0x5255); if (w.rules.force) f.int(0x5246).int(w.rules.force); if (w.rules.income) f.int(0x5249).int(w.rules.income); if (w.rules.ap) f.int(0x5241).int(w.rules.ap); if (w.rules.morale) f.int(0x524d).int(w.rules.morale); if (w.rules.parts) f.int(0x5250).int(w.rules.parts); if (w.rules.he) f.int(0x4845).int(w.rules.he); }   // R046：只在有時折，各欄位各自帶標記（之後加欄位不動舊雜湊）
+  if (w.rules?.night) f.int(0x4e54).int(w.rules.night);   // R1026 夜戰：只在有時折
   if (w.eco) { const e = w.eco; for (let s = 0; s < 2; s++) { f.int(e.supply[s]).int(e.hq[s]).int(e.prog[s]).int(e.queue[s].length); for (const k of e.queue[s]) f.int(k); } if (e.inf) f.int(e.inf); if (e.guns) f.int(0x4755).int(e.guns); if (e.tanks) f.int(0x544b).int(e.tanks); if (e.armor2) f.int(0x4132).int(e.armor2); if (e.soviet) f.int(0x5356).int(e.soviet); if (e.international) f.int(0x494e).int(e.international); if (e.pop) f.int(0x504f).int(e.pop); if (e.end) f.int(0x454e).int(e.end); if (e.mg) f.int(0x4d47).int(e.mg); if (e.pla) f.int(0x5041).int(e.pla); if (e.sw) f.int(0x5357).int(e.sw); if (e.tp) f.int(0x5450).int(e.tp); if (e.air) f.int(0x4152).int(e.air); if (e.tech) f.int(0x5445).int(e.tech); if (e.hq11) f.int(0x4851).int(e.hq11); if (e.bag) f.int(0x4247).int(e.bag); }   // R019（R021 步兵旗、R022 砲旗只在有時折；砲旗前面加標記，跟步兵旗分得開）
   if (w.ai) for (const a of w.ai) { f.int(a.side).int(a.level).int(a.next).int(a.ox).int(a.oz).int(a.seen).int(a.wp); if (a.armor !== undefined) f.int(0x4153).int(a.armor); if (a.v) f.int(0x4156).int(a.v); if (a.four) f.int(0x4146).int(a.four); if (a.five) f.int(0x4135).int(a.five); if (a.air !== undefined) f.int(0x4161).int(a.air); if (a.gather !== undefined) f.int(0x4147).int(a.gather); if (a.go !== undefined) f.int(0x4157).int(a.go); if (a.size !== undefined) f.int(0x415a).int(a.size); }   // R018：只有開了電腦才折（R044 裝甲記憶只在有時折）
   f.int(w.shells.length);
   for (const s of w.shells) { f.int(s.id).int(s.side).int(s.kind).int(s.shooter).int(s.sx).int(s.sz).int(s.ex).int(s.ez).int(s.t).int(s.T).int(s.target).int(s.hitBld).int(s.rangingEpoch ?? 0); if (s.he) f.int(0x6865).int(s.he); }   // R1021：沒有 he 的砲彈照舊
+  for (const s of w.shells) if (s.fl) f.int(0x4652).int(s.id);   // R1026 照明彈：只在有時折
   if (w.smoke) {
     f.int(0x534d).int(w.smoke.windX).int(w.smoke.windZ).int(w.smoke.clouds.length);
     for (const c of w.smoke.clouds) f.int(c.id).int(c.side).int(c.x).int(c.z).int(c.born).int(c.expires);
   }
+  if (w.flares) { f.int(0x464c52).int(w.flares.length); for (const l of w.flares) f.int(l.id).int(l.side).int(l.x).int(l.z).int(l.until); }   // R1026：第一發落地才有
   if (w.counterbattery?.length) {
     f.int(0x4342).int(w.counterbattery.length);
     for (const r of w.counterbattery) f.int(r.side).int(r.zone).int(r.cell).int(r.shots).int(r.last);

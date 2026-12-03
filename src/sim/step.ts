@@ -22,6 +22,7 @@ import { startEco, produce, ecoStep, hqAlive } from './eco.ts';
 import { startBridgehead, stepBridgehead } from './bridgehead.ts';
 import { start22, step22 } from './points1022.ts';   // R1022 奪點戰
 import { start24, step24 } from './convoy1024.ts';   // R1024 護送
+import { SHELL_FLARE26, FLARE_ROUNDS26, flares26, flash26, lit26, sight26, spawnFlare26, step26, aiFlare26 } from './night1026.ts';   // R1026 夜戰
 import { FORMATION_PLA } from './platoon.ts';
 import { aim91, shotDmg91 } from './support91.ts';   // R091
 import { fireAt1002, reach1002, demo1002, burns1002, burnIn1002, aimFlame } from './engineer1002.ts';   // R1002
@@ -49,7 +50,7 @@ export type Command =
   | { t: 'convoy' }   // R1024 護送
   | { t: 'move'; side: number; ids: number[]; x: number; z: number }
   | { t: 'attack'; side: number; ids: number[]; target: number }
-  | { t: 'fireAt'; side: number; ids: number[]; x: number; z: number; ammo?: 'smoke' }
+  | { t: 'fireAt'; side: number; ids: number[]; x: number; z: number; ammo?: 'smoke' | 'flare' }
   | { t: 'fireDiscipline'; side: number; ids: number[]; hold: boolean }
   | { t: 'stop'; side: number; ids: number[] }
   | TrenchCmd
@@ -134,7 +135,8 @@ export function applyCommand(w: World, cmd: Command): SandboxError | null | void
       return;
     }
     // fireAt：對還站著的建築＝打到變瓦礫；對空地或瓦礫＝打 FIRE_AT_ROUNDS 發（只有間接射擊的砲接，坦克打空地沒有用）
-    if (cmd.ammo !== undefined && cmd.ammo !== 'smoke') return;
+    const flare = cmd.ammo === 'flare' && flares26(w, u.kind);   // R1026 照明彈：夜裡、榴彈砲或迫擊砲才收
+    if (cmd.ammo !== undefined && cmd.ammo !== 'smoke' && !flare) return;
     const smoke = cmd.ammo === 'smoke';
     if (smoke && u.kind !== UK_HOWITZER) return;
     if (w.br && UNIT_KINDS[u.kind].demo && fireAt1010(w, u, cx(cmd.x), cx(cmd.z))) return;   // R1010 工兵：點橋格＝炸（完好、木橋）或修（斷橋）；接不接都在 bridge1010.ts 決定
@@ -142,14 +144,14 @@ export function applyCommand(w: World, cmd: Command): SandboxError | null | void
     const gx = cx(cmd.x), gz = cx(cmd.z), standing = blocks(w, gx, gz);
     if (!standing && !UNIT_KINDS[u.kind].indirect) return;
     if (tooClose(u, center(gx), center(gz))) return;                // 榴彈砲：最小射程內不接
-    if (smoke) {
-      u.fireAmmo = SHELL_SMOKE;
+    if (smoke || flare) {
+      u.fireAmmo = flare ? SHELL_FLARE26 : SHELL_SMOKE;
       // 換彈種也換射擊解；保留遞增 epoch，舊高爆在飛也不能替後來的任務校準。
       const r = u.ranging;
       if (r) { r.epoch++; r.seen = 0; r.x = u.x; r.z = u.z; r.ax = -1; r.az = -1; r.target = 0; }
     } else delete u.fireAmmo;
     u.order = ORD_FIRE_AT; u.tx = gx; u.tz = gz;
-    u.target = smoke || !standing ? FIRE_AT_ROUNDS : 0;
+    u.target = flare ? FLARE_ROUNDS26 : smoke || !standing ? FIRE_AT_ROUNDS : 0;
     u.path = inRange(u, center(gx), center(gz)) && (UNIT_KINDS[u.kind].indirect || !ridge(w, u.x, u.z, center(gx), center(gz))) ? [] : findPath(w, ux, uz, gx, gz, 0, 0, u.kind); u.pathIdx = 0;   // R055：直射的在射程內但被稜線擋住，也要往前開
   });
   if (w.eco?.tp && cmd.t !== 'fireDiscipline') hitch92(w, cmd.t === 'move', us, cmd.t === 'stop');   // R092 上車、掛砲、解掛（指令逐單位算完之後）
@@ -202,8 +204,10 @@ function firstBlockCells(w: World, cells: readonly number[], ignoreBuilding = 0)
 export function spotted(w: World, side: number, x: number, z: number, ignoreSmokeId = 0): boolean {
   if (!inGrid(w, cellOf(x), cellOf(z))) return false;
   if (w.sky && seen93(w, side, x, z)) return true;   // R093 偵察機盤旋：半徑 6 格；看不進還站著的房子、小樹林、煙裡
+  const night = w.rules?.night === 1; let lit: boolean | undefined;   // R1026 夜戰：沒照亮的地方只看得到三分之一（亮不亮用到才算，一次 spotted 最多算一次）
   for (const u of w.units) {
     if (!u.alive || u.ride || u.side !== side || dist(u.x, u.z, x, z) > UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z)) continue;   // R055：站得比那一格高，多看一兩格（沒有高度表＝0）
+    if (night && dist(u.x, u.z, x, z) > sight26(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), true) && !(lit ??= lit26(w, side, x, z))) continue;   // R1026：暗的地方只看三分之一
     if (smokeBlocks(w, u.x, u.z, x, z, ignoreSmokeId)) continue;
     const cells = lineCells(cellOf(u.x), cellOf(u.z), cellOf(x), cellOf(z), w.n);
     if (w.vegetation && vegetationBlocks(w, cells)) continue;
@@ -315,7 +319,7 @@ export function pickAim(w: World, u: Unit): { x: number; z: number; unit: Unit |
   if (k.flame && u.order === ORD_FIRE_AT) { const t = burnIn1002(w, u); if (t) return { x: t.x, z: t.z, unit: t, bld: null }; }   // R1002 火焰噴射器：點房子＝燒裡面射程內的敵人（沒有就照舊打房子）
   if (u.order === ORD_FIRE_AT) {
     if (u.target > 0) return { x: center(u.tx), z: center(u.tz), unit: null, bld: null };   // 對地面：還有發數
-    if (u.fireAmmo === SHELL_SMOKE) { u.order = ORD_IDLE; delete u.fireAmmo; return null; }
+    if (u.fireAmmo === SHELL_SMOKE || u.fireAmmo === SHELL_FLARE26) { u.order = ORD_IDLE; delete u.fireAmmo; return null; }
     const b = bldAt(w, u.tx, u.tz);
     if (!b || b.hp <= 0) { u.order = ORD_IDLE; return null; }         // 建築已經是瓦礫，或對地面打完了：停火
     return { x: center(u.tx), z: center(u.tz), unit: null, bld: b };
@@ -389,7 +393,7 @@ function fireUnit(w: World, u: Unit): void {
   if (k.demo && u.order === ORD_FIRE_AT && w.br && work1010(w, u, (t, d) => damageUnit(w, t, d, false))) return;   // R1010 工兵：炸橋、修橋（目標不是橋就交給下一行）
   if (k.demo && u.order === ORD_FIRE_AT) { demo1002(w, u, damageBld); return; }   // R1002 工兵：挨著才倒數、倒數到 0 放一包炸藥（不走砲彈）
   if (u.order !== ORD_FIRE_AT) delete u.fireAmmo;
-  const smoke = u.fireAmmo === SHELL_SMOKE;
+  const flare = u.fireAmmo === SHELL_FLARE26, smoke = u.fireAmmo === SHELL_SMOKE || flare;   // R1026：照明彈飛起來跟煙幕彈一樣（不校正、打一發就停）
   const aim = pickAim(w, u);
   if (k.indirect) syncRanging(w, u, smoke ? null : aim);
   if ((k.indirect || k.setup) && u.pathIdx < u.path.length) return;     // 榴彈砲、迫擊砲、反戰車砲（R022）移動中不能打
@@ -401,9 +405,10 @@ function fireUnit(w: World, u: Unit): void {
   if (u.cooldown > 0) return;
   u.cooldown = k.reload;
   if (u.order === ORD_FIRE_AT && !aim.bld) u.target--;
-  w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z });
+  w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z }); flash26(w, u);   // R1026：夜裡開火，火光讓對方看得到這一格
   const sh: Shell = { id: w.nextShell++, side: u.side, kind: smoke ? SHELL_SMOKE : k.indirect ? SHELL_HE : k.mgun ? SHELL_SMALL : k.men && !k.hollow ? SHELL_SMALL : SHELL_AP, shooter: u.id, sx: u.x, sz: u.z, ex: aim.x, ez: aim.z, t: 0, T: 2, target: aim.unit ? aim.unit.id : 0, hitBld: 0 };
   const hc = sh.kind === SHELL_AP ? heClass21(w, u, aim.unit ?? null) : 0;
+  if (flare) sh.fl = 1;   // R1026 照明彈
   if (hc) { sh.kind = SHELL_HE; sh.he = hc; }   // R1021：打沒有裝甲的、房子、地面換高爆彈（照樣直射：下面照舊算擋住的房子與飛行時間）
   if (!k.indirect) {
     const blockCell = firstBlock(w, u.x, u.z, aim.x, aim.z, homeOf(w, u));   // R021：從自己待的房子往外打
@@ -454,7 +459,7 @@ function damageBld(w: World, b: Building, dmg: number): void {
 }
 
 function land(w: World, s: Shell): void {
-  if (s.kind === SHELL_SMOKE) { spawnSmoke(w, s); return; }
+  if (s.kind === SHELL_SMOKE) { if (s.fl) spawnFlare26(w, s); else spawnSmoke(w, s); return; }   // R1026 照明彈落地是亮光、不是煙
   const k = s.he ? heSpec21(w, s) : s.shooter ? UNIT_KINDS[w.units[s.shooter - 1].kind] : BOMB93;   // R093 炸彈沒有射手
   if (k.flame && s.kind === SHELL_SMALL && !s.hitBld) { const t0 = unitById(w, s.target), t = t0 && t0.alive && !t0.ride && dist(t0.x, t0.z, s.ex, s.ez) <= AP_HIT_RADIUS ? t0 : null; if (t) { damageUnit(w, t, pierced(k, t, k.dmgUnit), false, true); if (w.rules?.morale) suppress(w, t, SUP_SMALL); } w.events.push({ e: 'impact', kind: s.kind, x: s.ex, z: s.ez, bld: 0 }); return; }   // R1002 火焰：燒到的不吃掩護（房子、碉堡、壕溝、樹林、彈坑都一樣）
   if (s.kind === SHELL_AP || s.kind === SHELL_SMALL) {
@@ -577,6 +582,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
     const see = st.v ? memoSpotted(spotted) : spotted;   // R057：第二版先照第一版想一遍，再改寫（沒帶 v 的電腦完全照舊）；兩次想共用「看得到誰」
     const thought = aiThink(w, st, see);
     for (const c of st.v ? aiThink2(w, st, see, thought) : thought) applyCommand(w, c);   // R078：v＝3 也走 aiThink2（戰術同第二版，生產換成 ai3.ts）
+    if (st.five && w.rules?.night) { const c = aiFlare26(w, st.side); if (c) applyCommand(w, c); }   // R1026：第五版電腦夜裡照亮自己前線的前面
     st.next = w.tick + AI_THINK[st.level];
   }
   if (w.rules?.parts) parts20Step(w);   // R1020：履帶修理倒數（移動之前）
@@ -596,6 +602,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.convoy) step24(w);   // R1024 護送：算送到與被毀、出下一台、定勝負
   w.tick++;
   advanceSmoke(w);
+  if (w.rules?.night) step26(w);   // R1026：熄掉的照明彈、過了的火光拿掉
   updateCounterbattery(w);
 }
 
