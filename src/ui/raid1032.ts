@@ -2,6 +2,7 @@
 // 模擬只看 raid 指令（重播、存檔都不讀網址）。卡面：docs/tasks/R1032-突襲.md。
 import { GUNS32, HOME32, TIME32, gunsLeft32, home32, teamLeft32 } from '../sim/raid1032.ts';
 import { TICK_HZ, UNIT_KINDS, UK_HOWITZER, SUB, type World } from '../sim/world.ts';
+import { watchPart33, watchSummary33 } from './watch1033.ts';   // R1033 警報
 
 // 突襲鍵：開著就回一般對戰，關著就進突襲
 export function toggleRaid32(q: URLSearchParams): void {
@@ -17,7 +18,8 @@ const mmss = (ticks: number): string => { const s = Math.max(0, Math.ceil(ticks 
 // 狀態列：還有砲時數砲與突擊隊；砲都沒了數回來幾個
 export function raidLine32(w: World): string {
   const s = w.raid!, left = gunsLeft32(w), team = teamLeft32(w), time = mmss(s.until - w.tick);
-  return left ? `突襲 · 砲 ${left}／${s.guns.length} · 突擊隊 ${team}／${s.team.length} · 還有 ${time}` : `突襲 · 撤回 ${home32(w)}／${team} · 還有 ${time}`;
+  const watch = watchPart33(w), clock = `${watch ? ` · ${watch}` : ''} · 還有 ${time}`;   // R1033 警報：「還有」前面多一段（沒有 watch 照舊）
+  return left ? `突襲 · 砲 ${left}／${s.guns.length} · 突擊隊 ${team}／${s.team.length}${clock}` : `突襲 · 撤回 ${home32(w)}／${team}${clock}`;
 }
 
 // 開局說明（startOrder.ts）
@@ -26,6 +28,6 @@ export const raidGoal32 = (): string =>
 
 // 戰報（reportView.ts）：標題與那一行
 export const raidTitle32 = (win: boolean): string => (win ? '突襲成功' : '突襲失敗');
-export interface RaidReport32 { used: number; down: number; guns: number; left: number; team: number }   // 戰報那一份由 report.ts 自己算（那裡只 import 型別）
+export interface RaidReport32 { used: number; down: number; guns: number; left: number; team: number; alarm?: number }   // R1033 alarm：警報在第幾步（沒拉 -1；沒有 watch 沒這一欄）   // 戰報那一份由 report.ts 自己算（那裡只 import 型別）
 export const raidSummary32 = (r: RaidReport32): string =>
-  `炸掉砲 ${r.down}／${r.guns} · 突擊隊剩 ${r.left}／${r.team} · 用了 ${mmss(r.used)}`;
+  `炸掉砲 ${r.down}／${r.guns} · 突擊隊剩 ${r.left}／${r.team} · 用了 ${mmss(r.used)}${watchSummary33(r.alarm)}`;

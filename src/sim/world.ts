@@ -596,6 +596,12 @@ export function hashWorld(w: World): string {
     f.int(0x52414944).int(s.until).int(s.team.length).int(s.guns.length).int(s.guards.length);
     for (const p of [...s.team, ...s.guns]) f.int(p.id).int(p.x).int(p.z);
     for (const g of s.guards) f.int(g.id).int(g.x).int(g.z).int(g.gun);
+    if (s.watch) {   // R1033 警報：只在有時折
+      const v = s.watch;
+      f.int(0x57415443).int(v.at).int(v.ax).int(v.az).int(v.patrols.length).int(v.help.length);
+      for (const p of v.patrols) f.int(p.id).int(p.x).int(p.z).int(p.a[0]).int(p.a[1]).int(p.b[0]).int(p.b[1]);
+      for (const p of v.help) f.int(p.id).int(p.x).int(p.z);
+    }
   }
   if (w.map) f.int(0x4d50).int(w.map);   // R026 只在有時折
   if (w.sym) f.int(0x5359).int(w.sym);   // R084 只在有時折

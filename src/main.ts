@@ -34,7 +34,7 @@ import { MAP_LARGE } from './sim/largeMap.ts';
 import { MAP_TOWN } from './sim/expandedMap.ts';
 import { initMapPick, initTownPick, type MapPick } from './ui/mapPick.ts';
 import { startZombies } from './sim/zombies.ts'; import { startLanding } from './sim/landing1015.ts';   // R1015 海岸防守
-import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts'; import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts'; import { toggleEvac19 } from './ui/evac1019.ts'; import { togglePoints22, pointsMode22, pointsLine22 } from './ui/points1022.ts'; import { toggleConvoy24, convoyMode24, convoyLine24 } from './ui/convoy1024.ts'; import { toggleAssault30, assaultMode30, assaultLine30 } from './ui/assault1030.ts'; import { toggleHold31, holdMode31, holdLine31 } from './ui/hold1031.ts'; import { toggleRaid32, raidMode32, raidLine32 } from './ui/raid1032.ts';   // R1018 戰役；R1019 撤退；R1022 奪點戰；R1030 攻堅；R1031 堅守
+import { initZombiesPick, landingLine, type ZombiesPick } from './ui/zombiesMode.ts'; import { landingArgs18, goStage18, toggleStage18, survivors18 } from './ui/campaign1018.ts'; import { landCmd18 } from './sim/campaign1018.ts'; import { toggleEvac19 } from './ui/evac1019.ts'; import { togglePoints22, pointsMode22, pointsLine22 } from './ui/points1022.ts'; import { toggleConvoy24, convoyMode24, convoyLine24 } from './ui/convoy1024.ts'; import { toggleAssault30, assaultMode30, assaultLine30 } from './ui/assault1030.ts'; import { toggleHold31, holdMode31, holdLine31 } from './ui/hold1031.ts'; import { toggleRaid32, raidMode32, raidLine32 } from './ui/raid1032.ts'; import { watchOrder33 } from './ui/watch1033.ts';   // R1018 戰役；R1019 撤退；R1022 奪點戰；R1030 攻堅；R1031 堅守
 import { BuildPlanner, BUILD_TIP, type PlanCmd } from './ui/buildPlanner.ts';
 import { setDamageDetails, setBuildingDetails, setFacades, setMaterials, setWireDetail, setWalls, setHouseArt, setMoreArt, setWearArt } from './render/buildings.ts';
 import { setVegetation } from './render/vegetation.ts';
@@ -85,7 +85,7 @@ setFacades(V.r028);
 setStreets(V.r027);
 function startOrder() {
   // 開戰這一刻 eco／ai 指令還在佇列裡沒套用：看同一組開關（V.r019 指揮部、V.r018 電腦），不看世界
-  showStartOrder(document.getElementById('hud') ?? document.body, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.evac ? 'evac' : w.landing.air ? 'drop' : 'landing') : false) || (pointsMode22(q, V.r1022, w) && 'points') || (convoyMode24(q, V.r1024, w) && 'convoy') || (assaultMode30(q, V.r1030, w) && 'assault') || (holdMode31(q, V.r1031, w) && 'hold') || (raidMode32(q, V.r1032, w) && 'raid'), w.landing?.hd === 1, w.landing?.stage ?? 0));   // R085 審查：對戰的局沒有電腦；R1018 戰役的第幾段；R1019 撤退
+  showStartOrder(document.getElementById('hud') ?? document.body, watchOrder33(raidMode32(q, V.r1032, w) && V.r1033, startOrderText(w.map ?? 0, V.r019, V.r018 && !netVersusNext() ? AI_NAME[aiLevel] : undefined, !!w.zombies || (w.landing ? (w.landing.evac ? 'evac' : w.landing.air ? 'drop' : 'landing') : false) || (pointsMode22(q, V.r1022, w) && 'points') || (convoyMode24(q, V.r1024, w) && 'convoy') || (assaultMode30(q, V.r1030, w) && 'assault') || (holdMode31(q, V.r1031, w) && 'hold') || (raidMode32(q, V.r1032, w) && 'raid'), w.landing?.hd === 1, w.landing?.stage ?? 0)));   // R085 審查：對戰的局沒有電腦；R1018 戰役的第幾段；R1019 撤退
 }
 function startBanner() {
   const el = document.createElement('div');
@@ -207,7 +207,7 @@ function startBattle() {
   for (const c of planner.plan) issue(c);
   for (const c of w.zombies || w.landing ? [] : enemyPlan(planner.previewWorld(), BUILD_KINDS_NOW)) issue(c);
   if (V.r019) issue(V.r050 && V.r1002 ? { ...ecoCmd(), tech: 1 } as Command : ecoCmd());   // R050：建造與科技（要有工兵）
-  if (V.r019 && raidMode32(q, V.r1032, w)) issue({ t: 'raid' }); else if (V.r019 && holdMode31(q, V.r1031, w)) issue({ t: 'hold' }); else if (V.r019 && assaultMode30(q, V.r1030, w)) issue({ t: 'assault' }); else if (V.r019 && convoyMode24(q, V.r1024, w)) issue({ t: 'convoy' }); else if (V.r019 && pointsMode22(q, V.r1022, w)) issue({ t: 'points' }); else if (V.r149 && V.r019 && !w.landing && w.map === MAP_HYTHE && (netVersusNext() || (V.r1014 && V.r1005 && V.r057 && V.r078 && V.r018))) issue({ t: 'bridgehead' });   // R1014：電腦會搶橋（送 v＝5 的條件）之後，單人與合作也開
+  if (V.r019 && V.r1033 && raidMode32(q, V.r1032, w)) issue({ t: 'raid', watch: 1 }); else if (V.r019 && raidMode32(q, V.r1032, w)) issue({ t: 'raid' }); else if (V.r019 && holdMode31(q, V.r1031, w)) issue({ t: 'hold' }); else if (V.r019 && assaultMode30(q, V.r1030, w)) issue({ t: 'assault' }); else if (V.r019 && convoyMode24(q, V.r1024, w)) issue({ t: 'convoy' }); else if (V.r019 && pointsMode22(q, V.r1022, w)) issue({ t: 'points' }); else if (V.r149 && V.r019 && !w.landing && w.map === MAP_HYTHE && (netVersusNext() || (V.r1014 && V.r1005 && V.r057 && V.r078 && V.r018))) issue({ t: 'bridgehead' });   // R1014：電腦會搶橋（送 v＝5 的條件）之後，單人與合作也開
   if (V.r018 && !w.zombies && !w.landing) issue({ t: 'ai', side: SIDE_ENEMY, level: aiLevel, ...(V.r057 ? { v: V.r078 ? 3 : 2 } : {}), ...(V.r1005 && V.r057 && V.r078 ? { v: 4 } : {}), ...(V.r1014 && V.r1005 && V.r057 && V.r078 ? { v: 5 } : {}) });
   phase = 'battle'; planner.clear();
   if (V.r016) { if (V.r041) startOrder(); else startBanner(); }

@@ -8,6 +8,7 @@ import { dist } from './math.ts';
 import { hqAlive } from './eco.ts';
 import type { AiCmd } from './ai.ts';
 import type { Post32 } from './raid1032.ts';
+import { away33 } from './ai1033.ts';   // R1033 警報
 import { ORD_ATTACK, ORD_IDLE, ORD_MOVE, SIDE_PLAYER, SUB, cellOf, type AiState, type Unit, type World } from './world.ts';
 
 export const ALERT32 = 6;   // 離砲幾格以內的敵人要打（八方向）
@@ -18,7 +19,7 @@ const ok = (u: Unit | undefined): u is Unit => !!u && u.alive && !u.ride && !u.t
 
 // 前面的戰術看不到的：玩家那一方是突擊隊，敵方是砲與守衛（死了的也在裡面，本來就不會被挑）
 export const away32 = (w: World, st: AiState): Set<number> | null =>
-  w.raid ? new Set((st.side === SIDE_PLAYER ? w.raid.team : [...w.raid.guns, ...w.raid.guards]).map(p => p.id)) : null;
+  w.raid ? new Set([...(st.side === SIDE_PLAYER ? w.raid.team : [...w.raid.guns, ...w.raid.guards]).map(p => p.id), ...(st.side === SIDE_PLAYER ? [] : away33(w))]) : null;   // R1033：巡邏與援兵也不歸前面的戰術
 
 function attack(override: Map<number, AiCmd | null>, side: number, u: Unit, t: Unit): void {
   override.set(u.id, u.order === ORD_ATTACK && u.target === t.id ? null : { t: 'attack', side, ids: [u.id], target: t.id });

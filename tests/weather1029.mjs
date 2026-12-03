@@ -273,7 +273,7 @@ group('wiring', () => {
   assert(menu.includes('...(sk.canChange ? { change: true } : {})') && menu.includes("sk.set({ weather: id === 'sm-morning' ? 3 : 4 })"), 'wiring: the 晨霧 and 陣雨 keys');
   assert(src('src/main.ts').includes('clock: (t => (w.rules?.weather ? clock29(w, t, V.r1029) : t))(V.r1027 && w.rules?.night ? clock27(w) : undefined),'), 'wiring: the status line gets the weather countdown');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1029 = /(^|&)noR1029=/.test(full1028) ? full1028 : `${full1028 ? full1028 + '&' : ''}noR1029=1`;") && /const full1030 = [^\n]*full1029/.test(cdp) && /const full1031 = [^\n]*full1030/.test(cdp) && /const full1032 = [^\n]*full1031/.test(cdp) && /const url87 = [^\n]*full1032/.test(cdp), 'wiring: the cdp valve chain adds noR1029=1');
+  assert(cdp.includes("const full1029 = /(^|&)noR1029=/.test(full1028) ? full1028 : `${full1028 ? full1028 + '&' : ''}noR1029=1`;") && /const full1030 = [^\n]*full1029/.test(cdp) && /const full1031 = [^\n]*full1030/.test(cdp) && /const full1032 = [^\n]*full1031/.test(cdp) && /const full1033 = [^\n]*full1032/.test(cdp) && /const url87 = [^\n]*full1033/.test(cdp), 'wiring: the cdp valve chain adds noR1029=1');
   assert(left29(at(FOG, 0)) === null && left29(at(null, 0)) === null, 'wiring: left29 only for the two new weathers');
 });
 
