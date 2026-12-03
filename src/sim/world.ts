@@ -412,6 +412,8 @@ export const waterAt = (w: World, x: number, z: number): boolean => !!w.br && Nu
 
 // R056 雨（rules.weather＝2）：路與瓦礫以外的地面（草地、田、泥灘、路外的彈坑）速度倍率再乘這麼多（%）。放在這裡：speedPct 在這個檔，weather056.ts 轉出
 export const RAIN_MUD56 = 75;
+// R1029 陣雨（rules.weather＝4）：開局 6 分鐘是雨（RAIN_HOLD29 步），停了以後路外的泥到第 MUD_END29 步（再 4 分鐘）才乾。放在這裡：speedPct 要用，weather1029.ts 轉出
+export const RAIN_HOLD29 = 6 * 60 * TICK_HZ, MUD_END29 = 10 * 60 * TICK_HZ;
 
 // 地形速度倍率（百分比）：路最快，瓦礫、彈坑最慢
 export function speedPct(w: World, x: number, z: number): number {
@@ -420,6 +422,7 @@ export function speedPct(w: World, x: number, z: number): number {
   if (w.occ[i]) p = 45;                      // 走得進來的建築格一定是瓦礫
   if (w.crater[i]) p = Math.min(p, 75 - w.crater[i] * 10);
   if (w.rules?.weather === 2 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);   // R056 雨：路外踩成泥
+  if (w.rules?.weather === 4 && w.tick < MUD_END29 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);   // R1029 陣雨：雨停了路外還是泥，乾了才照舊
   return p;
 }
 

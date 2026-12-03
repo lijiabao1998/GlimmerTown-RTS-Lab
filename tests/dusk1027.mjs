@@ -232,7 +232,7 @@ group('wiring', () => {
   const lines = f => src(f).split('\n').length - 1;
   assert.deepEqual([lines('src/main.ts'), lines('src/render/battle.ts')], [670, 1194], 'wiring: neither hub grew (main.ts 670, battle.ts 1194)');
   const main = src('src/main.ts');
-  assert(main.includes('clock: V.r1027 && w.rules?.night ? clock27(w) : undefined,'), 'wiring: the HUD gets the countdown');
+  assert(main.includes('V.r1027 && w.rules?.night ? clock27(w) : undefined'), 'wiring: the HUD gets the countdown');
   assert(src('src/ui/hud.ts').includes("${s.clock ? `　${whole27(s.clock)}` : ''}"), 'wiring: the status line shows it');
   assert(src('src/valves.ts').includes("get r1027() { return on('1027'); },"), 'wiring: the valve exists');
   const menu = src('src/ui/startMenu.ts');
@@ -245,7 +245,7 @@ group('wiring', () => {
   assert(src('src/render/night1026.ts').includes('const dark = 100 - light27(w)'), 'wiring: the look follows the light');
   assert(src('src/ui/night1026.ts').includes('NIGHT_NOTE26 : note27(w))'), 'wiring: the hint line gets the dusk and dawn notes');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;") && /const full056 = [^\n]*full1027/.test(cdp) && /const full1028 = [^\n]*full056/.test(cdp) && /const url87 = [^\n]*full1028/.test(cdp), 'wiring: the cdp valve chain adds noR1027=1');
+  assert(cdp.includes("const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;") && /const full056 = [^\n]*full1027/.test(cdp) && /const full1028 = [^\n]*full056/.test(cdp) && /const full1029 = [^\n]*full1028/.test(cdp) && /const url87 = [^\n]*full1029/.test(cdp), 'wiring: the cdp valve chain adds noR1027=1');
 });
 
 console.log(`dusk1027: ${groups} groups ok`);

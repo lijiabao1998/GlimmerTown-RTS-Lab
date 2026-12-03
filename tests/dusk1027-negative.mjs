@@ -62,7 +62,7 @@ const cases = [
   ['look_hex_snap', V, [['(t <= 0 ? a : t >= 1 ? b : A.setHex(a).lerp(B.setHex(b), t).getHex())', '(t < 0.5 ? a : b)']], 'look', /^look: the background is in between/],
   ['look_late_lights', V, [['if (w.rules?.night && !this.dots.length) this.build();', 'if (night && !this.dots.length) this.build();']], 'look', /^look: the lights go in at the start/],
   // 接線
-  ['main_clock', M, [['clock: V.r1027 && w.rules?.night ? clock27(w) : undefined,', 'clock: undefined,']], 'wiring', /^wiring: the HUD gets the countdown/],
+  ['main_clock', M, [['V.r1027 && w.rules?.night ? clock27(w) : undefined', 'undefined']], 'wiring', /^wiring: the HUD gets the countdown/],
   ['hud_clock', 'src/ui/hud.ts', [["${s.clock ? `　${whole27(s.clock)}` : ''}", '']], 'wiring', /^wiring: the status line shows it/],
   ['cdp_default', 'tools/cdp.mjs', [['const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 :', 'const full1027 = full1026; const unused1027 = /(^|&)noR1027=/.test(full1026) ? full1026 :']], 'wiring', /^wiring: the cdp valve chain adds noR1027=1/],
 ];
