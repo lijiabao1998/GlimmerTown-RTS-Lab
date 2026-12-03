@@ -86,7 +86,7 @@ export function stillConnected(w: World, fx: number, fz: number, fw: number, fd:
 // R120：可緊鄰的牆不能把任何既有可通行區切成兩塊，包括沒有單位的空口袋。
 // 分別標記施工前後的連通分量；同一舊分量的剩餘格只能落在一個新分量。
 // 不要求原本隔開的區域相通，也不把被合法佔用的兩格誤算成「失去通路」。
-function wallKeepsOpenCells(w: World, fx: number, fz: number, fw: number, fd: number, foot = false): boolean {
+export function wallKeepsOpenCells(w: World, fx: number, fz: number, fw: number, fd: number, foot = false): boolean {
   const n = w.n, before = new Int32Array(n * n), after = new Uint8Array(n * n), used = new Uint8Array(n * n + 1);
   const queue = new Int32Array(n * n);
   const covered = (x: number, z: number) => x >= fx && z >= fz && x < fx + fw && z < fz + fd;

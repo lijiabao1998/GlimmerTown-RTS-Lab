@@ -3,6 +3,7 @@ import { UK_BARGE, INTERNATIONAL_KINDS, INTERNATIONAL_GUNS, UK_TANK, UK_HOWITZER
 import { span15 } from '../sim/landing1015.ts';   // R1015；R1018 戰役的那一段（只 import 這一句：*-ui-classification 的突變照字串換這一行的路徑）
 import { SIDE_PLAYER, SIDE_ENEMY } from '../side.ts';   // R085「我方」可以換（連線對戰）
 import type { PointsReport22 } from './points1022.ts';   // R1022 奪點戰（只用型別）
+import type { AssaultReport30 } from './assault1030.ts';   // R1030 攻堅（只用型別，同下一行）
 import type { ConvoyReport24 } from './convoy1024.ts';   // R1024 護送（只用型別：*-ui-classification 的突變把 report.ts 載進 data: 網址，執行期多 import 一個檔就解不開）
 import type { EvacReport19 } from './evac1019.ts';   // R1019 撤退（只用型別：執行期不多 import，*-ui-classification 的突變照樣跑）
 
@@ -11,6 +12,7 @@ export interface BattleStats { start: number[][]; fires: number[]; lastKill: { x
 export interface Report {
   zombies?: { wave: number; killed: number; lost: number };
   convoy?: ConvoyReport24;   // R1024 護送：送到、被毀、還在路上、出了幾台
+  assault?: AssaultReport30;   // R1030 攻堅：用了多久、守軍剩幾個、雷剩幾格
   points?: PointsReport22;   // R1022 奪點戰：雙方剩幾點、現在各佔幾個、各佔下過幾次（[我方、敵方]）
   evac?: EvacReport19;   // R1019 撤退：撤出幾個、沉了幾艘、跟著沉的、留在岸上的（車、砲、沒上船的兵）、擊倒、我方損失
   landing?: { wave: number; waves: number; sunk: number; landed: number; killed: number; lost: number; downed?: number; dropped?: number; stage?: number };   // R1018 戰役：stage＝第幾段（wave、waves 是這一段的）   // R1015 海岸防守；R1016 有空降才有 downed（擊落）、dropped（空降落地）
@@ -56,6 +58,7 @@ export function makeReport(w: World, st: BattleStats): Report {
   const endTick = st.endTick >= 0 ? st.endTick : w.tick;
   return {
     ...(w.zombies ? { zombies: { wave: w.zombies.wave, killed: w.zombies.killed, lost: w.zombies.lost } } : {}),
+    ...(w.assault ? { assault: { used: endTick, guards: w.assault.guards.filter(g => w.units[g.id - 1]?.alive).length, all: w.assault.guards.length, mines: w.mines?.cells.filter(m => m.side === 1).length ?? 0, laid: w.assault.mines } } : {}),   // R1030：守的一方一定是模擬的 1 號（攻堅只有單人；雷照 R1009 打掉、排掉就從清單拿掉）
     ...(w.convoy ? { convoy: { delivered: w.convoy.delivered, lost: w.convoy.lost, road: w.convoy.trucks.length - w.convoy.delivered - w.convoy.lost, sent: w.convoy.trucks.length } } : {}),   // R1024：每台車不是在路上就是送到或被毀（ok24 驗過）
     ...(w.points ? { points: { score: [w.points.score[SIDE_PLAYER], w.points.score[1 - SIDE_PLAYER]], held: [SIDE_PLAYER, 1 - SIDE_PLAYER].map(s => w.points!.pts.filter(p => p.owner === s).length), caps: [w.points.caps[SIDE_PLAYER], w.points.caps[1 - SIDE_PLAYER]] } } : {}),   // R1022
     ...(w.landing?.evac ? { evac: { saved: w.landing.evac.saved, sunk: w.landing.evac.sunk, drowned: w.landing.evac.drowned, ashore: w.units.filter(u => u.alive && u.side === SIDE_PLAYER && u.kind !== UK_BARGE).length, killed: w.landing.killed, lost: w.landing.lost } } : {}),   // R1019

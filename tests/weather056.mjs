@@ -283,7 +283,7 @@ group('wiring', () => {
   assert(src('src/render/battle.ts').includes('this.nt26.paint(w); this.wx56.paint(w);'), 'wiring: the haze is painted every frame');
   assert(src('src/main.ts').includes('weather: () => ({ rules: w.rules?.weather ?? 0, wx: view.wx56.wx'), 'wiring: the test hook');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full056 = /(^|&)noR056=/.test(full1027) ? full1027 : `${full1027 ? full1027 + '&' : ''}noR056=1`;") && /const full1028 = [^\n]*full056/.test(cdp) && /const full1029 = [^\n]*full1028/.test(cdp) && /const url87 = [^\n]*full1029/.test(cdp), 'wiring: the cdp valve chain adds noR056=1');
+  assert(cdp.includes("const full056 = /(^|&)noR056=/.test(full1027) ? full1027 : `${full1027 ? full1027 + '&' : ''}noR056=1`;") && /const full1028 = [^\n]*full056/.test(cdp) && /const full1029 = [^\n]*full1028/.test(cdp) && /const full1030 = [^\n]*full1029/.test(cdp) && /const url87 = [^\n]*full1030/.test(cdp), 'wiring: the cdp valve chain adds noR056=1');
   assert(fog56({ rules: { weather: 1 } }) && !fog56({ rules: { weather: 2 } }) && !fog56({}), 'wiring: fog56');
 });
 

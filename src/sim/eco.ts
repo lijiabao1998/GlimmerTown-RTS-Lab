@@ -9,6 +9,7 @@ import { incomeTicks } from './rules.ts';
 import { locked50, income50, tech50Step, SUPPLY_TICKS50 } from './tech50.ts';   // R050
 import { HQ_SAND, HQ_PHONE, order1011, tick1011, phone1011 } from './hq1011.ts';   // R1011
 import { start1010 } from './bridge1010.ts';   // R1010
+import { half30 } from './assault1030.ts';   // R1030 攻堅：守方補給減半（assault1030.ts 也 import 這裡的 hqAlive；只在呼叫時用，載入時不碰）
 import { PLATOON_ITEM, PLATOON_COST, PLATOON_SECTIONS, FORMATION_PLA, startPlatoons, ticksOf, popOf } from './platoon.ts';
 import {
   INTERNATIONAL_KINDS, SOVIET_KINDS, SUB, cellIdx, inGrid, cellOf, center, blocks, wireAt, bldMaxHp, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, UK_INFANTRY, UK_ATGUN, UK_MORTAR, UK_LIGHT, UK_HEAVY, UK_ARMORED_CAR, UK_DESTROYER, UK_ASSAULT, UK_MG, UK_SNIPER, UK_AT91, UK_TRUCK, UK_HALFTRACK, UK_AA, UK_ENGINEER, UK_FLAME, UK_HG, UK_CARRIER, BK_HQ, TER_ROAD,
@@ -106,6 +107,7 @@ export function ecoStep(w: World): void {
     const hq = hqAlive(w, side);
     if (!hq) { e.queue[side] = []; e.prog[side] = 0; continue; }
     if (w.tick % (incomeTicks(w) || ECO_INCOME_TICKS) === 0) e.supply[side]++;   // R046：補給速度可由 rules 指令改（慢 40、快 10）
+    if (w.assault) e.supply[side] -= half30(w, side, incomeTicks(w) || ECO_INCOME_TICKS);   // R1030 攻堅：守方每兩次進帳收回一次（被圍著）
     if (e.tech && w.tick % SUPPLY_TICKS50 === 0) e.supply[side] += income50(w, side);   // R050：補給站（每座每 40 步多 1，最多算兩座）
     if (hq.hqUp !== undefined && tick1011(w, hq)) continue;   // R1011：升級中＝這一方生產暫停（佇列、進度留著）
     const q = e.queue[side];
