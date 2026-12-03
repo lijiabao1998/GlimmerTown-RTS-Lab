@@ -25,7 +25,7 @@ group('wiring', () => {
   assert(src('src/main.ts').includes("document.body.classList.toggle('r1023', V.r1023);"), 'wiring: main.ts hangs body.r1023 from the valve');
   assert(src('src/valves.ts').includes("get r1023() { return on('1023'); }"), 'wiring: the valve exists and ?noR1023=1 turns it off');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1023 = /(^|&)noR1023=/.test(full1022) ? full1022 : `${full1022 ? full1022 + '&' : ''}noR1023=1`;") && /const full1024 = [^\n]*full1023/.test(cdp) && /const full1025 = [^\n]*full1024/.test(cdp) && /const full1026 = [^\n]*full1025/.test(cdp) && /const full1027 = [^\n]*full1026/.test(cdp) && /const full056 = [^\n]*full1027/.test(cdp) && /url87 = [^\n]*full056/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1023=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1023 = /(^|&)noR1023=/.test(full1022) ? full1022 : `${full1022 ? full1022 + '&' : ''}noR1023=1`;") && /const full1024 = [^\n]*full1023/.test(cdp) && /const full1025 = [^\n]*full1024/.test(cdp) && /const full1026 = [^\n]*full1025/.test(cdp) && /const full1027 = [^\n]*full1026/.test(cdp) && /const full056 = [^\n]*full1027/.test(cdp) && /const full1028 = [^\n]*full056/.test(cdp) && /url87 = [^\n]*full1028/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1023=1 unless a guard says otherwise');
 });
 
 assert(groups > 0, `no group named ${only}`);

@@ -62,7 +62,8 @@ group('flag', () => {
     const w = createWorld(3); step(w, [{ t: 'rules', night }]);
     assert.deepEqual(w.rules, { night }, `flag: rules night=${night} sets w.rules.night`);
   }
-  for (const bad of [4, '2', '3', -1, 2.5]) { const v = createWorld(3); step(v, [{ t: 'rules', night: bad }]); assert.equal(v.rules?.night, undefined, `flag: night ${JSON.stringify(bad)} is not a time of day`); }
+  for (const bad of [5, '2', '3', -1, 2.5]) {   // R1028 起 4 是日夜輪替
+  const v = createWorld(3); step(v, [{ t: 'rules', night: bad }]); assert.equal(v.rules?.night, undefined, `flag: night ${JSON.stringify(bad)} is not a time of day`); }
   const h = [1, 2, 3].map(night => { const w = createWorld(3); step(w, [{ t: 'rules', night }]); return hashWorld(w); });
   assert(h[0] !== h[1] && h[1] !== h[2] && h[0] !== h[2], `flag: night, dusk and dawn hash apart (${h})`);
   const both = createWorld(3); step(both, [{ t: 'rules', ap: 1, morale: 2, night: 3 }]);
@@ -160,7 +161,7 @@ group('save', () => {
   assert.equal(hashWorld(back), hashWorld(w), 'save: and runs on the same');
   const bad = mut => { const o = JSON.parse(JSON.stringify(encodeWorld(w))); mut(o); return decodeWorld(o); };
   assert(bad(o => { o.rules.night = 2; }), 'save: dusk reads');
-  assert(bad(o => { o.rules.night = 4; }) === null && bad(o => { o.rules.night = '3'; }) === null, 'save: night is only 1–3');
+  assert(bad(o => { o.rules.night = 5; }) === null && bad(o => { o.rules.night = '3'; }) === null, 'save: night is only 1–3');   // R1028 起 4 是日夜輪替
 });
 
 group('page', () => {
@@ -235,7 +236,7 @@ group('wiring', () => {
   assert(src('src/ui/hud.ts').includes("${s.clock ? `　${whole27(s.clock)}` : ''}"), 'wiring: the status line shows it');
   assert(src('src/valves.ts').includes("get r1027() { return on('1027'); },"), 'wiring: the valve exists');
   const menu = src('src/ui/startMenu.ts');
-  assert(menu.includes('...(sk.canNight ? { night: sk.night, ...(sk.canDusk ? { dusk: true } : {}) } : {})'), 'wiring: the setup page gets the two keys when the valve is on');
+  assert(menu.includes('...(sk.canNight ? { night: sk.night, ...(sk.canDusk ? { dusk: true } : {})'),'wiring: the setup page gets the two keys when the valve is on');
   assert(menu.includes("sk.set({ night: id === 'sm-night' ? 1 : id === 'sm-dusk' ? 2 : id === 'sm-dawn' ? 3 : 0 })"), 'wiring: the four keys set the time');
   const step = src('src/sim/step.ts');
   assert(step.includes('const light = light27(w); let lit') && step.includes('if (light < 100 && dist(u.x, u.z, x, z) > sight27('), 'wiring: spotted() uses the light');
@@ -244,7 +245,7 @@ group('wiring', () => {
   assert(src('src/render/night1026.ts').includes('const dark = 100 - light27(w)'), 'wiring: the look follows the light');
   assert(src('src/ui/night1026.ts').includes('NIGHT_NOTE26 : note27(w))'), 'wiring: the hint line gets the dusk and dawn notes');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;") && /const full056 = [^\n]*full1027/.test(cdp) && /const url87 = [^\n]*full056/.test(cdp), 'wiring: the cdp valve chain adds noR1027=1');
+  assert(cdp.includes("const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;") && /const full056 = [^\n]*full1027/.test(cdp) && /const full1028 = [^\n]*full056/.test(cdp) && /const url87 = [^\n]*full1028/.test(cdp), 'wiring: the cdp valve chain adds noR1027=1');
 });
 
 console.log(`dusk1027: ${groups} groups ok`);

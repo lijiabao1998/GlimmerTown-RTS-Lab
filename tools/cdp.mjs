@@ -168,7 +168,8 @@ export async function withBrowser(opt, fn) {
       const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;   // R1026：之前的守衛照舊看沒有「時間」那一列的設定頁（白天）；要測 R1026 的守衛寫 noR1026=0
       const full1027 = /(^|&)noR1027=/.test(full1026) ? full1026 : `${full1026 ? full1026 + '&' : ''}noR1027=1`;   // R1027：之前的守衛照舊看只有白天／夜晚的「時間」；要測 R1027 的守衛寫 noR1027=0
       const full056 = /(^|&)noR056=/.test(full1027) ? full1027 : `${full1027 ? full1027 + '&' : ''}noR056=1`;   // R056：之前的守衛照舊看沒有「天候」那一列的設定頁（晴）；要測 R056 的守衛寫 noR056=0
-      const url87 = /(^|&)noR087=/.test(full92) ? full056 : `${full056 ? full056 + '&' : ''}noR087=1`;   // R093：照舊看 full92（transport92 的守衛錨著）；full93、full1002 從 full92 接出來，noR087 在不在一樣
+      const full1028 = /(^|&)noR1028=/.test(full056) ? full056 : `${full056 ? full056 + '&' : ''}noR1028=1`;   // R1028：之前的守衛照舊看沒有「日夜」那一顆的設定頁；要測 R1028 的守衛寫 noR1028=0
+      const url87 = /(^|&)noR087=/.test(full92) ? full1028 : `${full1028 ? full1028 + '&' : ''}noR087=1`;   // R093：照舊看 full92（transport92 的守衛錨著）；full93、full1002 從 full92 接出來，noR087 在不在一樣
       // R095：預設在網址加 noR095=1，既有守衛照舊測沒有步兵排的局（人口上限、生產列、隊形寫的時候就是這樣）；要測 R095 的守衛寫 noR095=0。
       const url = /(^|&)noR095=/.test(url87) ? url87 : `${url87}&noR095=1`;
       // R089：預設在網址加 noR089=1，既有守衛照舊測一班 6 個人的畫面（readable-browser 照 UNIT_KINDS.men 數趴下的人、smoke 的預算寫的時候就是這樣）；

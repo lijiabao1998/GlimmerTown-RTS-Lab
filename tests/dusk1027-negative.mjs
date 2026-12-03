@@ -14,7 +14,7 @@ const cases = [
   // 夜晚的局逐位照舊
   ['night_lit', D, [['if (n !== DUSK27 && n !== DAWN27) return 0;', 'if (n !== DUSK27 && n !== DAWN27) return 1;']], 'same', /^same: a Rye night duel \(night=1\) hashes as at R1026/],
   // 開關
-  ['no_dawn', R, [['cmd.night === 1 || cmd.night === 2 || cmd.night === 3 ? cmd.night : 0;', 'cmd.night === 1 || cmd.night === 2 ? cmd.night : 0;']], 'flag', /^flag: rules night=3 sets w\.rules\.night/],
+  ['no_dawn', R, [['cmd.night === 1 || cmd.night === 2 || cmd.night === 3 || cmd.night === 4 ? cmd.night : 0;', 'cmd.night === 1 || cmd.night === 2 || cmd.night === 4 ? cmd.night : 0;']], 'flag', /^flag: rules night=3 sets w\.rules\.night/],
   // 亮度曲線
   ['start_long', D, [['export const START27 = 3 * 60 * TICK_HZ;', 'export const START27 = 4 * 60 * TICK_HZ;']], 'light', /^light: the card numbers/],
   ['fade_long', D, [['export const FADE27 = 2 * 60 * TICK_HZ;', 'export const FADE27 = 3 * 60 * TICK_HZ;']], 'light', /^light: the card numbers/],
@@ -35,7 +35,7 @@ const cases = [
   ['ai_strict', N, [['if (light27(w) > AI_LIGHT27) return null;', 'if (light27(w) >= AI_LIGHT27) return null;']], 'ai', /^ai: at dusk the fifth AI fires flares from light 50 on/],
   // 存檔
   ['save_no_dusk', N, [['rules!.night !== 2 && ', '']], 'save', /^save: dusk reads/],
-  ['save_no_dawn', N, [['&& rules!.night !== 3) return false;', ') return false;']], 'save', /^save: a dawn save reads back to the same hash/],
+  ['save_no_dawn', N, [['&& rules!.night !== 3 && rules!.night !== 4) return false;', '&& rules!.night !== 4) return false;']], 'save', /^save: a dawn save reads back to the same hash/],
   // 頁面
   ['time_no_valve', UD, [["dusk && (v === 2 || v === '2') ? DUSK27", "(v === 2 || v === '2') ? DUSK27"]], 'page', /^page: night=2, 3 count only where/],
   ['clock_swap', UD, [["${dusk ? '天黑' : '天亮'}還有", "${dusk ? '天亮' : '天黑'}還有"]], 'page', /^page: the dusk countdown/],
@@ -51,11 +51,11 @@ const cases = [
   ['menu_click', SM, [["id === 'sm-dusk' ? 2 : id === 'sm-dawn' ? 3 : 0", "id === 'sm-dusk' ? 3 : id === 'sm-dawn' ? 2 : 0"]], 'wiring', /^wiring: the four keys set the time/],
   ['skirmish_none', K, [['canDusk = canNight && valves(q).r1027', 'canDusk = false']], 'page', /^page: \?night=2 opens on dusk/],
   ['skirmish_valve', K, [['canDusk = canNight && valves(q).r1027', 'canDusk = canNight']], 'page', /^page: valve off ignores night=2/],
-  ['kept_wiped', K, [['let keptNight = stored && (canNight ? time27(stored, canDusk) : 0) !== stored ? stored : 0;', 'let keptNight = 0;']], 'page', /^page: valve off keeps the remembered dusk/],
-  ['kept_forever', K, [['{ night = time27(p.night, canDusk); keptNight = 0; }', '{ night = time27(p.night, canDusk); }']], 'page', /^page: until the player picks another time there/],
+  ['kept_wiped', K, [['let keptNight = stored && (canNight ? time27(stored, canDusk, canCycle) : 0) !== stored ? stored : 0;', 'let keptNight = 0;']], 'page', /^page: valve off keeps the remembered dusk/],
+  ['kept_forever', K, [['{ night = time27(p.night, canDusk, canCycle); keptNight = 0; }', '{ night = time27(p.night, canDusk, canCycle); }']], 'page', /^page: until the player picks another time there/],
   ['restore_one', K, [["q.set('night', String(s.night))", "q.set('night', '1')"]], 'page', /^page: and restored into the address/],
-  ['load_drop', K, [['r.night === 1 || r.night === 2 || r.night === 3 ? { night: r.night }', 'r.night === 1 ? { night: r.night }']], 'page', /^page: dawn is remembered/],
-  ['adopt_one', K, [['night = canNight ? time27(w.rules?.night, canDusk) : 0;', 'night = canNight && w.rules?.night === 1 ? 1 : 0;']], 'page', /^page: a loaded dawn game sets 拂曉/],
+  ['load_drop', K, [['r.night === 1 || r.night === 2 || r.night === 3 || r.night === 4 ? { night: r.night }', 'r.night === 1 || r.night === 4 ? { night: r.night }']], 'page', /^page: dawn is remembered/],
+  ['adopt_one', K, [['night = canNight ? time27(w.rules?.night, canDusk, canCycle) : 0;', 'night = canNight && w.rules?.night === 1 ? 1 : 0;']], 'page', /^page: a loaded dawn game sets 拂曉/],
   // 畫面
   ['look_binary', V, [['const dark = 100 - light27(w), night = dark > 0;', 'const dark = light27(w) < 100 ? 100 : 0, night = dark > 0;']], 'look', /^look: half way it is half dark/],
   ['look_num_snap', V, [['(t <= 0 ? a : t >= 1 ? b : a + (b - a) * t)', '(t < 0.5 ? a : b)']], 'look', /^look: half way it is half dark/],

@@ -15,7 +15,7 @@ const cases = [
   // 沒有 night 的局照舊
   ['always_dark', S, [['const light = light27(w); let lit', 'const light = 0; let lit']], 'same', /^same: a Rye AI duel without night hashes as before/],
   // 開關、連線檢查、雜湊
-  ['night_any', R, [["const night = cmd.night === 1 || cmd.night === 2 || cmd.night === 3 ? cmd.night : 0;", 'const night = cmd.night ? cmd.night : 0;']], 'flag', /^flag: night 4 is not night/],   // R1027：2、3 是黃昏、拂曉
+  ['night_any', R, [["const night = cmd.night === 1 || cmd.night === 2 || cmd.night === 3 || cmd.night === 4 ? cmd.night : 0;", 'const night = cmd.night ? cmd.night : 0;']], 'flag', /^flag: night 5 is not night/],   // R1027：2、3 是黃昏、拂曉
   ['night_dropped', R, [['...(he ? { he } : {}), ...(night ? { night } : {}), ', '...(he ? { he } : {}), ']], 'flag', /^flag: rules night=1 sets w\.rules\.night/],
   ['net_closed', 'src/sim/commandCheck.ts', [["|| c.ammo === 'smoke' || c.ammo === 'flare');", "|| c.ammo === 'smoke');"]], 'flag', /^flag: the net check takes fireAt ammo flare/],
   ['hash_night', W, [['if (w.rules?.night) f.int(0x4e54).int(w.rules.night);', '']], 'flag', /^flag: the night rule is in the hash/],
@@ -55,7 +55,7 @@ const cases = [
   ['ai_any_side', N, [['w.flares?.some(f => f.side === side && f.until > w.tick)', 'w.flares?.some(f => f.until > w.tick)']], 'ai', /^ai: the other side's flare does not count/],
   ['ai_after', N, [['if (!night26(w) || w.winner >= 0) return null;', 'if (!night26(w)) return null;']], 'ai', /^ai: not after the game is decided/],
   // 存檔
-  ['save_any_night', N, [['if (on && rules!.night !== 1 && rules!.night !== 2 && rules!.night !== 3) return false;', '']], 'save', /^save: night is only 1/],
+  ['save_any_night', N, [['if (on && rules!.night !== 1 && rules!.night !== 2 && rules!.night !== 3 && rules!.night !== 4) return false;', '']], 'save', /^save: night is only 1/],
   ['save_no_rule', N, [['if (!on || !Array.isArray(r.flares)', 'if (!Array.isArray(r.flares)']], 'save', /^save: no flares without night/],
   ['save_flash_rule', N, [['(!on || !Number.isInteger(u.fl)', '(!Number.isInteger(u.fl)']], 'save', /^save: no flashes without night/],
   ['save_round_rule', N, [['(!on || !(u.kind === UK_HOWITZER', '(!(u.kind === UK_HOWITZER']], 'save', /^save: no flare round without night/],
@@ -78,7 +78,7 @@ const cases = [
   ['page_route_all', UI, [['return u?.alive && u.side === SIDE_PLAYER && flares26(w, u.kind);', 'return u?.alive && u.side === SIDE_PLAYER;']], 'page', /^page: a ground tap sends one flare order from the guns/],
   ['page_off_map', UI, [['cell[0] >= w.n || cell[1] >= w.n) return null;', 'cell[0] > w.n || cell[1] > w.n) return null;']], 'page', /^page: off the map, nothing|^page: by day/],
   ['page_no_row', 'src/ui/startMenu.ts', [["...(s.night === undefined ? [] : [{ id: 'sm-times'", "...(true ? [] : [{ id: 'sm-times'"]], 'page', /^page: the setup page has a 時間 row/],
-  ['page_url', K, [["let night = canNight ? time27(q.get('night'), canDusk) : 0;", 'let night = 0;']], 'page', /^page: \?night=1 opens on night/],
+  ['page_url', K, [["let night = canNight ? time27(q.get('night'), canDusk, canCycle) : 0;", 'let night = 0;']], 'page', /^page: \?night=1 opens on night/],
   ['page_forget', K, [['...(night || keptNight ? { night: night || keptNight } : {}), ', '']], 'page', /^page: night is remembered/],
   ['page_restore', K, [["  if (s.night && V.r1026) q.set('night', String(s.night));", '']], 'page', /^page: and restored into the address/],
   ['page_valve_url', K, [["const canNight = valves(q).r1026,", 'const canNight = true,']], 'page', /^page: valve off ignores night=1/],
