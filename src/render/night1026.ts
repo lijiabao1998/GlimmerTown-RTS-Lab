@@ -2,9 +2,11 @@
 // 照明彈畫成一顆亮點加一圈淡光，再配一盞點光源照亮地面：從 3 格高慢慢降到 1 格多，最後 3 秒變暗。
 // 點光源只在第一次碰到夜戰時加進場景，固定 LIGHTS26 盞（盞數一變，每一種材質都要重編著色器）；用不到的亮度 0。
 // 沒有 night 的局什麼都不改（也不加燈）。卡面：docs/tasks/R1026-夜戰.md
+// R1027 黃昏、拂曉：天光、月光、背景照亮度（sim/dusk1027.ts 的 light27）在白天與夜裡之間插；燈與亮點開局就放好。卡面：docs/tasks/R1027-黃昏與拂曉.md
 import * as THREE from 'three';
 import { FLARE26, FLARE_CAP26, FLARE_R26 } from '../sim/night1026.ts';
 import { SUB, TICK_HZ, type World } from '../sim/world.ts';
+import { light27 } from '../sim/dusk1027.ts';   // R1027
 
 // 夜裡的光：天光偏藍、壓到三成；太陽當月光，淡藍、兩成；背景是深藍灰
 export const NIGHT_LOOK26 = { sky: 0x6f86c8, ground: 0x1a1922, hemi: 0.42, moon: 0x9fb2e6, sun: 0.45, bg: 0x10161f } as const;
@@ -12,9 +14,11 @@ export const LIGHTS26 = 4;                                                      
 export const FLARE_LOOK26 = { color: 0xfff0c8, power: 14, top: 3.2, drop: 2, fade: 3 } as const;   // 亮度（燭光）、起始高度與降多少（格）、最後幾秒變暗
 
 type DayLook = { sky: number; ground: number; hemi: number; sun: number; sunColor: number; bg: number };
+const A = new THREE.Color(), B = new THREE.Color();   // R1027：插顏色用
 
 export class Night26View {
   night = false;
+  dark = 0;   // R1027：現在畫到多暗（0＝白天、100＝夜裡；黃昏、拂曉一步一步變）
   readonly lights: THREE.PointLight[] = [];
   readonly dots: THREE.Mesh[] = [];
   private hemi: THREE.HemisphereLight | null = null;
@@ -34,13 +38,16 @@ export class Night26View {
     this.day = { sky: this.hemi?.color.getHex() ?? 0, ground: this.hemi?.groundColor.getHex() ?? 0, hemi: this.hemi?.intensity ?? 0, sun: this.sun?.intensity ?? 0, sunColor: this.sun?.color.getHex() ?? 0, bg };
   }
 
-  private look(night: boolean): void {
+  // dark：0＝白天的光、100＝夜裡的光（R1026 只有這兩種）；中間照比例插（R1027 黃昏、拂曉）
+  private look(dark: number): void {
     this.remember();
-    const d = this.day!, n = NIGHT_LOOK26;
-    if (this.hemi) { this.hemi.color.setHex(night ? n.sky : d.sky); this.hemi.groundColor.setHex(night ? n.ground : d.ground); this.hemi.intensity = night ? n.hemi : d.hemi; }
-    if (this.sun) { this.sun.color.setHex(night ? n.moon : d.sunColor); this.sun.intensity = night ? n.sun : d.sun; }
-    if (this.scene.background instanceof THREE.Color) this.scene.background.setHex(night ? n.bg : d.bg);
-    else this.scene.background = new THREE.Color(night ? n.bg : d.bg);
+    const d = this.day!, n = NIGHT_LOOK26, t = dark / 100;
+    const hex = (a: number, b: number): number => (t <= 0 ? a : t >= 1 ? b : A.setHex(a).lerp(B.setHex(b), t).getHex());
+    const num = (a: number, b: number): number => (t <= 0 ? a : t >= 1 ? b : a + (b - a) * t);
+    if (this.hemi) { this.hemi.color.setHex(hex(d.sky, n.sky)); this.hemi.groundColor.setHex(hex(d.ground, n.ground)); this.hemi.intensity = num(d.hemi, n.hemi); }
+    if (this.sun) { this.sun.color.setHex(hex(d.sunColor, n.moon)); this.sun.intensity = num(d.sun, n.sun); }
+    if (this.scene.background instanceof THREE.Color) this.scene.background.setHex(hex(d.bg, n.bg));
+    else this.scene.background = new THREE.Color(hex(d.bg, n.bg));
   }
 
   // 燈與亮點：第一次碰到夜戰才做（亮點 FLARE_CAP26 個、燈 LIGHTS26 盞），之後一直留在場景裡
@@ -59,10 +66,10 @@ export class Night26View {
   }
 
   paint(w: World): void {
-    const night = w.rules?.night === 1;
-    if (night !== this.night) { this.night = night; this.look(night); }
-    if (night && !this.dots.length) this.build();
-    const list = night && w.flares ? w.flares.filter(f => f.until > w.tick) : [];
+    const dark = 100 - light27(w), night = dark > 0;   // R1026 夜晚一直是 100；R1027 黃昏、拂曉一步一步變（亮度每 1.2 秒變一級）
+    if (dark !== this.dark) { this.dark = dark; this.night = night; this.look(dark); }
+    if (w.rules?.night && !this.dots.length) this.build();   // R1027：黃昏的局天還亮著就先放好（之後不用重編著色器）
+    const list = w.rules?.night && w.flares ? w.flares.filter(f => f.until > w.tick) : [];
     const life = FLARE26 / TICK_HZ;
     for (let i = 0; i < this.dots.length; i++) {
       const f = list[list.length - 1 - i], m = this.dots[i], l = i < this.lights.length ? this.lights[i] : null;   // 從最新的那一發排起

@@ -1,3 +1,4 @@
+// R1027 黃昏與拂曉改寫了其中幾行（亮度、時間改成數字），錨點跟著換，每個突變照舊弄壞同一件事。
 // R1026 在獨立副本故意弄壞每一處；每一處都要先紅在指定的那一句（只跑 tests/night1026.mjs 的那一群）。卡面驗收 7。
 // 本機接著跑：R1026_FROM=<突變名> 從那一個開始
 import assert from 'node:assert/strict';
@@ -12,9 +13,9 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), PART));
 const N = 'src/sim/night1026.ts', S = 'src/sim/step.ts', W = 'src/sim/world.ts', R = 'src/sim/rules.ts', UI = 'src/ui/night1026.ts', V = 'src/render/night1026.ts', M = 'src/main.ts', K = 'src/ui/skirmish.ts';
 const cases = [
   // 沒有 night 的局照舊
-  ['always_dark', S, [['const night = w.rules?.night === 1; let lit', 'const night = true; let lit']], 'same', /^same: a Rye AI duel without night hashes as before/],
+  ['always_dark', S, [['const light = light27(w); let lit', 'const light = 0; let lit']], 'same', /^same: a Rye AI duel without night hashes as before/],
   // 開關、連線檢查、雜湊
-  ['night_any', R, [["const night = cmd.night === 1 ? 1 : 0;", 'const night = cmd.night ? 1 : 0;']], 'flag', /^flag: night 2 is not night/],
+  ['night_any', R, [["const night = cmd.night === 1 || cmd.night === 2 || cmd.night === 3 ? cmd.night : 0;", 'const night = cmd.night ? cmd.night : 0;']], 'flag', /^flag: night 4 is not night/],   // R1027：2、3 是黃昏、拂曉
   ['night_dropped', R, [['...(he ? { he } : {}), ...(night ? { night } : {}) };', '...(he ? { he } : {}) };']], 'flag', /^flag: rules night=1 sets w\.rules\.night/],
   ['net_closed', 'src/sim/commandCheck.ts', [["|| c.ammo === 'smoke' || c.ammo === 'flare');", "|| c.ammo === 'smoke');"]], 'flag', /^flag: the net check takes fireAt ammo flare/],
   ['hash_night', W, [['if (w.rules?.night) f.int(0x4e54).int(w.rules.night);', '']], 'flag', /^flag: the night rule is in the hash/],
@@ -26,7 +27,7 @@ const cases = [
   ['sight_half', N, [['export const SIGHT26 = 33;', 'export const SIGHT26 = 50;']], 'sight', /^sight: the card number/],
   ['sight_min', N, [['export const SIGHT_MIN26 = 2 * SUB;', 'export const SIGHT_MIN26 = 1 * SUB;']], 'sight', /^sight: at least 2 cells/],
   ['sight_uncapped', N, [['(dark ? Math.min(r, Math.max(SIGHT_MIN26,', '(dark ? (Math.max(SIGHT_MIN26,']], 'sight', /^sight: never farther than by day/],
-  ['sight_off', S, [['if (night && dist(u.x, u.z, x, z) > sight26(', 'if (false && dist(u.x, u.z, x, z) > sight26(']], 'sight', /^sight: \d+ cells away is seen by day, not at night/],
+  ['sight_off', S, [['if (light < 100 && dist(u.x, u.z, x, z) > sight27(', 'if (false && dist(u.x, u.z, x, z) > sight27(']], 'sight', /^sight: \d+ cells away is seen by day, not at night/],
   ['flare_ignored', N, [['if (w.flares) for (const f of w.flares) if (f.until > w.tick && dist(f.x, f.z, x, z) <= FLARE_R26) return true;', '']], 'sight', /^sight: inside a flare \(either side's\) the cell is seen at day range/],
   ['flare_wide', N, [['export const FLARE_R26 = 3 * SUB;', 'export const FLARE_R26 = 4 * SUB;']], 'sight', /^sight: just outside the 3-cell radius it is dark/],
   ['flare_burnt', N, [['for (const f of w.flares) if (f.until > w.tick && dist(', 'for (const f of w.flares) if (dist(']], 'sight', /^sight: a burnt-out flare lights nothing/],
@@ -36,7 +37,7 @@ const cases = [
   // 火光
   ['flash_long', N, [['export const FLASH26 = 3 * TICK_HZ;', 'export const FLASH26 = 4 * TICK_HZ;']], 'sight', /^sight: the flash lasts 3 seconds/],
   ['flash_none', S, [["w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z }); flash26(w, u);", "w.events.push({ e: 'fire', unit: u.id, x: u.x, z: u.z });"]], 'flash', /^flash: firing at night marks the cell for 3 seconds/],
-  ['flash_day', N, [['export function flash26(w: World, u: Unit): void { if (night26(w)) u.fl', 'export function flash26(w: World, u: Unit): void { if (w) u.fl']], 'flash', /^flash: by day nobody is marked/],
+  ['flash_day', N, [['export function flash26(w: World, u: Unit): void { if (night26(w) && light27(w) < 100) u.fl', 'export function flash26(w: World, u: Unit): void { if (w) u.fl']], 'flash', /^flash: by day nobody is marked/],
   ['flash_kept', N, [['for (const u of w.units) if (u.fl !== undefined && u.fl <= w.tick) delete u.fl;', '']], 'flash', /^flash: the mark is taken off when it runs out/],
   // 照明彈
   ['flare_long', N, [['export const FLARE26 = 30 * TICK_HZ;', 'export const FLARE26 = 31 * TICK_HZ;']], 'flare', /^flare: the card numbers/],
@@ -54,7 +55,7 @@ const cases = [
   ['ai_any_side', N, [['w.flares?.some(f => f.side === side && f.until > w.tick)', 'w.flares?.some(f => f.until > w.tick)']], 'ai', /^ai: the other side's flare does not count/],
   ['ai_after', N, [['if (!night26(w) || w.winner >= 0) return null;', 'if (!night26(w)) return null;']], 'ai', /^ai: not after the game is decided/],
   // 存檔
-  ['save_any_night', N, [['if (on && rules!.night !== 1) return false;', '']], 'save', /^save: night is only 1/],
+  ['save_any_night', N, [['if (on && rules!.night !== 1 && rules!.night !== 2 && rules!.night !== 3) return false;', '']], 'save', /^save: night is only 1/],
   ['save_no_rule', N, [['if (!on || !Array.isArray(r.flares)', 'if (!Array.isArray(r.flares)']], 'save', /^save: no flares without night/],
   ['save_flash_rule', N, [['(!on || !Number.isInteger(u.fl)', '(!Number.isInteger(u.fl)']], 'save', /^save: no flashes without night/],
   ['save_round_rule', N, [['(!on || !(u.kind === UK_HOWITZER', '(!(u.kind === UK_HOWITZER']], 'save', /^save: no flare round without night/],
@@ -69,7 +70,7 @@ const cases = [
   ['save_shell', N, [['(on && s.fl === 1 && s.kind === 3)', '(on && s.fl === 1)']], 'save', /^save: a flare shell is a smoke-class shell/],
   ['save_unchecked', 'src/sim/worldCodec.ts', [['  if (!ok26(r)) return null;', '']], 'save', /^save: night is only 1/],
   // 頁面
-  ['page_day_rule', UI, [['on && night ? { ...(cmd ?? { t: \'rules\' }), night: 1 } : cmd;', 'on ? { ...(cmd ?? { t: \'rules\' }), night: 1 } : cmd;']], 'page', /^page: day sends no rules/],
+  ['page_day_rule', UI, [['on && night ? { ...(cmd ?? { t: \'rules\' }), night } : cmd;', 'on ? { ...(cmd ?? { t: \'rules\' }), night } : cmd;']], 'page', /^page: day sends no rules/],
   ['page_valve', UI, [['on && night ? {', 'night ? {']], 'page', /^page: valve off leaves the command as is/],
   ['page_cycle', UI, [["a === 'smoke' && night ? 'flare' : 'he'", "a === 'smoke' ? 'flare' : 'he'"]], 'page', /^page: by day 高爆 ↔ 煙幕/],
   ['page_note_long', UI, [['export const NOTE_TICKS26 = 10 * TICK_HZ;', 'export const NOTE_TICKS26 = 20 * TICK_HZ;']], 'page', /^page: and goes after 10 seconds/],
@@ -77,23 +78,23 @@ const cases = [
   ['page_route_all', UI, [['return u?.alive && u.side === SIDE_PLAYER && flares26(w, u.kind);', 'return u?.alive && u.side === SIDE_PLAYER;']], 'page', /^page: a ground tap sends one flare order from the guns/],
   ['page_off_map', UI, [['cell[0] >= w.n || cell[1] >= w.n) return null;', 'cell[0] > w.n || cell[1] > w.n) return null;']], 'page', /^page: off the map, nothing|^page: by day/],
   ['page_no_row', 'src/ui/startMenu.ts', [["...(s.night === undefined ? [] : [{ id: 'sm-times'", "...(true ? [] : [{ id: 'sm-times'"]], 'page', /^page: the setup page has a 時間 row/],
-  ['page_url', K, [["let night = canNight && q.get('night') === '1';", 'let night = false;']], 'page', /^page: \?night=1 opens on night/],
-  ['page_forget', K, [['...(night || keptNight ? { night: 1 as const } : {}), ', '']], 'page', /^page: night is remembered/],
-  ['page_restore', K, [["  if (s.night && V.r1026) q.set('night', '1');   // R1026 夜戰\n", '']], 'page', /^page: and restored into the address/],
+  ['page_url', K, [["let night = canNight ? time27(q.get('night'), canDusk) : 0;", 'let night = 0;']], 'page', /^page: \?night=1 opens on night/],
+  ['page_forget', K, [['...(night || keptNight ? { night: night || keptNight } : {}), ', '']], 'page', /^page: night is remembered/],
+  ['page_restore', K, [["  if (s.night && V.r1026) q.set('night', String(s.night));", '']], 'page', /^page: and restored into the address/],
   ['page_valve_url', K, [["const canNight = valves(q).r1026,", 'const canNight = true,']], 'page', /^page: valve off ignores night=1/],
   // 畫面
-  ['look_always', V, [["const night = w.rules?.night === 1;\n    if (night !== this.night)", "const night = true;\n    if (night !== this.night)"]], 'look', /^look: a day game changes nothing and adds nothing/],
+  ['look_always', V, [["const dark = 100 - light27(w), night = dark > 0;", "const dark = 100, night = true;"]], 'look', /^look: a day game changes nothing and adds nothing/],
   ['look_bright', V, [['hemi: 0.42,', 'hemi: 0.9,']], 'look', /^look: noticeably darker/],
   ['look_lights', V, [['export const LIGHTS26 = 4;', 'export const LIGHTS26 = 8;']], 'look', /^look: four point lights/],
   ['look_no_dot', V, [['m.visible = true; m.position.set', 'm.visible = false; m.position.set']], 'look', /^look: a dot per flare/],
   ['look_oldest', V, [['const f = list[list.length - 1 - i],', 'const f = list[i],']], 'look', /^look: the newest flare gets the first light/],
   ['look_still', V, [['const y = FLARE_LOOK26.top - FLARE_LOOK26.drop * Math.min(1, age / life);', 'const y = FLARE_LOOK26.top;']], 'look', /^look: the flare sinks/],
   ['look_no_fade', V, [['const fade = Math.min(1, left / FLARE_LOOK26.fade),', 'const fade = 1,']], 'look', /^look: it dims in the last seconds/],
-  ['look_stays_dark', V, [['if (night !== this.night) { this.night = night; this.look(night); }', 'if (night && !this.night) { this.night = night; this.look(night); }']], 'look', /^look: back to a day game restores the day light/],
-  ['look_rebuild', V, [['if (night && !this.dots.length) this.build();', 'if (night) this.build();']], 'look', /^look: the newest four get a light/],
+  ['look_stays_dark', V, [['if (dark !== this.dark) { this.dark = dark; this.night = night; this.look(dark); }', 'if (dark > this.dark) { this.dark = dark; this.night = night; this.look(dark); }']], 'look', /^look: back to a day game restores the day light/],
+  ['look_rebuild', V, [['if (w.rules?.night && !this.dots.length) this.build();', 'if (w.rules?.night) this.build();']], 'look', /^look: the newest four get a light/],
   // 接線
-  ['main_cycle', M, [["ammo === 'smoke' && V.r1026 && w.rules?.night === 1 ? 'flare' : 'he'; if (ammo !== 'he') fireMode = true; },", "'he'; if (ammo !== 'he') fireMode = true; },"]], 'wiring', /^wiring: the ammo key cycles through flare at night/],
-  ['main_hud', M, [['fireMode, ammo, night: V.r1026 && w.rules?.night === 1, howitzers:', 'fireMode, ammo, howitzers:']], 'wiring', /^wiring: the HUD knows it is night/],
+  ['main_cycle', M, [["ammo === 'smoke' && V.r1026 && w.rules?.night ? 'flare' : 'he'; if (ammo !== 'he') fireMode = true; },", "'he'; if (ammo !== 'he') fireMode = true; },"]], 'wiring', /^wiring: the ammo key cycles through flare at night/],
+  ['main_hud', M, [['fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock:', 'fireMode, ammo, clock:']], 'wiring', /^wiring: the HUD knows it is night/],
   ['battle_off', 'src/render/battle.ts', [[' this.nt26.paint(w);', '']], 'wiring', /^wiring: the battle view paints the night/],
   ['route_off', 'src/ui/smoke.ts', [['  const f26 = flareRoute26(w, selected, fireMode, ammo, hit); if (f26 !== undefined) return f26;', '']], 'wiring', /^wiring: the order route asks the flare route first/],
   ['note_off', 'src/ui/tech50.ts', [['return hint1010(w) ?? note26(w);', 'return hint1010(w);']], 'wiring', /^wiring: the hint line ends with the night note/],

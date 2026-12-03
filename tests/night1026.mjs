@@ -17,6 +17,7 @@ import { Night26View, NIGHT_LOOK26, LIGHTS26 } from '../src/render/night1026.ts'
 import { ECO1014 } from '../tools/r1014-duel.mjs';
 
 // 卡面的數字（照抄，不從程式拿）
+// R1027 黃昏與拂曉把「時間」從真假改成數字（0 白天、1 夜晚、2 黃昏、3 拂曉）：這裡的頁面那一群跟著傳數字；night 2、3 不再是壞值（壞值改用 4）
 const CARD = { sight: 33, min: 2, flash: 3, flare: 30, radius: 3, cap: 8, ahead: 3, lights: 4, note: 10 };
 // 沒有 night 的局：R1023 頭（00dc008）量的雜湊（R1024 的 tests/convoy1024.mjs 同一組，R1024、R1025 都沒動模擬）
 const PINS = {
@@ -59,7 +60,7 @@ group('flag', () => {
   assert(!isCommand({ t: 'fireAt', side: 0, ids: [1], x: 3, z: 4, ammo: 'star' }), 'flag: other ammo is refused');
   const w = createWorld(3); step(w, [{ t: 'rules', night: 1 }]);
   assert.deepEqual(w.rules, { night: 1 }, 'flag: rules night=1 sets w.rules.night');
-  for (const bad of [2, '1', true, 0]) { const v = createWorld(3); step(v, [{ t: 'rules', night: bad }]); assert.equal(v.rules?.night, undefined, `flag: night ${JSON.stringify(bad)} is not night`); }
+  for (const bad of [4, '1', true, 0]) { const v = createWorld(3); step(v, [{ t: 'rules', night: bad }]); assert.equal(v.rules?.night, undefined, `flag: night ${JSON.stringify(bad)} is not night`); }
   const d = createWorld(3), n = createWorld(3); step(d, [{ t: 'rules', ap: 1 }]); step(n, [{ t: 'rules', ap: 1, night: 1 }]);
   assert.notEqual(hashWorld(n), hashWorld(d), 'flag: the night rule is in the hash (next to another rule)');
   const late = createWorld(3); step(late, [{ t: 'map', id: 1 }, ECO1014]); step(late, [{ t: 'rules', night: 1 }]);
@@ -209,7 +210,7 @@ group('save', () => {
   const bad = mut => { const o = JSON.parse(JSON.stringify(encodeWorld(w))); mut(o); return decodeWorld(o); };
   while (!(w.flares?.length && w.units.some(u => u.fl)) && w.tick < 9000) step(w, []);
   assert(bad(() => {}), 'save: fixture — the untouched save reads');
-  assert(bad(o => { o.rules.night = 2; }) === null, 'save: night is only 1');
+  assert(bad(o => { o.rules.night = 4; }) === null, 'save: night is only 1');   // R1027 起 2、3 是黃昏、拂曉
   const strip = o => { delete o.rules.night; if (!Object.keys(o.rules).length) delete o.rules; for (const u of o.units) { delete u.fl; if (u.fireAmmo === SHELL_FLARE26) delete u.fireAmmo; } for (const s of o.shells) delete s.fl; delete o.flares; };
   assert(bad(strip), 'save: fixture — the same save with everything of the night taken out reads');
   assert(bad(o => { const f = o.flares; strip(o); o.flares = f; }) === null, 'save: no flares without night');
@@ -227,14 +228,14 @@ group('save', () => {
 });
 
 group('page', () => {
-  assert.equal(withNight26(undefined, false, true), undefined, 'page: day sends no rules');
-  assert.deepEqual(withNight26(undefined, true, true), { t: 'rules', night: 1 }, 'page: night alone is a rules command');
-  assert.deepEqual(withNight26({ t: 'rules', ap: 1 }, true, true), { t: 'rules', ap: 1, night: 1 }, 'page: night rides on the other rules');
-  assert.deepEqual(withNight26({ t: 'rules', ap: 1 }, true, false), { t: 'rules', ap: 1 }, 'page: valve off leaves the command as is');
+  assert.equal(withNight26(undefined, 0, true), undefined, 'page: day sends no rules');
+  assert.deepEqual(withNight26(undefined, 1, true), { t: 'rules', night: 1 }, 'page: night alone is a rules command');
+  assert.deepEqual(withNight26({ t: 'rules', ap: 1 }, 1, true), { t: 'rules', ap: 1, night: 1 }, 'page: night rides on the other rules');
+  assert.deepEqual(withNight26({ t: 'rules', ap: 1 }, 1, false), { t: 'rules', ap: 1 }, 'page: valve off leaves the command as is');
   assert.deepEqual(['he', 'smoke', 'flare'].map(a => nextAmmo26(a, true)), ['smoke', 'flare', 'he'], 'page: at night 高爆 → 煙幕 → 照明 → 高爆');
   assert.deepEqual(['he', 'smoke', 'flare'].map(a => nextAmmo26(a, false)), ['smoke', 'he', 'he'], 'page: by day 高爆 ↔ 煙幕');
   assert.equal(ammoLabel26('smoke', true), '彈種：煙幕；點按切換照明', 'page: the key label');
-  assert.equal(nightSummary26(true) + nightSummary26(false), ' · 夜晚', 'page: the summary');
+  assert.equal(nightSummary26(1) + nightSummary26(0), ' · 夜晚', 'page: the summary');
   assert(NIGHT_NOTE26.includes(`${CARD.sight}%`) && NIGHT_NOTE26.includes(`${CARD.radius} 格`) && NIGHT_NOTE26.includes(`${CARD.flare} 秒`) && NIGHT_NOTE26.includes('3 秒'), 'page: the note gives the card numbers');
   const nw = createWorld(1); step(nw, [{ t: 'rules', night: 1 }]);
   assert.equal(note26(nw), NIGHT_NOTE26, 'page: the note shows at the start of a night game');
@@ -254,7 +255,7 @@ group('page', () => {
   // 設定頁：「時間」一列；網址 night=1；記在本機
   const base = { kind: 'start', map: 'rye', mode: 'battle', ai: 2, maps: ['rye'], modes: ['battle'], aiOn: true, rye: true, tutorial: false, audio: false, resume: false, page: 'setup' };
   const rows = s => menuLayout({ ...base, setup: { force: 2, supply: 2, seed: 1944, ...s } }).rows;
-  const t = rows({ night: true }).find(r => r.id === 'sm-times');
+  const t = rows({ night: 1 }).find(r => r.id === 'sm-times');
   assert(t && t.title === NIGHT_ROW26 && t.items.map(i => `${i.id}:${i.pressed}`).join() === 'sm-day:false,sm-night:true', 'page: the setup page has a 時間 row');
   assert(!rows({}).some(r => r.id === 'sm-times'), 'page: no night field, no row (valve off)');
   const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -262,9 +263,9 @@ group('page', () => {
   assert(sk.canNight && sk.night, 'page: ?night=1 opens on night');
   const cmd = sk.start(createWorld(5));
   assert.equal(cmd?.night, 1, 'page: the new game carries night');
-  sk.set({ night: false }); assert.equal(sk.start(createWorld(5))?.night, undefined, 'page: back to day');
+  sk.set({ night: 0 }); assert.equal(sk.start(createWorld(5))?.night, undefined, 'page: back to day');
   const s2 = mem(), q2 = restoreSetup(new URLSearchParams(''), s2), k2 = initSkirmish(q2, true);
-  k2.set({ night: true }); k2.start(createWorld(6)); k2.set({ force: 3 });
+  k2.set({ night: 1 }); k2.start(createWorld(6)); k2.set({ force: 3 });
   assert.equal(loadSetup(s2)?.night, 1, `page: night is remembered (${s2.m.get(SETUP_KEY)})`);
   assert.equal(restoreSetup(new URLSearchParams(''), s2).get('night'), '1', 'page: and restored into the address');
   assert.equal(restoreSetup(new URLSearchParams('noR1026=1'), s2).get('night'), null, 'page: valve off restores no night');
@@ -306,8 +307,8 @@ group('wiring', () => {
   const lines = f => src(f).split('\n').length - 1;
   assert.deepEqual([lines('src/main.ts'), lines('src/render/battle.ts')], [670, 1194], 'wiring: neither hub grew (main.ts 670, battle.ts 1194)');
   const main = src('src/main.ts');
-  assert(main.includes("toggleAmmo: () => { ammo = ammo === 'he' ? 'smoke' : ammo === 'smoke' && V.r1026 && w.rules?.night === 1 ? 'flare' : 'he'; if (ammo !== 'he') fireMode = true; },"), 'wiring: the ammo key cycles through flare at night');
-  assert(main.includes('fireMode, ammo, night: V.r1026 && w.rules?.night === 1, howitzers:'), 'wiring: the HUD knows it is night');
+  assert(main.includes("toggleAmmo: () => { ammo = ammo === 'he' ? 'smoke' : ammo === 'smoke' && V.r1026 && w.rules?.night ? 'flare' : 'he'; if (ammo !== 'he') fireMode = true; },"), 'wiring: the ammo key cycles through flare at night');   // R1027：黃昏、拂曉的局也有
+  assert(main.includes('fireMode, ammo, night: V.r1026 && !!w.rules?.night, clock:'), 'wiring: the HUD knows it is night');   // R1027：黃昏、拂曉的局也是
   assert(src('src/valves.ts').includes("get r1026() { return on('1026'); },"), 'wiring: the valve exists');
   const battle = src('src/render/battle.ts');
   assert(battle.includes('readonly nt26 = new Night26View(this.scene);') && battle.includes('this.nt26.paint(w);'), 'wiring: the battle view paints the night');
@@ -320,7 +321,7 @@ group('wiring', () => {
   assert(src('src/ui/skirmish.ts').includes('const out = withNight26(cmd, night, canNight);') && src('src/ui/skirmish.ts').includes('if (out) applyRules(w, out);'), 'wiring: the new game carries night');
   assert(src('src/sim/worldCodec.ts').includes('if (!ok26(r)) return null;'), 'wiring: saves are checked');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;") && /const url87 = [^\n]*full1026/.test(cdp), 'wiring: the cdp valve chain adds noR1026=1');
+  assert(cdp.includes("const full1026 = /(^|&)noR1026=/.test(full1025) ? full1025 : `${full1025 ? full1025 + '&' : ''}noR1026=1`;") && /const full1027 = [^\n]*full1026/.test(cdp) && /const url87 = [^\n]*full1027/.test(cdp), 'wiring: the cdp valve chain adds noR1026=1');   // R1027 接在後面
   assert(!/import [^;]*from/.test(src('src/ui/hud.ts').replace(/import type [^;]*;/g, '')), 'wiring: hud.ts keeps type-only imports');
 });
 
