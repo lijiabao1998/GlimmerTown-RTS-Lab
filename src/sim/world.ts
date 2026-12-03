@@ -587,6 +587,7 @@ export function hashWorld(w: World): string {
     const s = w.assault;
     f.int(0x41533330).int(s.until).int(s.mines).int(s.guards.length);
     for (const g of s.guards) f.int(g.id).int(g.x).int(g.z);
+    if (s.hold) f.int(0x484f4c44).int(s.hold);   // R1031 堅守：只在有時折
   }
   if (w.map) f.int(0x4d50).int(w.map);   // R026 只在有時折
   if (w.sym) f.int(0x5359).int(w.sym);   // R084 只在有時折
