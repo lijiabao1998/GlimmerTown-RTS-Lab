@@ -277,7 +277,7 @@ group('wiring', () => {
   assert(src('src/ui/raid1032.ts').includes('watchSummary33(r.alarm)'), 'wiring: the report line shows the alarm');
   assert(src('src/valves.ts').includes("get r1033() { return on('1033'); }"), 'wiring: the valve');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1033 = /(^|&)noR1033=/.test(full1032) ? full1032 : `${full1032 ? full1032 + '&' : ''}noR1033=1`;") && /const full1034 = [^\n]*full1033/.test(cdp) && /const url87 = [^\n]*full1034/.test(cdp), 'wiring: the cdp valve chain adds noR1033=1');
+  assert(cdp.includes("const full1033 = /(^|&)noR1033=/.test(full1032) ? full1032 : `${full1032 ? full1032 + '&' : ''}noR1033=1`;") && /const full1034 = [^\n]*full1033/.test(cdp) && /const full1035 = [^\n]*full1034/.test(cdp) && /const url87 = [^\n]*full1035/.test(cdp), 'wiring: the cdp valve chain adds noR1033=1');
 });
 
 assert(groups > 0, `no group named ${only}`);
