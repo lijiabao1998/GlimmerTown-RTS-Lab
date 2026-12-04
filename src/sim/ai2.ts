@@ -12,7 +12,7 @@ import { produce3, machineGuns3, mgTargetFor, mgBusy } from './ai3.ts';
 import { act1005 } from './ai1005.ts';   // R1005 第四版
 import { bridge1014 } from './ai1014.ts';   // R1014 第五版：搶西海斯橋
 import { points22 } from './ai1022.ts';   // R1022 奪點戰
-import { awayFive24, convoy24 } from './ai1024.ts';   // R1024 護送
+import { awayFive24, convoy24, rival36 } from './ai1024.ts';   // R1024 護送；R1036 搶運
 import { assault30 } from './ai1030.ts';   // R1030 攻堅
 import { raid32 } from './ai1032.ts';   // R1032 突襲
 import { watch33 } from './ai1033.ts';   // R1033 警報
@@ -237,6 +237,7 @@ export function aiThink2(w: World, st: AiState, spotted: Spotted, base: AiCmd[])
   if (st.five && w.raid) raid32(w, st, seen, override);   // R1032 突襲：守衛守砲、突擊隊打砲再回家（跟攻堅同一個位置；不並存）
   if (st.five && w.raid?.watch) watch33(w, st, seen, override);   // R1033 警報：巡邏、警報後的守衛、援兵（蓋在 raid32 下的上面）
   if (st.five && w.convoy) convoy24(w, st, all, seen, override);   // R1024 護送：攔截或護送卡車的一組（跟據點、橋頭同一個位置；三個不並存）
+  if (st.five && w.rival) rival36(w, st, all, seen, override);   // R1036 搶運：第二組管敵方的車隊
   if (st.five && w.points) points22(w, st, all, seen, override);   // R1022 奪點戰：三個據點各一組（跟橋頭同一個位置；兩個不並存）   // R1014 第五版：橋頭小隊（有據點的局才有；排在 act1005 前面）
   const pre1005 = st.four ? act1005(w, st, mine, seen, override) : [];   // R1005 第四版：新的四種兵（狙擊手、反戰車小組、工兵、火焰噴射器）與工地（放工地的指令排在生產前面）
 

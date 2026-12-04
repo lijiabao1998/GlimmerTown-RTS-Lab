@@ -38,10 +38,10 @@ const cases = [
   // 送到、被毀、勝負
   ['reach_far', C, [['export const REACH24 = 2;', 'export const REACH24 = 3;']], 'deliver', /^deliver: three cells from our headquarters is not there yet/],
   ['hp_zero', C, [['u.alive = false; u.order = ORD_IDLE;', 'u.alive = false; u.hp = 0; u.order = ORD_IDLE;']], 'deliver', /^deliver: two cells from our headquarters it is delivered/],
-  ['no_supply', C, [['  w.eco!.supply[own24(w)] += SUPPLY24;', '  ;']], 'deliver', /^deliver: \+30 supply/],
+  ['no_supply', C, [['  w.eco!.supply[side24(s)] += SUPPLY24;', '  ;']], 'deliver', /^deliver: \+30 supply/],
   ['no_deliver_event', C, [["  w.events.push({ e: 'deliver', unit: u.id });\n", '']], 'deliver', /^deliver: a deliver event is sent/],
   ['riders_stay', C, [['for (const r of w.units) if (r.alive && (r.ride === u.id', 'for (const r of [] as Unit[]) if (r.alive && (r.ride === u.id']], 'deliver', /^deliver: who rode on it gets off first/],
-  ['no_win', C, [['  if (s.delivered >= GOAL24) { w.winner = own24(w); return; }', '  if (false) { return; }']], 'deliver', /^win: five delivered — we win/],
+  ['no_win', C, [['  if (s.delivered >= GOAL24) { w.winner = side24(s); return; }', '  if (false) { return; }']], 'deliver', /^win: five delivered — we win/],
   ['no_lost', C, [['if (!u.alive) { t.st = LOST24; s.lost++; }', 'if (!u.alive) { t.st = LOST24; }']], 'deliver', /^lose: truck 1 shot down counts as lost/],
   ['lose_early', C, [['export const LOSE24 = TRUCKS24 - GOAL24 + 1;', 'export const LOSE24 = TRUCKS24 - GOAL24;']], 'deliver', /^lose: 3 lost is not over yet/],
   ['win_again', C, [['if (!s || !w.eco || w.winner >= 0) return;', 'if (!s || !w.eco) return;']], 'deliver', /^win: decided once/],

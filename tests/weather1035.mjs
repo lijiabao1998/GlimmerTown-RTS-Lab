@@ -265,7 +265,7 @@ group('wiring', () => {
   const menu = src('src/ui/startMenu.ts');
   assert(menu.includes('...(sk.canMany ? { many: true } : {})') && menu.includes("else if (sk && id === 'sm-many') { sk.set({ weather: 6 }); fresh = true; }"), 'wiring: the 多變 key');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1035 = /(^|&)noR1035=/.test(full1034) ? full1034 : `${full1034 ? full1034 + '&' : ''}noR1035=1`;") && /const url87 = [^\n]*full1035/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1035=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1035 = /(^|&)noR1035=/.test(full1034) ? full1034 : `${full1034 ? full1034 + '&' : ''}noR1035=1`;") && /const full1036 = [^\n]*full1035/.test(cdp) && /const url87 = [^\n]*full1036/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1035=1 unless a guard says otherwise');
 });
 
 console.log(`weather1035: ${groups} groups ok`);

@@ -99,6 +99,7 @@ export function tpOk(r: Record<string, unknown>): boolean {
   const car = (k: unknown) => k === UK_TRUCK || k === UK_HALFTRACK;
   if (e?.tp !== 1 && e?.tp !== 2) {
     const convoy = new Set(((r.convoy as { trucks?: { id: number }[] } | undefined)?.trucks ?? []).map(t => t.id));   // R1024：護送的卡車不用 tp（ok24 驗它們是卡車）
+    for (const t of (r.rival as { trucks?: { id: number }[] } | undefined)?.trucks ?? []) convoy.add(t.id);   // R1036 搶運：敵方車隊的卡車也是（ok36 驗）
     if (units.some(u => (car(u.kind) && !convoy.has(u.id as number)) || u.ride !== undefined || u.towBy !== undefined)) return false;
     return !(e && Array.isArray(e.queue) && e.queue.some(q => Array.isArray(q) && q.some(car)));
   }

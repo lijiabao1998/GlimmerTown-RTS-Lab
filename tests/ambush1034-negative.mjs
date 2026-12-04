@@ -23,15 +23,15 @@ const cases = [
   ['gates_player', C, [['side = ambush ? SIDE_ENEMY : SIDE_PLAYER, reach', 'side = SIDE_PLAYER, reach']], 'gates', /^gates: map 0 — the trucks drive to the enemy headquarters/],
   ['goal_corner', C, [['g = ambush ? snap(w, reach, hq.x + hq.w, hq.z + hq.d) :', 'g = ambush ? snap(w, reach, hq.x + hq.w + 4, hq.z + hq.d + 4) :']], 'gates', /^gates: map 0 — the trucks drive to the enemy headquarters/],
   // 出車
-  ['truck_player', C, [['const u: Unit = { id, side: own24(w),', 'const u: Unit = { id, side: SIDE_PLAYER,']], 'send', /^send: a new enemy truck, from gate 0, on the road/],
+  ['truck_player', C, [['const u: Unit = { id, side: side24(s),', 'const u: Unit = { id, side: SIDE_PLAYER,']], 'send', /^send: a new enemy truck, from gate 0, on the road/],
   // 送到、被毀、勝負
-  ['home_player', C, [['  const hq = hqAlive(w, own24(w));', '  const hq = hqAlive(w, SIDE_PLAYER);']], 'deliver', /^deliver: two cells from the enemy headquarters it is delivered/],
-  ['supply_player', C, [['w.eco!.supply[own24(w)] += SUPPLY24;', 'w.eco!.supply[SIDE_PLAYER] += SUPPLY24;']], 'deliver', /^deliver: \+30 supply to the enemy/],
-  ['win_player', C, [['{ w.winner = own24(w); return; }', '{ w.winner = SIDE_PLAYER; return; }']], 'deliver', /^lose: five delivered — the enemy wins/],
-  ['lose_enemy', C, [['{ w.winner = 1 - own24(w); return; }', '{ w.winner = SIDE_ENEMY; return; }']], 'deliver', /^win: four shot down — we win/],
+  ['home_player', C, [['  const hq = hqAlive(w, side);', '  const hq = hqAlive(w, SIDE_PLAYER);']], 'deliver', /^deliver: two cells from the enemy headquarters it is delivered/],
+  ['supply_player', C, [['w.eco!.supply[side24(s)] += SUPPLY24;', 'w.eco!.supply[SIDE_PLAYER] += SUPPLY24;']], 'deliver', /^deliver: \+30 supply to the enemy/],
+  ['win_player', C, [['{ w.winner = side24(s); return; }', '{ w.winner = SIDE_PLAYER; return; }']], 'deliver', /^lose: five delivered — the enemy wins/],
+  ['lose_enemy', C, [['{ w.winner = 1 - side24(s); return; }', '{ w.winner = SIDE_ENEMY; return; }']], 'deliver', /^win: four shot down — we win/],
   // 電腦
-  ['ai_escort_player', A, [['if (st.side === own24(w)) return road.length', 'if (st.side === 0) return road.length']], 'ai', /^ai: (our computer goes for the enemy trucks|the enemy escorts the first truck on the road)/],
-  ['ai_truck_last', A, [['side !== own24(w) && t.kind === UK_TRUCK ? 0 : 1', 'side === own24(w) && t.kind === UK_TRUCK ? 0 : 1']], 'ai', /^ai: our squad shoots the truck before its escort/],
+  ['ai_escort_player', A, [['if (st.side === side24(s)) return road.length', 'if (st.side === 0) return road.length']], 'ai', /^ai: (our computer goes for the enemy trucks|the enemy escorts the first truck on the road)/],
+  ['ai_truck_last', A, [['side !== side24(s) && t.kind === UK_TRUCK ? 0 : 1', 'side === side24(s) && t.kind === UK_TRUCK ? 0 : 1']], 'ai', /^ai: our squad shoots the truck before its escort/],
   // 存檔
   ['codec_flag', C, [['  if (s.ambush !== undefined && s.ambush !== 1) return false;', '']], 'save', /^save: ambush is 1 or nothing/],
   ['codec_side', C, [['u.side !== side || (t.st === ON24', '(t.st === ON24']], 'save', /^save: without the flag the enemy trucks are not a convoy/],

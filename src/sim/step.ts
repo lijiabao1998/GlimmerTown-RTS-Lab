@@ -22,6 +22,7 @@ import { startEco, produce, ecoStep, hqAlive } from './eco.ts';
 import { startBridgehead, stepBridgehead } from './bridgehead.ts';
 import { start22, step22 } from './points1022.ts';   // R1022 奪點戰
 import { start24, step24 } from './convoy1024.ts';   // R1024 護送；R1034 伏擊同一套
+import { start36 } from './haul1036.ts';   // R1036 搶運
 import { start30, step30 } from './assault1030.ts';   // R1030 攻堅
 import { start32, step32 } from './raid1032.ts';   // R1032 突襲
 import { start33, step33 } from './watch1033.ts';   // R1033 警報
@@ -54,6 +55,7 @@ export type Command =
   | { t: 'points' }   // R1022 奪點戰
   | { t: 'convoy' }   // R1024 護送
   | { t: 'ambush' }   // R1034 伏擊：護送倒過來（卡車是敵方的）
+  | { t: 'haul' }   // R1036 搶運：雙方各有一支車隊
   | { t: 'assault' }   // R1030 攻堅
   | { t: 'raid'; watch?: number }   // R1032 突襲；R1033 watch＝1 多巡邏、警報、援兵
   | { t: 'hold' }   // R1031 堅守
@@ -100,6 +102,7 @@ export function applyCommand(w: World, cmd: Command): SandboxError | null | void
   if ((cmd.t === 'bridgehead' || cmd.t === 'points') && w.convoy) return;   // R1024：護送先到的局不建橋頭、不放據點
   if (cmd.t === 'convoy') { start24(w); return; }   // R1024
   if (cmd.t === 'ambush') { if (!w.raid && !w.assault) start24(w, true); return; }   // R1034 伏擊：同護送的時機與互斥（突襲、攻堅、堅守先到的局不出車；護送、橋頭、據點由 start24 自己擋）
+  if (cmd.t === 'haul') { start36(w); return; }   // R1036 搶運：同護送、伏擊的時機與互斥（haul1036.ts 自己擋）
   if (cmd.t === 'bridgehead') { startBridgehead(w); return; }
   if (cmd.t === 'points') { start22(w); return; }   // R1022
   if (cmd.t === 'sandboxPlace' || cmd.t === 'sandboxRun' || cmd.t === 'sandboxReset') return applySandbox(w, cmd);
@@ -619,6 +622,7 @@ export function step(w: World, cmds: Command[], placementResults?: (SandboxError
   if (w.bridgehead) stepBridgehead(w);
   if (w.points) step22(w);   // R1022 奪點戰：佔、補給、扣點、扣光的輸
   if (w.convoy) step24(w);   // R1024 護送：算送到與被毀、出下一台、定勝負
+  if (w.rival) step24(w, w.rival);   // R1036 搶運：敵方的車隊照同一套算（我方的先算）
   if (w.assault) step30(w);   // R1030 攻堅：時間到、敵方指揮部還在，敵方贏（R1031 堅守：玩家贏）
   if (w.raid?.watch) step33(w);   // R1033 警報：查有沒有被發現、到時派援兵
   if (w.raid) step32(w);   // R1032 突襲：突擊隊全倒、時間到敵方贏；砲打完、活著的全回來玩家贏

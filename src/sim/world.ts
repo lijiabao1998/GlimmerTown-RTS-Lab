@@ -318,6 +318,7 @@ export interface World extends RngState {
   bridgehead?: Bridgehead;
   points?: Points22;   // R1022 奪點戰（points 指令才有）
   convoy?: Convoy24;   // R1024 護送（convoy 指令才有）
+  rival?: Convoy24;   // R1036 搶運：敵方的車隊（haul 指令才有；那一局的 w.convoy 是我方的）
   assault?: Assault30;   // R1030 攻堅（assault 指令才有）
   raid?: Raid32;   // R1032 突襲（raid 指令才有）
   seed: number;
@@ -589,6 +590,11 @@ export function hashWorld(w: World): string {
     f.int(0x43563234).int(s.next).int(s.delivered).int(s.lost).int(s.goal[0]).int(s.goal[1]).int(s.gates[0][0]).int(s.gates[0][1]).int(s.gates[1][0]).int(s.gates[1][1]).int(s.trucks.length);
     for (const t of s.trucks) f.int(t.id).int(t.gate).int(t.st);
     if (s.ambush) f.int(0x414d4253).int(s.ambush);   // R1034 伏擊：只在有時折
+  }
+  if (w.rival) {   // R1036 搶運：敵方的車隊，只在有時折
+    const r = w.rival;
+    f.int(0x48554c36).int(r.next).int(r.delivered).int(r.lost).int(r.goal[0]).int(r.goal[1]).int(r.gates[0][0]).int(r.gates[0][1]).int(r.gates[1][0]).int(r.gates[1][1]).int(r.trucks.length);
+    for (const t of r.trucks) f.int(t.id).int(t.gate).int(t.st);
   }
   if (w.assault) {   // R1030 只在有時折
     const s = w.assault;

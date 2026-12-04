@@ -9,7 +9,7 @@ import { WX_ROW56, CLEAR_SUB56, FOG_SUB56, RAIN_SUB56, wxSummary56 } from './wea
 import { MORNING_NAME29, MORNING_SUB29, SHOWER_NAME29, SHOWER_SUB29 } from './weather1029.ts';   // R1029 天候半路變
 import { MANY_NAME35, MANY_SUB35 } from './weather1035.ts';   // R1035 天候多變
 export type MapChoice = 'rye' | 'village' | 'hills' | 'hythe' | 'large' | 'town';
-export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac' | 'points' | 'convoy' | 'assault' | 'hold' | 'raid' | 'ambush';   // R1034 ambush＝伏擊（每張圖都有）   // R1032 raid＝突襲（每張圖都有）   // R1031 hold＝堅守（每張圖都有）   // R1030 assault＝攻堅（每張圖都有）   // R1024 convoy＝護送（每張圖都有）   // R1022 points＝奪點戰（五張圖都有）   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
+export type ModeChoice = 'battle' | 'zombies' | 'sandbox' | 'landing' | 'campaign' | 'evac' | 'points' | 'convoy' | 'assault' | 'hold' | 'raid' | 'ambush' | 'haul';   // R1036 haul＝搶運（每張圖都有）   // R1034 ambush＝伏擊（每張圖都有）   // R1032 raid＝突襲（每張圖都有）   // R1031 hold＝堅守（每張圖都有）   // R1030 assault＝攻堅（每張圖都有）   // R1024 convoy＝護送（每張圖都有）   // R1022 points＝奪點戰（五張圖都有）   // R1019 evac＝撤退（只有海斯）   // R1018 campaign＝海岸防守的戰役   // R1015 landing＝海岸防守（只有海斯）
 export type MenuKind = 'start' | 'pause';
 export interface MenuView {
   kind: MenuKind;
@@ -28,7 +28,7 @@ export interface MenuItem { id: string; label: string; sub?: string; pressed?: b
 export interface MenuLayout { title: string; sub: string; rows: { id: string; title: string; items: MenuItem[]; note?: string }[]; main: MenuItem[]; extra: MenuItem[] }
 
 const MAP_TEXT: Record<MapChoice, [string, string]> = { rye: ['萊伊', '32×32'], village: ['村莊', '32×32'], hills: ['丘陵', '32×32'], hythe: ['海斯', '128×128'], large: ['鄉間', '64×64'], town: ['河鎮', '96×96'] };
-const MODE_TEXT: Record<ModeChoice, string> = { battle: '一般對戰', zombies: '喪屍防守', sandbox: '沙盒', landing: '海岸防守', campaign: '戰役', evac: '撤退', points: '奪點', convoy: '護送', assault: '攻堅', hold: '堅守', raid: '突襲', ambush: '伏擊' };
+const MODE_TEXT: Record<ModeChoice, string> = { battle: '一般對戰', zombies: '喪屍防守', sandbox: '沙盒', landing: '海岸防守', campaign: '戰役', evac: '撤退', points: '奪點', convoy: '護送', assault: '攻堅', hold: '堅守', raid: '突襲', ambush: '伏擊', haul: '搶運' };
 export const AI_TEXT = ['', '簡單', '普通', '困難'];
 
 // 選單內容：純資料，不碰 DOM（tests/start-menu.mjs 直接驗）
@@ -99,10 +99,11 @@ export function mapStep(from: MapChoice, to: MapChoice): 'map-pick' | 'town-pick
   return to === 'town' || from === 'town' ? 'town-pick' : 'map-pick';
 }
 // 模式：要沙盒按「沙盒模式」；離開沙盒按沙盒面板的「一般模式」（之後可能回到喪屍，所以重讀再決定）；一般↔喪屍按喪屍鍵
-export function modeStep(from: ModeChoice, to: ModeChoice): 'sb-enter' | 'sb-exit' | 'zombies-pick' | 'landing-pick' | 'campaign-pick' | 'evac-pick' | 'points-pick' | 'convoy-pick' | 'assault-pick' | 'hold-pick' | 'raid-pick' | 'ambush-pick' | null {
+export function modeStep(from: ModeChoice, to: ModeChoice): 'sb-enter' | 'sb-exit' | 'zombies-pick' | 'landing-pick' | 'campaign-pick' | 'evac-pick' | 'points-pick' | 'convoy-pick' | 'assault-pick' | 'hold-pick' | 'raid-pick' | 'ambush-pick' | 'haul-pick' | null {
   if (from === to) return null;
   if (to === 'sandbox') return 'sb-enter';
   if (from !== 'sandbox' && (to === 'ambush' || from === 'ambush')) return 'ambush-pick';   // R1034：伏擊鍵同攻堅
+  if (from !== 'sandbox' && (to === 'haul' || from === 'haul')) return 'haul-pick';   // R1036：搶運鍵同伏擊
   if (from !== 'sandbox' && (to === 'raid' || from === 'raid')) return 'raid-pick';   // R1032：突襲鍵同攻堅
   if (from !== 'sandbox' && (to === 'hold' || from === 'hold')) return 'hold-pick';   // R1031：堅守鍵同攻堅
   if (from !== 'sandbox' && (to === 'assault' || from === 'assault')) return 'assault-pick';   // R1030：攻堅鍵從哪裡都直接進攻堅（網址的 mode 只有一個）；出來先回一般對戰（再照下面走）
@@ -141,6 +142,7 @@ body.r069 #assault-pick { display: none; } /* R1030 攻堅鍵 */
 body.r069 #hold-pick { display: none; } /* R1031 堅守鍵 */
 body.r069 #raid-pick { display: none; } /* R1032 突襲鍵 */
 body.r069 #ambush-pick { display: none; } /* R1034 伏擊鍵 */
+body.r069 #haul-pick { display: none; } /* R1036 搶運鍵 */
 #start-menu { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: rgba(14, 18, 12, 0.55); }
@@ -221,7 +223,7 @@ export function initStartMenu(host: StartMenuHost): StartMenu {
   const view = (): MenuView => {
     const s = host.state(), audio = el('b-audio'), tut = el('tutorial-open');
     const maps: MapChoice[] = ['rye', ...(el('map-pick') ? ['large' as const] : []), ...(el('town-pick') ? ['town' as const] : [])];
-    const modes: ModeChoice[] = ['battle', ...(el('zombies-pick') && !(sk?.hythe && s.map === 'rye') ? ['zombies' as const] : []), ...(el('landing-pick') && sk?.hythe && s.map === 'rye' ? ['landing' as const] : []), ...(el('campaign-pick') && sk?.hythe && s.map === 'rye' ? ['campaign' as const] : []), ...(el('evac-pick') && sk?.hythe && s.map === 'rye' ? ['evac' as const] : []), ...(el('points-pick') ? ['points' as const] : []), ...(el('convoy-pick') ? ['convoy' as const] : []), ...(el('ambush-pick') ? ['ambush' as const] : []), ...(el('assault-pick') ? ['assault' as const] : []), ...(el('hold-pick') ? ['hold' as const] : []), ...(el('raid-pick') ? ['raid' as const] : []), ...(el('sb-enter') ? ['sandbox' as const] : [])];
+    const modes: ModeChoice[] = ['battle', ...(el('zombies-pick') && !(sk?.hythe && s.map === 'rye') ? ['zombies' as const] : []), ...(el('landing-pick') && sk?.hythe && s.map === 'rye' ? ['landing' as const] : []), ...(el('campaign-pick') && sk?.hythe && s.map === 'rye' ? ['campaign' as const] : []), ...(el('evac-pick') && sk?.hythe && s.map === 'rye' ? ['evac' as const] : []), ...(el('points-pick') ? ['points' as const] : []), ...(el('convoy-pick') ? ['convoy' as const] : []), ...(el('ambush-pick') ? ['ambush' as const] : []), ...(el('haul-pick') ? ['haul' as const] : []), ...(el('assault-pick') ? ['assault' as const] : []), ...(el('hold-pick') ? ['hold' as const] : []), ...(el('raid-pick') ? ['raid' as const] : []), ...(el('sb-enter') ? ['sandbox' as const] : [])];
     if (sk && s.rye) maps.splice(1, 0, 'village');   // R046：萊伊之外另有亂數村莊
     if (sk?.canHills) maps.splice(maps.indexOf('village') + 1 || 1, 0, 'hills');   // R055：丘陵（有高度的地圖）排在 32×32 那幾張的最後
     if (sk?.canHythe) maps.push('hythe');   // R090：海斯（128×128）排在最後
