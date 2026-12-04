@@ -5,6 +5,7 @@ import { ARMOUR_FORCE } from './mapCommon.ts';
 import {
   SUB, cellIdx, inGrid, center, UNIT_KINDS, UK_TANK, UK_HOWITZER, UK_OBSERVER, ORD_IDLE, SIDE_PLAYER, SIDE_ENEMY, TER_MUD, type World,
 } from './world.ts';
+import { CHANGING35 } from './weather1035.ts';   // R1035 天候多變
 
 export interface RulesCmd { t: 'rules'; force?: number; income?: number; ap?: number; morale?: number; parts?: number; he?: number; night?: number; weather?: number }   // ap＝1：R051 穿甲與裝甲厚度（見 ballistics.ts）；morale＝1：R052 士氣與壓制（見 morale.ts）；morale＝2：R075 士氣第二版（潰退真的會發生）
 
@@ -57,7 +58,7 @@ export function applyRules(w: World, cmd: { force?: number; income?: number; ap?
   const parts = cmd.parts === 1 ? 1 : 0;   // R1020 車輛部位損傷（parts1020.ts）：只收 1
   const he = cmd.he === 1 ? 1 : 0;   // R1021 彈種（he1021.ts）：只收 1
   const night = cmd.night === 1 || cmd.night === 2 || cmd.night === 3 || cmd.night === 4 ? cmd.night : 0;   // R1026 夜戰（night1026.ts）：1；R1027 黃昏 2、拂曉 3（dusk1027.ts）；R1028 日夜輪替 4（cycle1028.ts）
-  const weather = cmd.weather === 1 || cmd.weather === 2 || cmd.weather === 3 || cmd.weather === 4 ? cmd.weather : 0;   // R056 天候（weather056.ts）：1 霧、2 雨；R1029 3 晨霧、4 陣雨（weather1029.ts）
+  const weather = cmd.weather === CHANGING35 || cmd.weather === 1 || cmd.weather === 2 || cmd.weather === 3 || cmd.weather === 4 ? cmd.weather : 0;   // R056 天候（weather056.ts）：1 霧、2 雨；R1029 3 晨霧、4 陣雨（weather1029.ts）；R1035 6 多變（weather1035.ts）
   if (!force && !income && !ap && !morale && !parts && !he && !night && !weather) return;
   w.rules = { ...(force ? { force } : {}), ...(income ? { income } : {}), ...(ap ? { ap } : {}), ...(morale ? { morale } : {}), ...(parts ? { parts } : {}), ...(he ? { he } : {}), ...(night ? { night } : {}), ...(weather ? { weather } : {}) };
   if (force) deploy(w, force);

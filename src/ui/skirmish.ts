@@ -62,7 +62,7 @@ export function loadSetup(store: Store | null): SavedSetup | null {
     const r = x as Record<string, unknown>;
     if (r.v !== 1) return null;
     const seed = typeof r.seed === 'number' && Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= SEED_MAX ? r.seed : DEFAULT_SEED;
-    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}), ...(r.night === 1 || r.night === 2 || r.night === 3 || r.night === 4 ? { night: r.night } : {}), ...(r.weather === 1 || r.weather === 2 || r.weather === 3 || r.weather === 4 ? { weather: r.weather } : {}) };   // R1026 夜戰；R1027 黃昏 2、拂曉 3；R056 霧 1、雨 2
+    return { v: 1, map: r.map === 'village' || r.map === '64' || r.map === '96' || r.map === 'hills' || r.map === 'hythe' ? r.map : 'rye', mode: r.mode === 'zombies' ? 'zombies' : r.mode === 'landing' && r.map === 'hythe' ? 'landing' : 'battle', ai: aiLevel(r.ai), force: three(r.force), supply: three(r.supply), seed, ...(r.ap === 1 ? { ap: 1 as const } : {}), ...(r.morale === 1 ? { morale: 1 as const } : {}), ...(r.rules === 1 ? { rules: 1 as const } : {}), ...(r.night === 1 || r.night === 2 || r.night === 3 || r.night === 4 ? { night: r.night } : {}), ...(r.weather === 6 || r.weather === 1 || r.weather === 2 || r.weather === 3 || r.weather === 4 ? { weather: r.weather } : {}) };   // R1026 夜戰；R1027 黃昏 2、拂曉 3；R056 霧 1、雨 2
   } catch { return null; }
 }
 export function saveSetup(store: Store | null, setup: SavedSetup): void {
@@ -123,6 +123,7 @@ export interface Skirmish {
   readonly weather: number;     // R056：霧（1）、雨（2）；0＝晴
   readonly canWeather: boolean; // R056：這一頁有「天候」那一列（閥開著）
   readonly canChange: boolean;  // R1029：那一列多「晨霧」「陣雨」兩顆（閥開著）
+  readonly canMany: boolean;    // R1035：那一列再多「多變」一顆（閥開著）
   set: (patch: { force?: number; supply?: number; village?: boolean; hills?: boolean; hythe?: boolean; ai?: number; ap?: boolean; morale?: boolean; night?: number; weather?: number }) => void;
   start: (w: World) => RulesCmd | undefined;   // 新的一局：直接套到世界上（布陣時就看得到），回傳要記進紀錄的指令
   adopt: (w: World) => void;                   // R074：接回一局存檔——照那個世界把設定對齊（之後「重新開始」是同一種局），不動世界
@@ -141,7 +142,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
   let chosen = merged ? chose : loadSetup(store)?.rules === 1;   // R076：存檔要不要帶「選過」的記號（閥關著的這一頁：原本有就留著，自己不加）
   const s = { force: level(q.get('force')), supply: level(q.get('supply')), village: canVillage && q.get('map') === 'village', hills: canHills && q.get('map') === 'hills', hythe: canHythe && q.get('map') === 'hythe', ai: Math.max(1, Math.min(3, Number(q.get('ai') ?? 2) | 0 || 2)), ap: canAp && q.get('ap') === '1', morale: canMorale && q.get('morale') === '1' };
   const canNight = valves(q).r1026, canDusk = canNight && valves(q).r1027, canCycle = canDusk && valves(q).r1028, stored = loadSetup(store)?.night ?? 0; let keptNight = stored && (canNight ? time27(stored, canDusk, canCycle) : 0) !== stored ? stored : 0; let night = canNight ? time27(q.get('night'), canDusk, canCycle) : 0;   // R1026 夜戰：跟 ap 一樣，閥關著的這一頁不洗掉本機記著的那一項   // 難度的讀法跟 main.ts 一樣
-  const canWeather = valves(q).r056, canChange = canWeather && valves(q).r1029, storedWx = loadSetup(store)?.weather ?? 0; let keptWx = storedWx && (canWeather ? wx56(storedWx, canChange) : 0) !== storedWx ? storedWx : 0; let weather = canWeather ? wx56(q.get('weather'), canChange) : 0;   // R056 天候：照 R1026 的規矩，閥關著的這一頁不洗掉本機記著的
+  const canWeather = valves(q).r056, canChange = canWeather && valves(q).r1029, canMany = canChange && valves(q).r1035, storedWx = loadSetup(store)?.weather ?? 0; let keptWx = storedWx && (canWeather ? wx56(storedWx, canChange, canMany) : 0) !== storedWx ? storedWx : 0; let weather = canWeather ? wx56(q.get('weather'), canChange, canMany) : 0;   // R056 天候：照 R1026 的規矩，閥關著的這一頁不洗掉本機記著的
   // R073：最近開的那一局是哪張圖、哪個模式、哪個種子（start() 從世界讀）；還沒開過局就還沒有東西可存
   let last: { map: SetupMap; mode: 'battle' | 'zombies' | 'landing'; seed: number } | null = null;
   const persist = () => {
@@ -153,7 +154,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
     saveSetup(store, now);
   };
   return {
-    get force() { return s.force; }, get supply() { return s.supply; }, get village() { return s.village; }, get hills() { return s.hills; }, canHills, get hythe() { return s.hythe; }, canHythe, remembers: !!store, get ap() { return s.ap; }, canAp, get morale() { return s.morale; }, get night() { return night; }, canNight, canDusk, canCycle, get weather() { return weather; }, canWeather, canChange, canMorale, help: valves(q).r075, merged,
+    get force() { return s.force; }, get supply() { return s.supply; }, get village() { return s.village; }, get hills() { return s.hills; }, canHills, get hythe() { return s.hythe; }, canHythe, remembers: !!store, get ap() { return s.ap; }, canAp, get morale() { return s.morale; }, get night() { return night; }, canNight, canDusk, canCycle, get weather() { return weather; }, canWeather, canChange, canMany, canMorale, help: valves(q).r075, merged,
     choose: real => {
       const on = real ?? (DEFAULT_REALISM && merged);
       s.ap = canAp && on; s.morale = canMorale && on; chosen = merged && real !== null;
@@ -169,7 +170,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
       if (p.ap !== undefined) s.ap = canAp && p.ap;
       if (p.morale !== undefined) s.morale = canMorale && p.morale;
       if (p.night !== undefined && canNight) { night = time27(p.night, canDusk, canCycle); keptNight = 0; }   // R1026；R1027 黃昏、拂曉（這一頁選過了，本機記著的那一項才換掉）
-      if (p.weather !== undefined && canWeather) { weather = wx56(p.weather, canChange); keptWx = 0; }   // R056；R1029
+      if (p.weather !== undefined && canWeather) { weather = wx56(p.weather, canChange, canMany); keptWx = 0; }   // R056；R1029；R1035
       persist();
     },
     start: w => {
@@ -185,7 +186,7 @@ export function initSkirmish(q: URLSearchParams, canVillage: boolean): Skirmish 
     },
     adopt: w => {
       night = canNight ? time27(w.rules?.night, canDusk, canCycle) : 0;   // R1026；R1027；R1028
-      weather = canWeather ? wx56(w.rules?.weather, canChange) : 0;   // R056；R1029
+      weather = canWeather ? wx56(w.rules?.weather, canChange, canMany) : 0;   // R056；R1029；R1035
       s.force = three(w.rules?.force); s.supply = three(w.rules?.income); s.ap = canAp && w.rules?.ap === 1; s.morale = canMorale && !!w.rules?.morale;
       s.village = canVillage && !w.map && w.n === 32; s.hills = canHills && w.map === MAP_HILLS; s.hythe = canHythe && w.map === MAP_HYTHE;
       s.ai = aiLevel(w.ai?.find(a => a.side === 1)?.level ?? s.ai);

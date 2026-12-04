@@ -6,6 +6,7 @@
 import { SUB, type World } from './world.ts';
 export { RAIN_MUD56 } from './world.ts';
 import { now29, lifted29, fog29, LIFTING29, LIFT29, CLEAR_CELLS29, MORNING29, SHOWER29 } from './weather1029.ts';   // R1029
+import { CHANGING35, LIFTING35, lifted35 } from './weather1035.ts';   // R1035 多變（now29、fog29 已經轉過去；這裡只多「多變的霧在散」與存檔）
 
 export const FOG56 = 1, RAIN56 = 2;          // rules.weather 的兩種值
 export const FOG_SIGHT56 = 3 * SUB;          // 霧裡最多看 3 格（300 公尺；卡面出處 1、2）
@@ -16,13 +17,16 @@ export const fog56 = (w: World): boolean => w.rules?.weather === FOG56 || fog29(
 
 // R1029 霧在散：上限從 3 格照步數一直長到 15 格（tick＝現在第幾步）
 export const lift56 = (tick: number): number => FOG_SIGHT56 + Math.floor((lifted29(tick) * (CLEAR_CELLS29 * SUB - FOG_SIGHT56)) / LIFT29);
+// R1035 多變的霧在散：同一個長法，照一輪裡散了幾步（散 3 分鐘＝LIFT29）
+export const lift35 = (tick: number): number => FOG_SIGHT56 + Math.floor((lifted35(tick) * (CLEAR_CELLS29 * SUB - FOG_SIGHT56)) / LIFT29);
 
 // 天候下看得到的距離（r＝白天的、含站高）：霧取小、雨打八成、晴照舊；R1029 霧在散取 lift56。spotted() 另一行獨立檢查，跟夜裡那一行兩個都過才看得到
 export const sight56 = (r: number, weather: number, tick = 0): number =>
-  weather === LIFTING29 ? Math.min(r, lift56(tick)) : weather === FOG56 ? Math.min(r, FOG_SIGHT56) : weather === RAIN56 ? Math.floor((r * RAIN_SIGHT56) / 100) : r;
+  weather === LIFTING35 ? Math.min(r, lift35(tick)) : weather === LIFTING29 ? Math.min(r, lift56(tick)) : weather === FOG56 ? Math.min(r, FOG_SIGHT56) : weather === RAIN56 ? Math.floor((r * RAIN_SIGHT56) / 100) : r;
 
 // 存檔讀回：weather 只有 1、2；R1029 加 3、4
 export function ok56(r: Record<string, unknown>): boolean {
   const rules = r.rules as { weather?: unknown } | undefined;
+  if (rules?.weather === CHANGING35) return true;   // R1035 多變
   return rules?.weather === undefined || rules.weather === FOG56 || rules.weather === RAIN56 || rules.weather === MORNING29 || rules.weather === SHOWER29;
 }

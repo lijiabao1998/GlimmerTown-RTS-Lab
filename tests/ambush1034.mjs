@@ -292,7 +292,7 @@ group('wiring', () => {
   assert(src('src/ui/saveGame.ts').includes("w.convoy?.ambush ? '伏擊 · ' : w.convoy ?"), 'wiring: the save title says ambush');
   assert(src('src/sim/step.ts').includes("if (cmd.t === 'ambush') { if (!w.raid && !w.assault) start24(w, true); return; }"), 'wiring: the ambush command sets up the convoy the other way round');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1034 = /(^|&)noR1034=/.test(full1033) ? full1033 : `${full1033 ? full1033 + '&' : ''}noR1034=1`;") && /url87 = [^\n]*full1034/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1034=1 unless a guard says otherwise');
+  assert(cdp.includes("const full1034 = /(^|&)noR1034=/.test(full1033) ? full1033 : `${full1033 ? full1033 + '&' : ''}noR1034=1`;") && /const full1035 = [^\n]*full1034/.test(cdp) && /url87 = [^\n]*full1035/.test(cdp), 'wiring: tools/cdp.mjs opens pages with noR1034=1 unless a guard says otherwise');
 });
 
 assert(groups > 0, `no group named ${only}`);

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { World } from '../sim/world.ts';
 import { FOG56, RAIN56, weather56 } from '../sim/weather056.ts';
 import { LIFTING29, LIFT29, lifted29 } from '../sim/weather1029.ts';   // R1029
+import { LIFTING35, lifted35 } from '../sim/weather1035.ts';   // R1035 多變：每一輪的霧照樣散
 import { light27 } from '../sim/dusk1027.ts';
 import { NIGHT_LOOK26 } from './night1026.ts';
 
@@ -23,6 +24,12 @@ export const far29 = (tick: number): number => {
   return from + Math.floor(((LIFT_FAR29 - from) * pct) / 100);
 };
 
+// R1035 多變的霧在散：同一個拉法，照一輪裡散了幾步
+export const far35 = (tick: number): number => {
+  const pct = Math.floor((Math.max(0, lifted35(tick)) * 100) / LIFT29), from = WX_LOOK56[FOG56].far;
+  return from + Math.floor(((LIFT_FAR29 - from) * pct) / 100);
+};
+
 export class Weather56View {
   wx = 0;            // 現在畫的是哪一種（0＝沒有霧氣）
   private light = -1;
@@ -33,7 +40,7 @@ export class Weather56View {
   constructor(scene: THREE.Scene) { this.scene = scene; }
 
   paint(w: World): void {
-    const v = weather56(w), wx = v === FOG56 || v === RAIN56 || v === LIFTING29 ? v : 0, light = wx ? light27(w) : 100, far = wx === LIFTING29 ? far29(w.tick) : 0;   // R1029：現在的天候
+    const v = weather56(w), wx = v === FOG56 || v === RAIN56 || v === LIFTING29 ? v : v === LIFTING35 ? LIFTING29 : 0, light = wx ? light27(w) : 100, far = wx === LIFTING29 ? (v === LIFTING35 ? far35(w.tick) : far29(w.tick)) : 0;   // R1029：現在的天候；R1035 多變的霧在散照 R1029 畫
     if (wx === this.wx && light === this.light && far === this.far) return;   // 亮度每 1.2 秒才變一級；R056 的霧、雨整局不變；R1029 散的時候 far 每 1% 變一次
     this.wx = wx; this.light = light; this.far = far;
     if (!wx) { if (this.scene.fog === this.fog) this.scene.fog = null; return; }

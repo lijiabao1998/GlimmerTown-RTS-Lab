@@ -33,9 +33,9 @@ const cases = [
   ['spot_no_tick', S, [['highSight(w, u.x, u.z, x, z), wx, w.tick)) continue;', 'highSight(w, u.x, u.z, x, z), wx)) continue;']], 'morning', /^morning: half way through the lifting the tank sees 9 cells/],
   ['sight_no_lift', X, [['weather === LIFTING29 ? Math.min(r, lift56(tick)) :', 'weather === LIFTING29 ? r :']], 'morning', /^morning: half way through the lifting the tank sees 9 cells/],
   // 飛機
-  ['air_in_lifting', C, [['=> w.rules?.weather === MORNING29 && w.tick < FOG_HOLD29 + LIFT29;', '=> w.rules?.weather === MORNING29 && w.tick < FOG_HOLD29;']], 'air', /^air: no plane while the morning fog is thick or lifting/],
+  ['air_in_lifting', C, [['(w.rules?.weather === MORNING29 && w.tick < FOG_HOLD29 + LIFT29) ||', '(w.rules?.weather === MORNING29 && w.tick < FOG_HOLD29) ||']], 'air', /^air: no plane while the morning fog is thick or lifting/],
   ['air_never', X, [['w.rules?.weather === FOG56 || fog29(w);', 'w.rules?.weather === FOG56;']], 'air', /^air: no plane while the morning fog is thick or lifting/],
-  ['air_forever', C, [['=> w.rules?.weather === MORNING29 && w.tick < FOG_HOLD29 + LIFT29;', '=> w.rules?.weather === MORNING29;']], 'air', /^air: once it has lifted the planes come/],
+  ['air_forever', C, [['(w.rules?.weather === MORNING29 && w.tick < FOG_HOLD29 + LIFT29) ||', '(w.rules?.weather === MORNING29) ||']], 'air', /^air: once it has lifted the planes come/],
   // 陣雨
   ['rain_stays', C, [['if (v === SHOWER29) return tick < RAIN_HOLD29 ? 2 : 0;', 'if (v === SHOWER29) return 2;']], 'shower', /^shower: rain for 6 minutes, then it stops/],
   ['mud_none', W, [[MUD, 'if (false)']], 'shower', /^shower: off the road it is mud until the ground dries/],
@@ -62,15 +62,15 @@ const cases = [
   ['menu_no_keys', SM, [["...(s.change ? [{ id: 'sm-morning'", "...(false ? [{ id: 'sm-morning'"]], 'page', /^page: five keys, 晨霧 pressed/],
   ['menu_pressed', SM, [['pressed: s.weather === 4 }] : [])', 'pressed: false }] : [])']], 'page', /^page: five keys, 陣雨 pressed/],
   ['menu_always', SM, [["...(s.change ? [{ id: 'sm-morning'", "...(true ? [{ id: 'sm-morning'"]], 'page', /^page: valve off has three/],
-  ['sk_url', K, [["wx56(q.get('weather'), canChange)", "wx56(q.get('weather'))"]], 'page', /^page: \?weather=3 opens on 晨霧/],
-  ['sk_set', K, [['{ weather = wx56(p.weather, canChange); keptWx = 0; }', '{ weather = wx56(p.weather); keptWx = 0; }']], 'page', /^page: and the 陣雨 key sets weather=4/],
+  ['sk_url', K, [["wx56(q.get('weather'), canChange, canMany)", "wx56(q.get('weather'), false, canMany)"]], 'page', /^page: \?weather=3 opens on 晨霧/],
+  ['sk_set', K, [['{ weather = wx56(p.weather, canChange, canMany); keptWx = 0; }', '{ weather = wx56(p.weather, false, canMany); keptWx = 0; }']], 'page', /^page: and the 陣雨 key sets weather=4/],
   ['sk_load', K, [['r.weather === 3 || r.weather === 4 ? { weather: r.weather }', 'r.weather === 3 ? { weather: r.weather }']], 'page', /^page: 陣雨 is remembered/],
   ['sk_valve', K, [['canChange = canWeather && valves(q).r1029', 'canChange = canWeather']], 'page', /^page: valve off ignores weather=3/],
-  ['sk_kept', K, [['let keptWx = storedWx && (canWeather ? wx56(storedWx, canChange) : 0) !== storedWx ? storedWx : 0;', 'let keptWx = !canWeather && storedWx ? storedWx : 0;']], 'page', /^page: valve off keeps the remembered 陣雨/],
-  ['sk_adopt', K, [['wx56(w.rules?.weather, canChange)', 'wx56(w.rules?.weather)']], 'page', /^page: a loaded 晨霧 game sets 晨霧/],
+  ['sk_kept', K, [['let keptWx = storedWx && (canWeather ? wx56(storedWx, canChange, canMany) : 0) !== storedWx ? storedWx : 0;', 'let keptWx = !canWeather && storedWx ? storedWx : 0;']], 'page', /^page: valve off keeps the remembered 陣雨/],
+  ['sk_adopt', K, [['wx56(w.rules?.weather, canChange, canMany)', 'wx56(w.rules?.weather, false, canMany)']], 'page', /^page: a loaded 晨霧 game sets 晨霧/],
   // 畫面
   ['look_raw', V, [['const v = weather56(w), wx =', 'const v = w.rules?.weather ?? 0, wx =']], 'look', /^look: the morning fog starts as fog/],
-  ['look_no_lifting', V, [['v === FOG56 || v === RAIN56 || v === LIFTING29 ? v : 0', 'v === FOG56 || v === RAIN56 ? v : 0']], 'look', /^look: half way it is thinner/],
+  ['look_no_lifting', V, [['v === FOG56 || v === RAIN56 || v === LIFTING29 ? v : v === LIFTING35', 'v === FOG56 || v === RAIN56 ? v : v === LIFTING35']], 'look', /^look: half way it is thinner/],
   ['look_far_flat', V, [['this.fog.far = far || k.far;', 'this.fog.far = k.far;']], 'look', /^look: half way it is thinner/],
   ['look_cache', V, [['&& light === this.light && far === this.far) return;', '&& light === this.light) return;']], 'look', /^look: and thinner still at the end/],
   // 接線

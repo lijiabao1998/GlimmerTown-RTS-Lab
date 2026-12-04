@@ -418,6 +418,9 @@ export const waterAt = (w: World, x: number, z: number): boolean => !!w.br && Nu
 export const RAIN_MUD56 = 75;
 // R1029 陣雨（rules.weather＝4）：開局 6 分鐘是雨（RAIN_HOLD29 步），停了以後路外的泥到第 MUD_END29 步（再 4 分鐘）才乾。放在這裡：speedPct 要用，weather1029.ts 轉出
 export const RAIN_HOLD29 = 6 * 60 * TICK_HZ, MUD_END29 = 10 * 60 * TICK_HZ;
+// R1035 天候多變（rules.weather＝6）：每 CYCLE35 步（20 分鐘）一輪；一輪裡第 RAIN_FROM35 步（4 分鐘）開始下雨，路外的泥到第 MUD_TO35 步（13 分鐘：雨停後 4 分鐘）才乾。放在這裡：speedPct 要用，weather1035.ts 轉出
+export const CYCLE35 = 20 * 60 * TICK_HZ, RAIN_FROM35 = 4 * 60 * TICK_HZ, MUD_TO35 = 13 * 60 * TICK_HZ;
+export const mud35 = (tick: number): boolean => { const c = tick % CYCLE35; return c >= RAIN_FROM35 && c < MUD_TO35; };
 
 // 地形速度倍率（百分比）：路最快，瓦礫、彈坑最慢
 export function speedPct(w: World, x: number, z: number): number {
@@ -427,6 +430,7 @@ export function speedPct(w: World, x: number, z: number): number {
   if (w.crater[i]) p = Math.min(p, 75 - w.crater[i] * 10);
   if (w.rules?.weather === 2 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);   // R056 雨：路外踩成泥
   if (w.rules?.weather === 4 && w.tick < MUD_END29 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);   // R1029 陣雨：雨停了路外還是泥，乾了才照舊
+  if (w.rules?.weather === 6 && mud35(w.tick) && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);   // R1035 多變：每一輪的雨與雨停後那 4 分鐘路外是泥
   return p;
 }
 

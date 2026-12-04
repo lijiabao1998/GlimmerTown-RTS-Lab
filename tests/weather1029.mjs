@@ -87,7 +87,8 @@ group('flag', () => {
     const w = createWorld(3); step(w, [{ t: 'rules', weather }]);
     assert.deepEqual(w.rules, { weather }, `flag: rules weather=${weather} sets w.rules.weather`);
   }
-  for (const bad of [5, LIFTING29, '3', '4', 6, -3]) { const v = createWorld(3); step(v, [{ t: 'rules', weather: bad }]); assert.equal(v.rules?.weather, undefined, `flag: weather ${JSON.stringify(bad)} is not a weather`); }
+  for (const bad of [5, LIFTING29, '3', '4', 7, -3]) {   // R1035：6 是多變，換成 7（多變的霧在散，rules 一樣收不到）
+    const v = createWorld(3); step(v, [{ t: 'rules', weather: bad }]); assert.equal(v.rules?.weather, undefined, `flag: weather ${JSON.stringify(bad)} is not a weather`); }
   const h = [1, 2, 3, 4].map(weather => { const w = createWorld(3); step(w, [{ t: 'rules', weather }]); return hashWorld(w); });
   assert(new Set(h).size === 4, `flag: fog, rain, morning fog and shower hash apart (${h})`);
   const both = createWorld(3); step(both, [{ t: 'rules', ap: 1, morale: 2, night: 3, weather: 3 }]);
@@ -268,12 +269,12 @@ group('wiring', () => {
   assert(src('src/sim/world.ts').includes('if (w.rules?.weather === 4 && w.tick < MUD_END29 && w.ter[i] !== TER_ROAD && !w.occ[i]) p = Math.floor((p * RAIN_MUD56) / 100);'), 'wiring: speedPct keeps the shower mud until it dries');
   assert(src('src/sim/step.ts').includes('sight56(UNIT_KINDS[u.kind].sight + highSight(w, u.x, u.z, x, z), wx, w.tick)) continue;'), 'wiring: spotted() passes the tick for the lifting fog');
   const sk = src('src/ui/skirmish.ts');
-  assert(sk.includes('canChange = canWeather && valves(q).r1029') && sk.split(', canChange)').length - 1 === 4 && sk.includes('r.weather === 3 || r.weather === 4 ? { weather: r.weather }'), 'wiring: the skirmish takes 晨霧 and 陣雨 when the valve is on');
+  assert(sk.includes('canChange = canWeather && valves(q).r1029') && sk.split(', canChange, canMany)').length - 1 === 4 && sk.includes('r.weather === 3 || r.weather === 4 ? { weather: r.weather }'), 'wiring: the skirmish takes 晨霧 and 陣雨 when the valve is on');
   const menu = src('src/ui/startMenu.ts');
   assert(menu.includes('...(sk.canChange ? { change: true } : {})') && menu.includes("sk.set({ weather: id === 'sm-morning' ? 3 : 4 })"), 'wiring: the 晨霧 and 陣雨 keys');
   assert(src('src/main.ts').includes('clock: (t => (w.rules?.weather ? clock29(w, t, V.r1029) : t))(V.r1027 && w.rules?.night ? clock27(w) : undefined),'), 'wiring: the status line gets the weather countdown');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1029 = /(^|&)noR1029=/.test(full1028) ? full1028 : `${full1028 ? full1028 + '&' : ''}noR1029=1`;") && /const full1030 = [^\n]*full1029/.test(cdp) && /const full1031 = [^\n]*full1030/.test(cdp) && /const full1032 = [^\n]*full1031/.test(cdp) && /const full1033 = [^\n]*full1032/.test(cdp) && /const full1034 = [^\n]*full1033/.test(cdp) && /const url87 = [^\n]*full1034/.test(cdp), 'wiring: the cdp valve chain adds noR1029=1');
+  assert(cdp.includes("const full1029 = /(^|&)noR1029=/.test(full1028) ? full1028 : `${full1028 ? full1028 + '&' : ''}noR1029=1`;") && /const full1030 = [^\n]*full1029/.test(cdp) && /const full1031 = [^\n]*full1030/.test(cdp) && /const full1032 = [^\n]*full1031/.test(cdp) && /const full1033 = [^\n]*full1032/.test(cdp) && /const full1034 = [^\n]*full1033/.test(cdp) && /const full1035 = [^\n]*full1034/.test(cdp) && /const url87 = [^\n]*full1035/.test(cdp), 'wiring: the cdp valve chain adds noR1029=1');
   assert(left29(at(FOG, 0)) === null && left29(at(null, 0)) === null, 'wiring: left29 only for the two new weathers');
 });
 

@@ -271,7 +271,7 @@ group('wiring', () => {
   assert(src('src/sim/ai1024.ts').includes('w.raid ? away32(w, st) : w.assault ? away30(w, st)'), 'wiring: the fifth computer hides the raid units from its tactics');
   assert(src('src/sim/ai2.ts').includes('if (st.five && w.raid) raid32(w, st, seen, override);'), 'wiring: the fifth computer runs the raid orders');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1032 = /(^|&)noR1032=/.test(full1031) ? full1031 : `${full1031 ? full1031 + '&' : ''}noR1032=1`;") && /const full1033 = [^\n]*full1032/.test(cdp) && /const full1034 = [^\n]*full1033/.test(cdp) && /const url87 = [^\n]*full1034/.test(cdp), 'wiring: the cdp valve chain adds noR1032=1');
+  assert(cdp.includes("const full1032 = /(^|&)noR1032=/.test(full1031) ? full1031 : `${full1031 ? full1031 + '&' : ''}noR1032=1`;") && /const full1033 = [^\n]*full1032/.test(cdp) && /const full1034 = [^\n]*full1033/.test(cdp) && /const full1035 = [^\n]*full1034/.test(cdp) && /const url87 = [^\n]*full1035/.test(cdp), 'wiring: the cdp valve chain adds noR1032=1');
 });
 
 assert(groups > 0, `no group named ${only}`);
