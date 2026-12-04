@@ -21,7 +21,7 @@ import { vegetationAt, vegetationBlocks } from './vegetation.ts';
 import { startEco, produce, ecoStep, hqAlive } from './eco.ts';
 import { startBridgehead, stepBridgehead } from './bridgehead.ts';
 import { start22, step22 } from './points1022.ts';   // R1022 奪點戰
-import { start24, step24 } from './convoy1024.ts';   // R1024 護送
+import { start24, step24 } from './convoy1024.ts';   // R1024 護送；R1034 伏擊同一套
 import { start30, step30 } from './assault1030.ts';   // R1030 攻堅
 import { start32, step32 } from './raid1032.ts';   // R1032 突襲
 import { start33, step33 } from './watch1033.ts';   // R1033 警報
@@ -53,6 +53,7 @@ export type Command =
   | { t: 'bridgehead' }
   | { t: 'points' }   // R1022 奪點戰
   | { t: 'convoy' }   // R1024 護送
+  | { t: 'ambush' }   // R1034 伏擊：護送倒過來（卡車是敵方的）
   | { t: 'assault' }   // R1030 攻堅
   | { t: 'raid'; watch?: number }   // R1032 突襲；R1033 watch＝1 多巡邏、警報、援兵
   | { t: 'hold' }   // R1031 堅守
@@ -98,6 +99,7 @@ export function applyCommand(w: World, cmd: Command): SandboxError | null | void
   if (cmd.t === 'hold') { start30(w, true); return; }   // R1031 堅守：同一套陣地圍著玩家的指揮部
   if ((cmd.t === 'bridgehead' || cmd.t === 'points') && w.convoy) return;   // R1024：護送先到的局不建橋頭、不放據點
   if (cmd.t === 'convoy') { start24(w); return; }   // R1024
+  if (cmd.t === 'ambush') { if (!w.raid && !w.assault) start24(w, true); return; }   // R1034 伏擊：同護送的時機與互斥（突襲、攻堅、堅守先到的局不出車；護送、橋頭、據點由 start24 自己擋）
   if (cmd.t === 'bridgehead') { startBridgehead(w); return; }
   if (cmd.t === 'points') { start22(w); return; }   // R1022
   if (cmd.t === 'sandboxPlace' || cmd.t === 'sandboxRun' || cmd.t === 'sandboxReset') return applySandbox(w, cmd);

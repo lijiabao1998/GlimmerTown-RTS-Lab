@@ -4,7 +4,7 @@ import { span15, type Landing15 } from '../sim/landing1015.ts';
 import { stageTitle18 } from './campaign1018.ts';   // R1018 戰役
 import { evacLine19 } from './evac1019.ts';   // R1019 撤退
 export interface ZombiesPick { update: () => void }
-export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean; points?: boolean; pts?: boolean; convoy?: boolean; cv?: boolean; assault?: boolean; as?: boolean; hold?: boolean; hd?: boolean; raid?: boolean; rd?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void; points?: () => void; convoy?: () => void; assault?: () => void; hold?: () => void; raid?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
+export function initZombiesPick(a: { state: () => { show: boolean; active: boolean; coast?: boolean; landing?: boolean; stage?: number; evac?: boolean; points?: boolean; pts?: boolean; convoy?: boolean; cv?: boolean; assault?: boolean; as?: boolean; hold?: boolean; hd?: boolean; ambush?: boolean; ab?: boolean; raid?: boolean; rd?: boolean }; toggle: () => void; landing?: () => void; campaign?: () => void; evac?: () => void; points?: () => void; convoy?: () => void; assault?: () => void; hold?: () => void; raid?: () => void; ambush?: () => void }): ZombiesPick {   // R1019 evac：海岸鍵旁的「撤退」鍵   // R1018 campaign：海岸鍵旁的「戰役」鍵
   const btn = document.createElement('button'); btn.id = 'zombies-pick';
   btn.title = '切換喪屍防守／一般對戰；回到布陣第 0 步';
   btn.addEventListener('click', e => { e.stopPropagation(); a.toggle(); update(); });
@@ -49,6 +49,14 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
     cv.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
     document.body.appendChild(cv);
   }
+  let ab: HTMLButtonElement | undefined;
+  if (a.ambush) {   // R1034：開始選單（R069）按這一顆進出伏擊；每張圖都有
+    const go = a.ambush;
+    ab = document.createElement('button'); ab.id = 'ambush-pick';
+    ab.title = '伏擊：敵方的補給卡車從地圖另外兩個角輪流開回它的指揮部，在路上打掉它們；再按一下回到一般對戰。回到布陣第 0 步';
+    ab.addEventListener('click', e => { e.stopPropagation(); go(); update(); });
+    document.body.appendChild(ab);
+  }
   let as: HTMLButtonElement | undefined;
   if (a.assault) {   // R1030：開始選單（R069）按這一顆進出攻堅；每張圖都有
     const go = a.assault;
@@ -80,6 +88,7 @@ export function initZombiesPick(a: { state: () => { show: boolean; active: boole
     if (rd) { rd.hidden = !s.raid; rd.textContent = s.rd ? '突襲：開' : '突襲'; rd.setAttribute('aria-pressed', String(!!s.rd)); }   // R1032
     if (hd) { hd.hidden = !s.hold; hd.textContent = s.hd ? '堅守：開' : '堅守'; hd.setAttribute('aria-pressed', String(!!s.hd)); }   // R1031
     if (as) { as.hidden = !s.assault; as.textContent = s.as ? '攻堅：開' : '攻堅'; as.setAttribute('aria-pressed', String(!!s.as)); }   // R1030
+    if (ab) { ab.hidden = !s.ambush; ab.textContent = s.ab ? '伏擊：開' : '伏擊'; ab.setAttribute('aria-pressed', String(!!s.ab)); }   // R1034
     if (cv) { cv.hidden = !s.convoy; cv.textContent = s.cv ? '護送：開' : '護送'; cv.setAttribute('aria-pressed', String(!!s.cv)); }   // R1024
     if (pt) { pt.hidden = !s.points; pt.textContent = s.pts ? '奪點：開' : '奪點'; pt.setAttribute('aria-pressed', String(!!s.pts)); }   // R1022
     if (camp) { camp.hidden = !s.coast; camp.textContent = s.stage ? `戰役：第 ${s.stage} 段` : '戰役'; camp.setAttribute('aria-pressed', String(!!s.stage)); }   // R1018
