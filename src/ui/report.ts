@@ -14,6 +14,7 @@ export interface Report {
   zombies?: { wave: number; killed: number; lost: number };
   raid?: RaidReport32;   // R1032 突襲：打掉幾門砲、突擊隊剩幾個、用了多久
   convoy?: ConvoyReport24;   // R1024 護送：送到、被毀、還在路上、出了幾台
+  rival?: ConvoyReport24;   // R1036 搶運：敵方那一支車隊（convoy 是我方的）
   assault?: AssaultReport30;   // R1030 攻堅：用了多久、守軍剩幾個、雷剩幾格
   points?: PointsReport22;   // R1022 奪點戰：雙方剩幾點、現在各佔幾個、各佔下過幾次（[我方、敵方]）
   evac?: EvacReport19;   // R1019 撤退：撤出幾個、沉了幾艘、跟著沉的、留在岸上的（車、砲、沒上船的兵）、擊倒、我方損失
@@ -63,6 +64,7 @@ export function makeReport(w: World, st: BattleStats): Report {
     ...(w.zombies ? { zombies: { wave: w.zombies.wave, killed: w.zombies.killed, lost: w.zombies.lost } } : {}),
     ...(w.raid ? { raid: { used: endTick, down: w.raid.guns.filter(g => !w.units[g.id - 1]?.alive).length, guns: w.raid.guns.length, left: w.raid.team.filter(g => w.units[g.id - 1]?.alive).length, team: w.raid.team.length, ...(w.raid.watch ? { alarm: w.raid.watch.at } : {}) } } : {}),   // R1032
     ...(w.assault ? { assault: { used: endTick, guards: w.assault.guards.filter(g => w.units[g.id - 1]?.alive).length, all: w.assault.guards.length, mines: w.mines?.cells.filter(m => m.side === (w.assault!.hold ? 0 : 1)).length ?? 0, laid: w.assault.mines, ...(w.assault.hold ? { hold: 1 as const } : {}) } } : {}),   // R1030：守的一方攻堅是模擬的 1 號、R1031 堅守是 0 號（都只有單人；雷照 R1009 打掉、排掉就從清單拿掉）
+    ...(w.rival ? { rival: { delivered: w.rival.delivered, lost: w.rival.lost, road: w.rival.trucks.length - w.rival.delivered - w.rival.lost, sent: w.rival.trucks.length } } : {}),   // R1036 搶運
     ...(w.convoy ? { convoy: { delivered: w.convoy.delivered, lost: w.convoy.lost, road: w.convoy.trucks.length - w.convoy.delivered - w.convoy.lost, sent: w.convoy.trucks.length, ...(w.convoy.ambush ? { ambush: 1 as const } : {}) } } : {}),   // R1024：每台車不是在路上就是送到或被毀（ok24 驗過）
     ...(w.points ? { points: { score: [w.points.score[SIDE_PLAYER], w.points.score[1 - SIDE_PLAYER]], held: [SIDE_PLAYER, 1 - SIDE_PLAYER].map(s => w.points!.pts.filter(p => p.owner === s).length), caps: [w.points.caps[SIDE_PLAYER], w.points.caps[1 - SIDE_PLAYER]] } } : {}),   // R1022
     ...(w.landing?.evac ? { evac: { saved: w.landing.evac.saved, sunk: w.landing.evac.sunk, drowned: w.landing.evac.drowned, ashore: w.units.filter(u => u.alive && u.side === SIDE_PLAYER && u.kind !== UK_BARGE).length, killed: w.landing.killed, lost: w.landing.lost } } : {}),   // R1019

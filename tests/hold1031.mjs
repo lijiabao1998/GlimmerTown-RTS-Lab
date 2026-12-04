@@ -255,7 +255,7 @@ group('wiring', () => {
   assert(src('src/ui/reportView.ts').includes('r.assault?.hold ? holdTitle31(r.winner === 0) : r.assault ? assaultTitle30'), 'wiring: the report title says hold');
   assert(src('src/ui/reportView.ts').includes('r.assault?.hold ? `<p class="survival">${holdSummary31(r.assault)}</p>`'), 'wiring: the report line says hold');
   const cdp = src('tools/cdp.mjs');
-  assert(cdp.includes("const full1031 = /(^|&)noR1031=/.test(full1030) ? full1030 : `${full1030 ? full1030 + '&' : ''}noR1031=1`;") && /const full1032 = [^\n]*full1031/.test(cdp) && /const full1033 = [^\n]*full1032/.test(cdp) && /const full1034 = [^\n]*full1033/.test(cdp) && /const full1035 = [^\n]*full1034/.test(cdp) && /const url87 = [^\n]*full1035/.test(cdp), 'wiring: the cdp valve chain adds noR1031=1');
+  assert(cdp.includes("const full1031 = /(^|&)noR1031=/.test(full1030) ? full1030 : `${full1030 ? full1030 + '&' : ''}noR1031=1`;") && /const full1032 = [^\n]*full1031/.test(cdp) && /const full1033 = [^\n]*full1032/.test(cdp) && /const full1034 = [^\n]*full1033/.test(cdp) && /const full1035 = [^\n]*full1034/.test(cdp) && /const full1036 = [^\n]*full1035/.test(cdp) && /const url87 = [^\n]*full1036/.test(cdp), 'wiring: the cdp valve chain adds noR1031=1');
 });
 
 assert(groups > 0, `no group named ${only}`);

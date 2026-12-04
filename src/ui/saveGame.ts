@@ -103,7 +103,7 @@ const MAP_NAME: Record<number, string> = { 0: '村莊', 1: '萊伊', 2: '鄉間'
 // 「繼續上一局」那顆鍵下面的小字：哪張圖、打到幾分幾秒、種子
 export function saveTitle(save: SaveGame): string {
   const w = save.world, s = Math.floor(w.tick / 20);
-  return `${w.zombies ? '喪屍防守 · ' : w.points ? '奪點 · ' : w.convoy?.ambush ? '伏擊 · ' : w.convoy ? '護送 · ' : w.raid ? '突襲 · ' : w.assault?.hold ? '堅守 · ' : w.assault ? '攻堅 · ' : w.landing ? (w.landing.evac ? '撤退 · ' : w.landing.stage ? `${stageTitle18(w.landing.stage)} · ` : '海岸防守 · ') : ''}${MAP_NAME[w.map ?? 0] ?? '地圖'} ${w.n}×${w.n} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · 種子 ${w.seed}`;
+  return `${w.zombies ? '喪屍防守 · ' : w.points ? '奪點 · ' : w.rival ? '搶運 · ' : w.convoy?.ambush ? '伏擊 · ' : w.convoy ? '護送 · ' : w.raid ? '突襲 · ' : w.assault?.hold ? '堅守 · ' : w.assault ? '攻堅 · ' : w.landing ? (w.landing.evac ? '撤退 · ' : w.landing.stage ? `${stageTitle18(w.landing.stage)} · ` : '海岸防守 · ') : ''}${MAP_NAME[w.map ?? 0] ?? '地圖'} ${w.n}×${w.n} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · 種子 ${w.seed}`;
 }
 
 export interface SaveHost {

@@ -2,6 +2,7 @@
 // 新局送 { t: 'convoy' } 才有（第 0 步、eco 之後；沙盒、喪屍、海岸防守、橋頭、奪點都不套）；沒有 w.convoy 的世界這裡一行都不會走到。
 // 卡車用 R092 的卡車（兵種 44：血 40、沒有裝甲、沒有武裝）。整數、決定性、不抽 World.rng。卡面：docs/tasks/R1024-護送.md。
 // R1034 伏擊（{ t: 'ambush' }）：同一套規則換一邊——w.convoy.ambush＝1，卡車是敵方的、開回敵方指揮部；送到 GOAL24 台敵方贏，被毀 LOSE24 台玩家贏。卡面：docs/tasks/R1034-伏擊.md。
+// R1036 搶運（{ t: 'haul' }，haul1036.ts）：w.convoy 是我方的車隊、w.rival 是敵方的（ambush＝1）；出車、送到、勝負每一支照它自己那一份（side24）算。
 import { hqAlive } from './eco.ts';
 import { findPath } from './path.ts';
 import { blocks, cellIdx, cellOf, center, inGrid, waterAt, wireAt, ORD_IDLE, ORD_MOVE, SIDE_ENEMY, SIDE_PLAYER, SUB, TICK_HZ, UK_TRUCK, UNIT_KINDS, type Unit, type World } from './world.ts';
@@ -28,6 +29,8 @@ export interface Convoy24 {
 
 // R1034：卡車是哪一方的（伏擊是敵方的，護送是玩家的）
 export const own24 = (w: World): number => (w.convoy?.ambush ? SIDE_ENEMY : SIDE_PLAYER);
+// R1036：這一支車隊是哪一方的（搶運的 w.rival 有 ambush＝1，是敵方的）
+export const side24 = (s: Convoy24): number => (s.ambush ? SIDE_ENEMY : SIDE_PLAYER);
 
 // 從 side 的指揮部旁邊走得到的格（四鄰、不穿房子與水）；同 R1022 的據點
 function reachable(w: World, side: number): Uint8Array {
@@ -76,20 +79,20 @@ export function start24(w: World, ambush = false): void {
 }
 
 // 開到指揮部幾格內（照指揮部的佔地算，不是照中心；R1034 伏擊是敵方的指揮部）
-export function nearHome24(w: World, u: Unit): boolean {
-  const hq = hqAlive(w, own24(w));
+export function nearHome24(w: World, u: Unit, side = own24(w)): boolean {   // R1036：搶運的敵方車隊帶 side
+  const hq = hqAlive(w, side);
   if (!hq) return false;
   const x = cellOf(u.x), z = cellOf(u.z);
   const dx = Math.max(hq.x - x, 0, x - (hq.x + hq.w - 1)), dz = Math.max(hq.z - z, 0, z - (hq.z + hq.d - 1));
   return Math.max(dx, dz) <= REACH24;
 }
 
-export const onRoad24 = (w: World): Unit[] => (w.convoy?.trucks ?? []).filter(t => t.st === ON24).map(t => w.units[t.id - 1]);
+export const onRoad24 = (w: World, s = w.convoy): Unit[] => (s?.trucks ?? []).filter(t => t.st === ON24).map(t => w.units[t.id - 1]);
 
 // 出一台：進場點那一格、往指揮部的移動指令（玩家照樣能改它的路、叫它停；R1034 伏擊是敵方的車）
 function send(w: World, s: Convoy24): void {
   const gate = s.trucks.length % 2, [x, z] = s.gates[gate], id = w.units.length + 1;
-  const u: Unit = { id, side: own24(w), kind: UK_TRUCK, x: center(x), z: center(z), hp: UNIT_KINDS[UK_TRUCK].hp, alive: true, order: ORD_IDLE, target: 0, tx: 0, tz: 0, path: [], pathIdx: 0, cooldown: 0, aimX: -SUB, aimZ: -SUB };
+  const u: Unit = { id, side: side24(s), kind: UK_TRUCK, x: center(x), z: center(z), hp: UNIT_KINDS[UK_TRUCK].hp, alive: true, order: ORD_IDLE, target: 0, tx: 0, tz: 0, path: [], pathIdx: 0, cooldown: 0, aimX: -SUB, aimZ: -SUB };
   w.units.push(u);
   w.events.push({ e: 'spawn', unit: id, x: u.x, z: u.z });
   const p = findPath(w, x, z, s.goal[0], s.goal[1], 0, 0, UK_TRUCK);
@@ -105,22 +108,21 @@ function deliver(w: World, s: Convoy24, t: Truck24, u: Unit): void {
   }
   u.alive = false; u.order = ORD_IDLE; u.path = []; u.pathIdx = 0; u.target = 0;
   t.st = DONE24; s.delivered++;
-  w.eco!.supply[own24(w)] += SUPPLY24;   // R1034 伏擊：送到的補給歸敵方
+  w.eco!.supply[side24(s)] += SUPPLY24;   // R1034 伏擊：送到的補給歸敵方（R1036 搶運：歸那一支車隊的那一方）
   w.events.push({ e: 'deliver', unit: u.id });
 }
 
 // 每一步最後（勝負判定之後，同 R1022）：算送到、被毀，出下一台，定勝負
-export function step24(w: World): void {
-  const s = w.convoy;
+export function step24(w: World, s = w.convoy): void {   // R1036 搶運：w.rival 再叫一次
   if (!s || !w.eco || w.winner >= 0) return;
   for (const t of s.trucks) {
     if (t.st !== ON24) continue;
     const u = w.units[t.id - 1];
     if (!u.alive) { t.st = LOST24; s.lost++; }
-    else if (nearHome24(w, u)) deliver(w, s, t, u);
+    else if (nearHome24(w, u, side24(s))) deliver(w, s, t, u);
   }
-  if (s.delivered >= GOAL24) { w.winner = own24(w); return; }   // R1034 伏擊：送到 5 台敵方贏、被毀 4 台玩家贏
-  if (s.lost >= LOSE24) { w.winner = 1 - own24(w); return; }
+  if (s.delivered >= GOAL24) { w.winner = side24(s); return; }   // R1034 伏擊：送到 5 台敵方贏、被毀 4 台玩家贏
+  if (s.lost >= LOSE24) { w.winner = 1 - side24(s); return; }
   if (s.trucks.length < TRUCKS24 && w.tick >= s.next) send(w, s);
 }
 

@@ -17,6 +17,7 @@ import { partsOk20 } from './parts1020.ts';   // R1020
 import { heOk21 } from './he1021.ts';   // R1021
 import { ok22 } from './points1022.ts';   // R1022
 import { ok24 } from './convoy1024.ts';   // R1024
+import { ok36 } from './haul1036.ts';   // R1036 搶運
 import { ok30 } from './assault1030.ts';   // R1030
 import { ok32 } from './raid1032.ts';   // R1032
 import { ok33 } from './watch1033.ts';   // R1033
@@ -95,6 +96,7 @@ export function decodeWorld(x: unknown): World | null {
   if (!ok32(r)) return null;   // R1032：要 eco、不跟別的模式一起；時限、隊伍、砲、守衛對
   if (!ok33(r)) return null;   // R1033：巡邏、警報、援兵對（ok32 先查過突襲本身）
   if (!ok30(r)) return null;   // R1030：要 eco、跟沙盒喪屍海岸防守橋頭據點護送都不並存；時限對、守軍不超過 8 個、是敵方那幾種、崗位在圖裡
+  if (!ok36(r)) return null;   // R1036 搶運：敵方的車隊要跟我方的車隊一起、ambush＝1、照 ok24 驗
   if (!ok24(r)) return null;   // R1024：要 eco、跟沙盒喪屍海岸防守橋頭據點都不並存；車的編號是玩家的卡車、狀態跟活不活對得上、送到加被毀對得上
   if (!ok26(r)) return null;   // R1026：night 只有 1；沒有 night 就沒有照明彈、火光、照明彈任務；範圍對
   if (!ok56(r)) return null;   // R056：weather 只有 1、2
